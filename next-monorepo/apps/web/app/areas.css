@@ -1,0 +1,656 @@
+.map-page {
+  max-width: 1280px;
+  padding-top: clamp(22px, 3vw, 46px);
+}
+.map-page h1 {
+  font-size: clamp(27px, 3vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  margin-bottom: 22px;
+}
+.areas {
+  container-type: inline-size;
+  font-size: 14px;
+}
+.areas-tools,
+.areas-tools > div,
+.areas-tools label,
+.atlas-key,
+.atlas-key span,
+.area-data dl > div,
+.area-note,
+.area-apply,
+.area-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.areas-tools {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.areas-tools > div {
+  background: #f4f4f5;
+  padding: 4px;
+  border-radius: 32px;
+  gap: 0;
+}
+.areas-tools button {
+  border-radius: 24px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 510;
+  color: #555;
+}
+.areas-tools [aria-pressed="true"] {
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 1px 5px #0001;
+}
+.areas-tools label {
+  position: relative;
+  border: 1px solid var(--rule);
+  padding: 0 12px;
+  border-radius: 24px;
+  min-width: 0;
+}
+.areas .areas-tools select {
+  appearance: none;
+  min-width: 0;
+  max-width: 265px;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  height: auto;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.areas-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
+  gap: clamp(16px, 2.4cqw, 36px);
+  align-items: start;
+}
+.atlas {
+  border-radius: 22px;
+  border: 1px solid var(--rule);
+  background:
+    radial-gradient(#0001 0.6px, transparent 0.8px) 0 0/14px 14px,
+    #fbfbfc;
+  padding: 18px;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+}
+.atlas-hint {
+  background: #ffffffed;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  padding: 7px 15px;
+  box-shadow: 0 4px 12px #00000005;
+  font-size: 13px;
+}
+.atlas svg {
+  width: 100%;
+  height: clamp(365px, 55vh, 620px);
+}
+.atlas g {
+  cursor: pointer;
+}
+.atlas [data-count="0"] {
+  --tone: #e7e7ec;
+}
+.atlas [data-count="1"] {
+  --tone: #c9baf7;
+}
+.atlas [data-count="2"] {
+  --tone: #a88bed;
+}
+.atlas [data-count="3"] {
+  --tone: #7655ce;
+}
+.atlas path {
+  fill: var(--tone);
+  stroke: white;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  transition: fill 0.16s;
+}
+.atlas g:hover path {
+  fill: #9174de;
+}
+.atlas g[data-active="true"] path {
+  fill: #382077;
+}
+.atlas text {
+  font-weight: 570;
+  fill: #464253;
+  pointer-events: none;
+}
+.atlas g[data-count="3"] text,
+.atlas g[data-active="true"] text,
+.atlas g:hover text {
+  fill: white;
+}
+.atlas-key {
+  gap: 14px;
+  font-size: 13px;
+}
+.atlas-key span {
+  gap: 5px;
+}
+.atlas-key i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: var(--tone);
+  border-radius: 4px;
+}
+.areas small {
+  color: #696673;
+  font-size: 12px;
+}
+.atlas a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.area-data {
+  display: grid;
+  gap: 17px;
+  padding: 8px 0;
+  min-width: 0;
+}
+.area-data h2,
+.area-data h3 {
+  font-size: clamp(21px, 2.4cqw, 30px);
+  letter-spacing: -0.045em;
+  font-weight: 570;
+  margin: 3px 0 12px;
+}
+.area-data dl > div,
+.area-list button {
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+.area-data dd {
+  font-weight: 550;
+  font-size: 16px;
+}
+.area-data dt,
+.area-list button span:last-child {
+  font-size: 13px;
+  color: var(--muted-text);
+}
+.area-note {
+  align-items: flex-start;
+  background: linear-gradient(130deg, var(--lea-wash), #fff);
+  padding: 15px;
+  border: 1px solid var(--lea-line);
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.area-note b,
+.area-list b {
+  font-weight: 550;
+}
+.area-note .orb {
+  flex-shrink: 0;
+}
+.area-data .inline,
+.open-map.inline,
+.area-list button:is(:hover, [aria-pressed="true"]) {
+  color: var(--lea-ink);
+}
+.area-apply {
+  background: var(--ink);
+  color: white;
+  min-height: 44px;
+  border-radius: 24px;
+  justify-content: center;
+  font-weight: 520;
+}
+.area-list b {
+  display: block;
+  margin: 6px 0 10px;
+}
+.area-list button {
+  width: 100%;
+  text-align: left;
+}
+.areas[data-inline="true"] .atlas svg {
+  height: clamp(200px, 50cqw, 350px);
+}
+.areas[data-inline="true"] .area-list {
+  display: none;
+}
+.open-map {
+  min-height: 36px;
+  justify-self: start;
+}
+@container (max-width:850px) {
+  .areas-grid {
+    grid-template-columns: 1fr;
+  }
+  .atlas {
+    padding: 10px;
+  }
+  .atlas svg {
+    height: clamp(220px, 78cqw, 448px);
+  }
+  .areas-tools label,
+  .areas-tools > div {
+    width: 100%;
+    justify-content: center;
+  }
+  .areas .areas-tools select {
+    max-width: none;
+    flex: 1;
+  }
+  .areas-tools button {
+    flex: 1;
+    padding: 8px;
+  }
+  .atlas small {
+    font-size: 10px;
+  }
+  .atlas-key {
+    gap: 9px;
+  }
+  .area-data {
+    gap: 12px;
+  }
+}
+
+.search-options .areas {
+  margin-block: 12px 24px;
+}
+.areas .areas-tools label {
+  display: flex;
+  align-items: center;
+}
+.areas .areas-tools select {
+  background: white;
+}
+.areas .areas-tools select:focus-visible {
+  outline-offset: 0;
+}
+.area-data p {
+  overflow-wrap: anywhere;
+}
+.atlas,
+.areas-grid,
+.areas-tools {
+  min-width: 0;
+}
+.areas .area-data h2 {
+  margin: 4px 0 12px;
+}
+.district-choices {
+  min-width: 0;
+}
+.district-choices legend {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.district-choices legend span {
+  font-weight: 400;
+  color: var(--muted-text);
+}
+.district-choices > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+  gap: 5px;
+}
+.district-choices button,
+.map-layers button,
+.district-selection button,
+.atlas-top button {
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  min-height: 37px;
+  font-size: 13px;
+  background: white;
+  font-weight: 500;
+}
+.map-layers button,
+.district-selection button {
+  padding: 7px 14px;
+  border-radius: 22px;
+}
+.map-layers,
+.district-selection,
+.atlas-top,
+.trend-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.map-layers button:hover,
+.district-choices button:hover,
+.map-rank button:hover {
+  border-color: var(--lea-ink);
+  color: var(--lea-ink);
+}
+.map-layers button[aria-pressed="true"],
+.district-choices button[aria-pressed="true"],
+.district-selection button:not(:last-child),
+.map-rank button[aria-pressed="true"] {
+  color: var(--lea-ink);
+  background: var(--lea-wash);
+  border-color: var(--lea-line);
+}
+.district-selection {
+  margin: 12px 0;
+  color: var(--muted-text);
+  font-size: 13px;
+  min-height: 32px;
+}
+.district-selection button {
+  padding: 4px 11px;
+  font-size: 12px;
+  min-height: 32px;
+}
+.district-selection button:last-child {
+  border-color: transparent;
+}
+.atlas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.atlas-top {
+  justify-content: space-between;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.atlas-top button {
+  width: 37px;
+  flex-shrink: 0;
+  font-size: 19px;
+}
+.atlas-scroll {
+  width: 100%;
+  overflow: auto;
+  max-height: clamp(365px, 55vh, 620px);
+  overscroll-behavior: contain;
+}
+.atlas-scroll[data-zoom="true"] svg {
+  width: 200%;
+  max-width: none;
+  height: clamp(730px, 110vh, 1240px);
+}
+.atlas g[data-active="true"] path {
+  stroke: #2c155d;
+  stroke-width: 3px;
+  fill: var(--tone);
+}
+.atlas g[data-active="true"] text {
+  fill: #101011;
+  font-weight: 800;
+}
+.atlas g[data-count="3"] text {
+  fill: white;
+}
+.atlas [data-count="2"] {
+  --tone: #b29beb;
+}
+.atlas [data-count="3"] {
+  --tone: #7050c8;
+}
+.atlas g:hover path {
+  fill: #5131b0;
+}
+.atlas g:hover text {
+  fill: white;
+}
+.atlas-key {
+  font-size: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.atlas .map-credit {
+  justify-self: end;
+  font-size: 11px;
+  color: #686670;
+  margin-top: 3px;
+}
+.area-data {
+  padding: 0;
+}
+.area-results {
+  display: grid;
+  gap: 5px;
+}
+.areas .area-data h2 {
+  margin-bottom: 6px;
+  font-size: clamp(21px, 2.1cqw, 26px);
+}
+.district-insights {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.trend-value {
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.trend-value strong {
+  font-size: clamp(20px, 2cqw, 25px);
+  font-weight: 580;
+  letter-spacing: -0.04em;
+}
+.trend-value span {
+  color: var(--lea-ink);
+  font-weight: 550;
+  background: var(--lea-wash);
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.trend-plot {
+  position: relative;
+  display: flex;
+  margin-top: 8px;
+  color: var(--lea-ink);
+}
+.trend-plot svg {
+  width: 100%;
+  height: 78px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.trend-plot button {
+  width: 25%;
+  height: 78px;
+  cursor: crosshair;
+}
+.trend-plot button:first-of-type,
+.trend-plot button:last-child {
+  width: 12.5%;
+}
+.trend-label {
+  font-size: 12px;
+  color: var(--muted-text);
+  margin: 7px 0 12px;
+}
+.district-insights .area-note,
+.rental-rules {
+  margin-top: 14px;
+}
+
+.rental-rules p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+
+.map-rank {
+  margin: 36px 0 64px;
+}
+.map-rank h2 {
+  font-size: 23px;
+  font-weight: 550;
+  letter-spacing: -0.035em;
+}
+.map-rank p {
+  color: var(--muted-text);
+  margin: 6px 0 18px;
+  font-size: 13px;
+}
+.map-rank > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+.map-rank button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-top-color: var(--rule);
+  min-height: 58px;
+  padding: 8px 11px;
+}
+.map-rank strong {
+  text-align: right;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.map-rank small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.rank-track,
+.rank-track i {
+  height: 6px;
+  border-radius: 6px;
+  background: #f0edf8;
+  display: block;
+}
+.rank-track i {
+  background: #9375e1;
+  transition: width 0.35s ease;
+}
+@container (max-width:850px) {
+  .map-rank > div {
+    grid-template-columns: 1fr;
+  }
+  .atlas-scroll {
+    max-height: clamp(220px, 78cqw, 448px);
+  }
+  .atlas-scroll[data-zoom="true"] svg,
+  .areas[data-inline="true"] .atlas-scroll[data-zoom="true"] svg {
+    height: clamp(440px, 156cqw, 896px);
+  }
+  .map-layers button {
+    flex-grow: 1;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .atlas .atlas-key {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .map-rank button {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 74px;
+    font-size: 13px;
+    gap: 7px;
+    padding-inline: 5px;
+  }
+  .atlas-hint {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-track i,
+  .atlas path {
+    transition: none;
+  }
+}
+.rental-rules h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.atlas-key {
+  font-variant-numeric: tabular-nums;
+}
+.atlas-key span {
+  white-space: nowrap;
+}
+.map-rank button[aria-pressed="true"] .rank-track i {
+  background: var(--lea-ink);
+}
+.district-picker summary,
+.search-options .district-picker summary {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 510;
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 34px;
+  list-style: none;
+}
+.district-picker summary::-webkit-details-marker {
+  display: none;
+}
+.district-picker summary strong {
+  font-weight: 500;
+  color: var(--lea-ink);
+  overflow-wrap: anywhere;
+}
+.district-picker summary svg {
+  flex: none;
+  margin-left: auto;
+}
+.district-picker[open] summary svg {
+  transform: rotate(180deg);
+}
+.district-picker fieldset {
+  margin-top: 8px;
+}
+.district-picker .district-choices > div {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.district-picker {
+  container-type: inline-size;
+}
+@container (max-width:410px) {
+  .district-picker .district-choices > div {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.district-selection {
+  justify-content: space-between;
+  margin: 6px 0 10px;
+}
+.district-selection button {
+  color: var(--lea-ink);
+  padding-right: 0;
+}
+
+.atlas g[data-active="true"] path {
+  fill: #382077;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.atlas g[data-active="true"] text {
+  fill: white;
+}
+
+.area-data .rental-rules {
+  margin-top: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--rule);
+  line-height: 1.5;
+}

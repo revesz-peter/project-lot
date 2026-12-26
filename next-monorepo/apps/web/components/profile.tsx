@@ -1,0 +1,157 @@
+import { useState } from "react"
+import { ArrowRight, Bell, Pencil, Check } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import { CriteriaFields, summary } from "./filters"
+import { homes } from "@/lib/homes"
+import { labels, matches, type Filters } from "@/lib/search"
+import { priorities, type Priority } from "@/lib/lea"
+
+export type BuyerProfile = {
+  name: string
+  filters: Filters
+  priority: Priority
+}
+
+export function Profile({
+  profile,
+  email,
+  initial,
+  initialPriority,
+  save,
+  search,
+  configure,
+}: {
+  profile: BuyerProfile | null
+  email: string
+  initial: Filters
+  initialPriority: Priority
+  save: (profile: BuyerProfile) => boolean
+  search: (f: Filters) => void
+  configure: (f: Filters) => void
+}) {
+  const [editing, edit] = useState(!profile)
+  const [name, rename] = useState(profile?.name ?? "")
+  const [filters, set] = useState(profile?.filters ?? initial)
+  const [priority, choose] = useState(profile?.priority ?? initialPriority)
+  const [saved, confirm] = useState(false)
+  const invalid =
+    (filters.min ?? 0) > (filters.max ?? Infinity) ||
+    (filters.size ?? 0) > (filters.maxSize ?? Infinity)
+  const count = homes.filter((h) => matches(h, filters)).length
+  if (profile && !editing)
+    return (
+      <section className="buyer-profile profile-summary">
+        <div className="actions">
+          <h2>{profile.name || "Keresési profil"}</h2>
+          <button
+            className="inline"
+            onClick={() => {
+              edit(true)
+              confirm(false)
+            }}
+          >
+            <Pencil /> Szerkesztés
+          </button>
+        </div>
+        <p className="note">{email}</p>
+        <h3>Mit keresek?</h3>
+        <p>{summary(profile.filters)}</p>
+        <h3>Mi a legfontosabb?</h3>
+        <p>{profile.priority}</p>
+        <p className="profile-explanation" role="status">
+          {saved && (
+            <>
+              <Check size={16} /> Profil mentve.{" "}
+            </>
+          )}
+          Lea ezeket a szempontokat használja az összehasonlításhoz. Az új
+          keresések nem írják át a profilodat.
+        </p>
+        <div className="controls">
+          <Button className="action" onClick={() => search(profile.filters)}>
+            {count} találat <ArrowRight />
+          </Button>
+          <button className="inline" onClick={() => configure(profile.filters)}>
+            <Bell /> Figyelő beállítása
+          </button>
+        </div>
+      </section>
+    )
+  return (
+    <form
+      className="buyer-profile search-options"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!invalid && save({ name: name.trim(), filters, priority })) {
+          edit(false)
+          confirm(true)
+          window.scrollTo(0, 0)
+        }
+      }}
+    >
+      <h2>{profile ? "Profil szerkesztése" : "Keresési profil létrehozása"}</h2>
+      <p className="note">
+        Lea ezek alapján értékeli az otthonokat. E-mailes figyelőt külön
+        állíthatsz be.
+      </p>
+      <label>
+        Hogyan szólíthat Lea? (opcionális)
+        <input
+          autoComplete="given-name"
+          maxLength={40}
+          placeholder="Keresztnév"
+          value={name}
+          onChange={(e) => rename(e.target.value)}
+        />
+      </label>
+      <div className="actions">
+        <h3>Mit keresel?</h3>
+        {labels(filters).length > 0 && (
+          <button className="textlink" type="button" onClick={() => set({})}>
+            Feltételek törlése
+          </button>
+        )}
+      </div>
+      <CriteriaFields filters={filters} change={set} />
+      <label>
+        Mi a legfontosabb?
+        <select
+          value={priority}
+          onChange={(e) => choose(e.target.value as Priority)}
+        >
+          {priorities.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+      </label>
+      {invalid ? (
+        <p role="alert">A felső határ nem lehet kisebb az alsónál.</p>
+      ) : (
+        <p className="note" role="status">
+          {count} jelenlegi találat · {summary(filters)}
+        </p>
+      )}
+      <div className="actions">
+        {profile ? (
+          <button
+            className="inline"
+            type="button"
+            onClick={() => {
+              rename(profile.name)
+              set(profile.filters)
+              choose(profile.priority)
+              edit(false)
+            }}
+          >
+            Mégse
+          </button>
+        ) : (
+          <span />
+        )}
+        <Button className="action" type="submit" disabled={invalid}>
+          {profile ? "Mentés" : "Profil létrehozása"} <ArrowRight />
+        </Button>
+      </div>
+    </form>
+  )
+}

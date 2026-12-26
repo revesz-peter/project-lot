@@ -1,0 +1,463 @@
+import { useState, useRef } from "react"
+import { motion } from "motion/react"
+import Image from "next/image"
+import {
+  ArrowLeft,
+  ArrowRight,
+  BellPlus,
+  Mail,
+  Pause,
+  Pencil,
+  Play,
+  Trash2,
+} from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import { homes, photo, price, type Home } from "@/lib/homes"
+import {
+  withKind,
+  labels,
+  matches,
+  kinds,
+  places,
+  selectedDistricts,
+  type Filters,
+} from "@/lib/search"
+import { DistrictPicker, summary, type Alert } from "./filters"
+
+import { ChoiceCard, HomeFeatures, Progress } from "./onboarding"
+
+const steps = [
+  [
+    "Hol keresel otthont?",
+    "Válassz egy környéket. Más területekre külön figyelőt is beállíthatsz.",
+  ],
+  [
+    "Milyen ingatlant keresel?",
+    "Ha még több típus is érdekel, válaszd a „Mindegyik” lehetőséget.",
+  ],
+  [
+    "Mekkora a kereted?",
+    "Az árakat millió forintban add meg. Amit üresen hagysz, arra nem szűrünk.",
+  ],
+  [
+    "Mi nélkülözhetetlen?",
+    "Csak azokat jelöld meg, amelyekhez mindenképp ragaszkodsz.",
+  ],
+  [
+    "Mikor küldjük az új találatokat?",
+    "Nézd át az összefoglalót. Az értesítőt később bármikor szüneteltetheted.",
+  ],
+] as const
+
+function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
+  const items = homes.filter((h) => matches(h, alert.filters))
+  return (
+    <section className="digest">
+      <h3>
+        <Mail size={16} /> E-mail-előnézet
+      </h3>
+      <p>
+        {alert.email} · {alert.paused ? "Szünetel" : alert.frequency}
+      </p>
+      <strong>
+        {items.length
+          ? items.length + " otthon a keresésed alapján"
+          : "Jelenleg nincs találat"}
+      </strong>
+      {items.map((h) => {
+        const content = (
+          <>
+            <Image
+              unoptimized
+              src={photo(h.photos[0]!)}
+              alt=""
+              width={56}
+              height={42}
+            />
+            <span>
+              {h.area}
+              <small>
+                {price(h.price)} · {h.size} m² · {h.rooms} szoba
+              </small>
+            </span>
+          </>
+        )
+        return open ? (
+          <button className="digest-item" key={h.id} onClick={() => open(h)}>
+            {content}
+            <ArrowRight size={16} />
+          </button>
+        ) : (
+          <div key={h.id} className="digest-item">
+            {content}
+          </div>
+        )
+      })}
+      <p>Minta az aktuális hirdetésekből. A demó nem küld e-mailt.</p>
+    </section>
+  )
+}
+
+export function Onboarding({
+  initial,
+  save,
+  cancel,
+}: {
+  initial: Alert
+  save: (a: Alert) => void
+  cancel: () => void
+}) {
+  const [step, go] = useState(0)
+  const [f, set] = useState(initial.filters)
+  const [frequency, choose] = useState(initial.frequency)
+  const [title, subtitle] = steps[step]!
+  const heading = useRef<HTMLHeadingElement>(null)
+  const count = homes.filter((h) => matches(h, f)).length
+  const invalid =
+    (f.min ?? 0) > (f.max ?? Infinity) ||
+    (f.size ?? 0) > (f.maxSize ?? Infinity)
+  const alert = { ...initial, filters: f, frequency }
+  function move(to: number) {
+    go(to)
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    })
+  }
+  function card(
+    label: string,
+    description: string,
+    selected: boolean,
+    onSelect: () => void
+  ) {
+    return (
+      <ChoiceCard
+        key={label}
+        label={label}
+        description={description}
+        selected={selected}
+        onSelect={onSelect}
+      />
+    )
+  }
+  function field(
+    key: "min" | "max" | "size" | "rooms" | "maxSize" | "plot",
+    label: string
+  ) {
+    return (
+      <label>
+        {label}
+        <input
+          type="number"
+          step={key === "min" || key === "max" ? "any" : 1}
+          min="0"
+          placeholder="Nincs megadva"
+          value={f[key] ?? ""}
+          onChange={(e) =>
+            set({
+              ...f,
+              [key]: e.target.value ? Number(e.target.value) : undefined,
+              ...(key === "max" ? { strict: false } : {}),
+            })
+          }
+        />
+      </label>
+    )
+  }
+  return (
+    <form
+      className="watch-setup stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (step < 4) move(step + 1)
+        else if (!invalid) save(alert)
+      }}
+    >
+      <div className="actions">
+        <span>Hirdetésfigyelő · {step + 1} / 5</span>
+        <button type="button" className="inline" onClick={cancel}>
+          Mégse
+        </button>
+      </div>
+      <Progress step={step} total={steps.length} />
+      <motion.div
+        key={step}
+        initial={{ opacity: 0, x: 14 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.2 }}
+        className="stack"
+      >
+        <div>
+          <h2 tabIndex={-1} ref={heading}>
+            {title}
+          </h2>
+          <p className="note">{subtitle}</p>
+        </div>
+        {step === 0 && (
+          <>
+            <div className="pills">
+              {["Budapest", "Buda", "Pest", "Balaton", "Érd"].map((place) => (
+                <button
+                  type="button"
+                  className="chip"
+                  key={place}
+                  aria-pressed={f.place === place}
+                  onClick={() =>
+                    set({ ...f, place: f.place === place ? undefined : place })
+                  }
+                >
+                  {place}
+                </button>
+              ))}
+            </div>
+            <label>
+              Település vagy városrész
+              <select
+                value={
+                  selectedDistricts(f.place).length
+                    ? "Budapest"
+                    : (f.place ?? "")
+                }
+                onChange={(e) =>
+                  set({ ...f, place: e.target.value || undefined })
+                }
+              >
+                <option value="">Bárhol</option>
+                {f.place &&
+                  !selectedDistricts(f.place).length &&
+                  !places.includes(f.place) && <option>{f.place}</option>}
+                {places
+                  .filter((p) => !p.endsWith(" kerület"))
+                  .map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+              </select>
+            </label>
+            <DistrictPicker
+              place={f.place}
+              select={(place) => set({ ...f, place })}
+            />
+          </>
+        )}
+        {step === 1 && (
+          <div className="setup-choices">
+            {([undefined, ...kinds] as const).map((kind) => {
+              const number = homes.filter((h) =>
+                matches(h, withKind(f, kind))
+              ).length
+              return card(
+                kind ?? "Mindegyik",
+                number + " jelenlegi találat",
+                f.kind === kind,
+                () => set(withKind(f, kind))
+              )
+            })}
+          </div>
+        )}
+        {step === 2 && (
+          <>
+            <div className="pair">
+              {field("min", "Min. ár (M Ft)")}
+              {field("max", f.strict ? "Ár alatt (M Ft)" : "Max. ár (M Ft)")}
+            </div>
+            <div className="pair">
+              {field("size", "Min. méret (m²)")}
+              {field("maxSize", "Max. méret (m²)")}
+            </div>
+            <div className="pair">
+              {field("rooms", "Min. szobaszám")}
+              {f.kind !== "Lakás" && field("plot", "Min. telek (m²)")}
+            </div>
+            {invalid && (
+              <p role="alert">A felső határ nem lehet kisebb az alsónál.</p>
+            )}
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <HomeFeatures filters={f} change={set} />
+            <label>
+              Hirdető
+              <select
+                value={f.seller ?? ""}
+                onChange={(e) =>
+                  set({
+                    ...f,
+                    seller: (e.target.value as Filters["seller"]) || undefined,
+                  })
+                }
+              >
+                <option value="">Összes</option>
+                <option>Magánszemély</option>
+                <option>Ingatlanközvetítő</option>
+              </select>
+            </label>
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <div className="setup-choices">
+              {card(
+                "Naponta",
+                "Az új hirdetések egy reggeli levélben.",
+                frequency === "Naponta",
+                () => choose("Naponta")
+              )}
+              {card(
+                "Hetente",
+                "Heti összefoglaló hétfőnként.",
+                frequency === "Hetente",
+                () => choose("Hetente")
+              )}
+            </div>
+            <Digest alert={alert} />
+          </>
+        )}
+      </motion.div>
+      <div className="watch-summary" aria-live="polite">
+        <strong>{count} jelenlegi találat</strong>
+        <p>{summary(f)}</p>
+        {!count && <p>Új találatra így is beállíthatsz figyelőt.</p>}
+      </div>
+      <div className="actions">
+        {step > 0 ? (
+          <button
+            type="button"
+            className="inline"
+            onClick={() => move(step - 1)}
+          >
+            <ArrowLeft />
+            Vissza
+          </button>
+        ) : (
+          <span />
+        )}
+        <Button
+          type="submit"
+          className="action"
+          disabled={step === 2 && invalid}
+        >
+          {step === 4 ? "Figyelő mentése" : "Tovább"}
+          <ArrowRight />
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+export function Watchlist({
+  alerts,
+  configure,
+  save,
+  open,
+  search,
+  selected,
+  filters,
+}: {
+  alerts: Alert[]
+  configure: (f: Filters, a?: Alert) => void
+  save: (a: Alert[]) => boolean
+  open: (h: Home) => void
+  search: (f: Filters) => void
+  selected: string | null
+  filters: Filters
+}) {
+  const [preview, toggle] = useState(selected)
+  const [deleting, confirm] = useState<string>()
+  return (
+    <section className="watchlist stack">
+      <div className="actions">
+        <h2>Hirdetésfigyelők ({alerts.length})</h2>
+        <Button className="action" onClick={() => configure(filters)}>
+          <BellPlus />
+          Új figyelő
+        </Button>
+      </div>
+      {!alerts.length && (
+        <div className="watch-empty">
+          <h3>Milyen otthont keresel?</h3>
+          <p>
+            Öt rövid lépésben megadhatod, milyen hirdetésekről szeretnél
+            értesítést kapni.
+          </p>
+          {labels(filters).length > 0 && (
+            <p className="note">
+              A legutóbbi keresésedből indulunk ki. {summary(filters)}
+            </p>
+          )}
+        </div>
+      )}
+      {alerts.map((a) => (
+        <article className="watch-card" key={a.id}>
+          <div className="actions">
+            <button className="inline" onClick={() => search(a.filters)}>
+              {summary(a.filters)}
+              <ArrowRight />
+            </button>
+            <span>{a.paused ? "Szünetel" : a.frequency}</span>
+          </div>
+          <p className="note">
+            {a.email} · {homes.filter((h) => matches(h, a.filters)).length}{" "}
+            találat
+          </p>
+          <div className="controls">
+            <button
+              className="inline"
+              aria-expanded={preview === a.id}
+              onClick={() => toggle(preview === a.id ? null : a.id)}
+            >
+              <Mail />
+              Előnézet
+            </button>
+            <button className="inline" onClick={() => configure(a.filters, a)}>
+              <Pencil />
+              Szerkesztés
+            </button>
+            <button
+              className="inline"
+              onClick={() =>
+                save(
+                  alerts.map((x) =>
+                    x.id === a.id ? { ...a, paused: !a.paused } : x
+                  )
+                )
+              }
+            >
+              {a.paused ? <Play /> : <Pause />}
+              {a.paused ? "Folytatás" : "Szünet"}
+            </button>
+            <button
+              className="circle"
+              aria-label="Figyelő törlése"
+              onClick={() => confirm(a.id)}
+            >
+              <Trash2 />
+            </button>
+          </div>
+          {deleting === a.id && (
+            <div className="controls">
+              Törlöd a figyelőt?
+              <button className="textlink" onClick={() => confirm(undefined)}>
+                Mégse
+              </button>
+              <button
+                className="textlink"
+                onClick={() => {
+                  save(alerts.filter((x) => x.id !== a.id))
+                  confirm(undefined)
+                }}
+              >
+                Törlés
+              </button>
+            </div>
+          )}
+          {preview === a.id && <Digest alert={a} open={open} />}
+        </article>
+      ))}
+      <p className="note">
+        Demó. Az értesítések beállításai ebben a böngészőben maradnak. Nem
+        küldünk valódi leveleket.
+      </p>
+    </section>
+  )
+}
