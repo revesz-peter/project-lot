@@ -1,6 +1,14 @@
+import { useCopy } from "./language"
 import { Building2, Footprints, Thermometer, History } from "lucide-react"
 import type { ReactNode } from "react"
-import { type Home, money, price } from "@/lib/homes"
+import {
+  homePrice,
+  rentAmount,
+  depositAmount,
+  type Home,
+  money,
+  price,
+} from "@/lib/homes"
 import { monthly } from "@/lib/lea"
 
 function Facts({
@@ -12,17 +20,18 @@ function Facts({
   title: string
   rows: [string, string | number][]
 }) {
+  const tr = useCopy()
   return (
     <section className="property-facts">
       <h3>
         {icon}
-        {title}
+        {tr(title)}
       </h3>
       <dl>
         {rows.map(([key, value]) => (
           <div key={key}>
-            <dt>{key}</dt>
-            <dd>{value}</dd>
+            <dt>{tr(key)}</dt>
+            <dd>{tr(String(value))}</dd>
           </div>
         ))}
       </dl>
@@ -31,6 +40,8 @@ function Facts({
 }
 
 export function PropertyInfo({ home: h }: { home: Home }) {
+  const tr = useCopy()
+
   const d = h.details
   const yes = (value: boolean) => (value ? "Van" : "Nincs")
   const walk = (minutes: number) => minutes + " perc séta"
@@ -39,67 +50,103 @@ export function PropertyInfo({ home: h }: { home: Home }) {
     : 0
   return (
     <>
-      <h2>Eladó {h.kind.toLowerCase()}</h2>
-      <p>{h.text}</p>
+      <h2>
+        {h.lease ? tr("Kiadó") : tr("Eladó")} {tr(h.kind).toLowerCase()}
+      </h2>
+      <p>{tr(h.text)}</p>
+      {h.custom && <p>{h.features?.join(" · ")}</p>}
       <div className="property-sections">
-        <Facts
-          icon={<Building2 />}
-          title="Épület és kialakítás"
-          rows={[
-            ["Állapot", d.condition],
-            ["Építés éve", d.built],
-            ["Építőanyag", d.material],
-            ["Épület szintjei", d.levels],
-            ["Fürdőszobák", d.bathrooms],
-            ["Tájolás", d.orientation],
-            ["Kilátás", d.view],
-            ["Akadálymentes", d.accessible ? "Igen" : "Nem"],
-          ]}
-        />
+        {!h.custom && (
+          <Facts
+            icon={<Building2 />}
+            title={tr("Épület és kialakítás")}
+            rows={[
+              ["Állapot", d.condition],
+              ["Építés éve", d.built],
+              ["Építőanyag", d.material],
+              ["Épület szintjei", d.levels],
+              ["Fürdőszobák", d.bathrooms],
+              ["Tájolás", d.orientation],
+              ["Kilátás", d.view],
+              ["Akadálymentes", d.accessible ? "Igen" : "Nem"],
+            ]}
+          />
+        )}
         <Facts
           icon={<Thermometer />}
-          title="Energia és fenntartás"
+          title={tr("Energia és fenntartás")}
           rows={[
-            ["Fűtés", d.heating],
-            ["Energetikai besorolás", d.energy],
-            ["Hőszigetelés", d.insulation],
-            ["Klíma", yes(d.cooling)],
+            ...(!h.custom
+              ? ([
+                  ["Fűtés", d.heating],
+                  ["Energetikai besorolás", d.energy],
+                  ["Hőszigetelés", d.insulation],
+                  ["Klíma", yes(d.cooling)],
+                ] as [string, string][])
+              : []),
             ["Átlagos rezsi", money(h.utilities) + "/hó"],
             ["Közös költség", money(h.common) + "/hó"],
             ["Havi kiadás", money(monthly(h))],
             ["Éves becslés", money(monthly(h) * 12)],
           ]}
         />
-        <Facts
-          icon={<Footprints />}
-          title="Környék és közlekedés"
-          rows={[
-            ["Parkolás", d.parking],
-            [d.transit + "megálló", walk(d.stopWalk)],
-            ["Metró", h.metro ? walk(h.metro) : "Nincs adat"],
-            ["Élelmiszerbolt", walk(d.shopWalk)],
-          ]}
-        />
-        <Facts
-          icon={<History />}
-          title="Hirdetés és árváltozás"
-          rows={[
-            ["Költözhető", d.available],
-            ["Meghirdetve", d.listedDays + " napja"],
-            ["Eredeti irányár", price(d.originalPrice ?? h.price)],
-            [
-              "Árváltozás",
-              change
-                ? "−" + money(change) + " · " + d.changedDays + " napja"
-                : "Nem változott",
-            ],
-          ]}
-        />
+        {!h.custom && (
+          <Facts
+            icon={<Footprints />}
+            title={tr("Környék és közlekedés")}
+            rows={[
+              ["Parkolás", d.parking],
+              [d.transit + "megálló", walk(d.stopWalk)],
+              ["Metró", h.metro ? walk(h.metro) : "Nincs adat"],
+              ["Élelmiszerbolt", walk(d.shopWalk)],
+            ]}
+          />
+        )}
+        {h.lease ? (
+          <Facts
+            icon={<History />}
+            title={tr("Bérleti feltételek")}
+            rows={[
+              ["Lakbér", homePrice(h)],
+              ["Kaució", h.lease.deposit + " hó · " + money(depositAmount(h))],
+              [
+                "Első lakbér és kaució",
+                money(rentAmount(h) + depositAmount(h)),
+              ],
+              ["Minimum időtartam", h.lease.months + " hónap"],
+              ["Költözhető", d.available],
+              ["Bútorozottság", h.lease.furnished],
+              ["Kisállat", h.lease.pets ? "Hozható" : "Nem hozható"],
+            ]}
+          />
+        ) : (
+          <Facts
+            icon={<History />}
+            title={tr("Hirdetés és árváltozás")}
+            rows={[
+              ["Költözhető", d.available],
+              ["Meghirdetve", d.listedDays + " napja"],
+              ["Eredeti irányár", price(d.originalPrice ?? h.price)],
+              [
+                "Árváltozás",
+                change
+                  ? "−" + money(change) + " · " + d.changedDays + " napja"
+                  : "Nem változott",
+              ],
+            ]}
+          />
+        )}
       </div>
       <p className="note">
-        Mintaadatok és illusztrációs fotók. A költségek a rezsit és a közös
-        költséget tartalmazzák, hiteltörlesztés nélkül. Az árváltozás a hirdetés
-        irányárára vonatkozik.
+        {h.lease ? (
+          "Mintaadatok. A becsült havi összeg a lakbért, a közös költséget és a rezsit tartalmazza."
+        ) : (
+          <>
+            Mintaadatok és illusztrációs fotók. A költségek a rezsit és a közös
+            költséget tartalmazzák, hiteltörlesztés nélkül. Az árváltozás a
+            hirdetés irányárára vonatkozik.
+          </>
+        )}
       </p>
     </>
   )

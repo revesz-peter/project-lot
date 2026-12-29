@@ -1,6 +1,6 @@
 # What buyers should see before they call
 
-Research snapshot, 26 December 2026. All prices, rents, yields, activity, trends and listing counts displayed in this prototype use fictional data. The regulatory notes and source links are separate.
+Research snapshot, 26 December 2026. The [December update](budapest-market.md) added published housing statistics. The catalogue and behavioural layers are examples. The regulatory notes and source links are separate.
 
 ## International features worth prioritising
 
@@ -30,9 +30,7 @@ Start with two decisions. Can I afford a home here, and would the area work for 
 
 ### How the demo works
 
-[District samples](../apps/web/lib/district-market.ts) cover all 23 districts over five quarters. A single district shows its fictional asking price per m². With several districts selected each quarter is the unweighted median of the selected district values. Annual change is the percentage change in that series from Q4 2025 to Q4 2026. The model divides twelve months of indicative rent by the asking price of a 50 m² home. This is a gross scenario with full occupancy and excludes all costs, taxes and financing. For a selection it uses the median rent and median unit price. It does not estimate short-stay returns.
-
-Only “Találatok” uses the searchable [ten-home catalogue](../apps/web/lib/homes.ts). District choices match any selected district and must also meet the remaining filters. County statistics describe available samples only. An empty district can have a simulated market history and zero available homes. Save a search for the area without relaxing the criteria.
+The [market map](budapest-market.md) uses KSH completed-sale prices and annual changes. Separate layers show advertised prices, rents and indicative gross yield. The neighbourhood view shows district values and selectable OpenStreetMap boundaries. “Találatok” uses the searchable catalogue. Districts match any selected district and the remaining filters. Neighbourhood selections keep the district in the search to disambiguate shared names.
 
 ### Short-stay rule review
 
@@ -48,6 +46,6 @@ December 2026 snapshot. The map shows citywide restrictions and selected distric
 
 A URL can identify a listing in an authorised feed. The portable approach is a seller-authorised integration that receives structured fields and media rights, lets the seller review differences, then saves a draft. Retain the source ID for updates, duplicate detection and removals.
 
-[Ingatlan.com terms §9.4.8](https://info.ingatlan.com/wp-content/uploads/2026/12/ASZF_ingatlancom_20261216.pdf.pdf#page=16) restrict downloading, storing and reusing portal material. Check the [current terms index](https://info.ingatlan.com/aszf/) and get written authorisation before building that importer. I could not establish reuse permission from [Zenga's legal pages](https://www.zenga.hu/impresszum). Ask [Zenga](https://www.zenga.hu/kapcsolat) about a licensed export. A source badge alone does not grant these rights. Check the photographer's and author's permissions independently.
+[Ingatlan.com terms §9.4.8](https://info.ingatlan.com/wp-content/uploads/2026/12/ASZF_ingatlancom_20261216.pdf.pdf#page=16) restrict downloading, storing and reusing portal material. Check the [current terms index](https://info.ingatlan.com/aszf/) and get written authorisation before building that importer. [Zenga §3.8](https://www.zenga.hu/docs/aszf#page=7) requires a separate written agreement for use of its database and search engines. See the [portal reuse review](search-research.md). Ask [Zenga](https://www.zenga.hu/kapcsolat) about a licensed export. A source badge alone does not grant these rights. Check the photographer's and author's permissions independently.
 
 The local editor accepts a seller's own text, rejects portal links, lets the seller select extracted values, and requires separate media upload and explicit publication. No portal pages are fetched.

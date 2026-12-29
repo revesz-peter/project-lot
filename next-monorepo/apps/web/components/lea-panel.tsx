@@ -1,10 +1,11 @@
+import { useCopy } from "./language"
 import {
   useState,
   useSyncExternalStore,
   type ReactNode,
   type CSSProperties,
 } from "react"
-import { useLocal } from "@/lib/local"
+import { useStored } from "@/lib/account-store"
 
 function subscribeViewport(update: () => void) {
   window.addEventListener("resize", update)
@@ -22,12 +23,14 @@ export function LeaPanel({
   detail?: boolean
   seller?: boolean
 }) {
+  const tr = useCopy()
+
   const viewport = useSyncExternalStore(
     subscribeViewport,
     () => window.innerWidth,
     () => 0
   )
-  const [preferred, save] = useLocal<number | null>("lea-width", null)
+  const [preferred, save] = useStored<number | null>("lea-width", null)
   const [drag, setDrag] = useState<{
     id: number
     offset: number
@@ -59,7 +62,7 @@ export function LeaPanel({
         className="lea-divider"
         role="separator"
         tabIndex={0}
-        aria-label="Lea paneljének szélessége"
+        aria-label={tr("Lea paneljének szélessége")}
         aria-orientation="vertical"
         aria-valuemin={minimum}
         aria-valuemax={maximum}

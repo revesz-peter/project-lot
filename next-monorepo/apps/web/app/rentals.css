@@ -1,0 +1,277 @@
+.deal-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  background: #f3f3f5;
+  border-radius: 30px;
+  align-self: center;
+}
+.deal-switch button {
+  padding: 8px 24px;
+  font-size: 14px;
+  font-weight: 530;
+  line-height: 1.35;
+  border-radius: 24px;
+  color: #5f5e68;
+}
+.deal-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 1px 5px #0001;
+}
+.hero .deal-switch {
+  margin: 0 auto 20px;
+}
+.hero:has(.deal-switch) h1 {
+  margin-bottom: 18px;
+}
+.sales-review .publication-status {
+  gap: 12px;
+  margin: 0 0 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.publication-status button {
+  min-width: 100px;
+  min-height: 40px;
+}
+.sales-review .review-price {
+  font-size: clamp(26px, 4cqw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+}
+.sales-review .review-price + h3 {
+  margin-top: 0;
+}
+.sales-review .publication-status + p {
+  margin: 0 0 18px;
+}
+.sales-review .match-demand {
+  margin-top: 26px;
+}
+.rent-page {
+  padding-block: 30px 64px;
+}
+.rent-page h1 {
+  font-size: clamp(25px, 2.4vw, 36px);
+  font-weight: 580;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.rent-actions,
+.rent-criteria,
+.rent-watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rent-actions h2,
+.rent-criteria button {
+  margin-right: auto;
+}
+.rent-actions {
+  margin: 25px 0 18px;
+  justify-content: space-between;
+}
+.rent-content .empty h2 {
+  font-size: clamp(21px, 1.8vw, 26px);
+}
+.rent-content select:not(.sort),
+.rent-fields input {
+  border: 1px solid var(--rule);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: white;
+  font-size: 15px;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 400;
+}
+.rent-actions select {
+  font-size: 14px;
+  border-radius: 22px;
+}
+.rent-content .listing-grid {
+  margin: 20px 0 44px;
+}
+.rent-content .chip[aria-pressed="true"],
+.publication-status .chip[aria-pressed="true"] {
+  background: var(--lea-wash);
+  color: var(--lea-ink);
+  border-color: var(--lea-line);
+}
+.rent-panel {
+  padding: clamp(14px, 2vw, 25px);
+  border: 1px solid var(--rule);
+  margin: 18px 0;
+  border-radius: var(--surface-radius);
+}
+.rent-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+  gap: 16px;
+}
+.rent-fields label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 520;
+}
+.rent-options .pills,
+.rent-options .district-picker {
+  margin-top: 20px;
+}
+.rent-panel .rent-actions {
+  margin: 16px 0 0;
+}
+.rent-content .areas {
+  margin-block: 24px;
+}
+.rent-criteria {
+  font-size: 14px;
+  margin-bottom: 18px;
+  line-height: 1.65;
+  color: var(--lea-ink);
+}
+.rent-criteria button,
+.rent-watch button:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.compact .deal-switch {
+  margin-bottom: 14px;
+}
+.rent-results,
+.rent-results .controls {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rent-results .controls {
+  max-width: 100%;
+}
+.rent-facts {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #54515f;
+  line-height: 1.55;
+}
+.rent-facts strong {
+  color: var(--lea-ink);
+  font-weight: 520;
+}
+.rent-foot,
+.rent-page small {
+  color: #625e6b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.rent-post {
+  margin-bottom: 14px;
+}
+.rent-foot {
+  margin-bottom: 36px;
+}
+.lease-costs {
+  margin: 16px 0 22px;
+  font-size: 14px;
+}
+.lease-costs dl {
+  border-block: 1px solid var(--rule);
+  padding: 8px 0;
+  margin-bottom: 16px;
+}
+.lease-costs dl div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 7px 0;
+  flex-wrap: wrap;
+}
+.lease-costs dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 540;
+}
+.lease-costs dl div:nth-child(4),
+.lease-costs dl div:last-child {
+  color: var(--lea-ink);
+  font-weight: 550;
+}
+.rent-watch {
+  justify-content: space-between;
+  margin-block: 12px;
+}
+@media (max-width: 850px) {
+  .rent-content input,
+  .rent-content select:not(.sort) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 520px) {
+  .rent-page {
+    padding-block: 20px 50px;
+  }
+  .rent-actions {
+    gap: 8px;
+  }
+  .rent-content .listing-grid {
+    grid-template-columns: 1fr;
+  }
+  .rent-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .rent-fields label {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .rent-fields input,
+  .rent-fields select {
+    width: 100%;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .rent-results .controls .sort {
+    min-width: 0;
+    flex: 1;
+  }
+  .rent-results .controls .action {
+    padding-inline: 10px;
+  }
+}
+
+.saved-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.saved-toolbar > .inline {
+  margin-left: auto;
+  font-size: 14px;
+}
+.saved-toolbar .deal-switch button {
+  padding-inline: 18px;
+}
+@media (max-width: 600px) {
+  .saved-toolbar {
+    gap: 6px;
+  }
+  .saved-toolbar .deal-switch {
+    flex: 1;
+  }
+  .saved-toolbar .deal-switch button {
+    flex: 1;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .saved-toolbar > .inline {
+    display: none;
+  }
+}

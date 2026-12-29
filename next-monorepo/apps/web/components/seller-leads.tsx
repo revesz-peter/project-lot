@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { AppointmentCalendar } from "./appointments"
 import { useState, useRef, useEffect } from "react"
 import { LeaPause } from "./tile-field"
@@ -12,7 +13,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react"
-import { useLocal } from "@/lib/local"
+import { useStored } from "@/lib/account-store"
 import { activity, contacts, stages, total, type Ad } from "@/lib/seller"
 
 const enquiries = [
@@ -61,7 +62,7 @@ const initialStage = [0, 0, 1, 2, 1, 3, 2, 4]
 type RecordData = { stage: string; replies?: string[]; visit?: string }
 type Records = Record<string, string | RecordData>
 export function useInquiries(storage: string, ad: Ad) {
-  const [records, save] = useLocal<Records>(storage + ":" + ad.id, {})
+  const [records, save] = useStored<Records>(storage + ":" + ad.id, {})
   const rows = contacts
     .slice(0, total(activity(ad, 3).slice(-30)))
     .map((name, i) => {
@@ -101,6 +102,8 @@ function Conversation({
   update: Inquiries["update"]
   back: () => void
 }) {
+  const tr = useCopy()
+
   const { name, data, time, message, suggestion, initials } = contact
   const thread = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -114,7 +117,7 @@ function Conversation({
       <div className="lead-title">
         <button
           className="lead-back"
-          aria-label="Vissza a megkeresésekhez"
+          aria-label={tr("Vissza a megkeresésekhez")}
           onClick={back}
         >
           <ArrowLeft size={18} />
@@ -125,7 +128,7 @@ function Conversation({
           {data.stage}
           <ChevronDown size={14} />
           <select
-            aria-label={name + " állapota"}
+            aria-label={name + tr(" állapota")}
             value={data.stage}
             onChange={(e) => update(name, { ...data, stage: e.target.value })}
           >
@@ -146,11 +149,12 @@ function Conversation({
       </div>
       <div className="lead-actions">
         <button onClick={() => book(name)}>
-          <CalendarDays size={16} /> Egyeztetett időpont rögzítése
+          <CalendarDays size={16} /> {tr("Egyeztetett időpont rögzítése")}
         </button>
         {data.visit && (
           <small>
-            Korábban rögzítve · {new Date(data.visit).toLocaleString("hu-HU")}
+            {tr("Korábban rögzítve ·")}{" "}
+            {new Date(data.visit).toLocaleString("hu-HU")}
           </small>
         )}
         {!reply && !data.replies?.length && (
@@ -161,14 +165,14 @@ function Conversation({
             }}
           >
             <Sparkles size={16} />
-            Lea válaszjavaslata
+            {tr("Lea válaszjavaslata")}
           </button>
         )}
       </div>
       <LeaPause
         key={suggestedAt}
         at={suggestedAt}
-        label="Válasz megfogalmazása…"
+        label={tr("Válasz megfogalmazása…")}
       >
         <form
           className="lead-composer"
@@ -188,14 +192,14 @@ function Conversation({
           <textarea
             rows={2}
             maxLength={1200}
-            aria-label="Válasz"
-            placeholder="Válasz írása…"
+            aria-label={tr("Válasz")}
+            placeholder={tr("Válasz írása…")}
             value={reply}
             onChange={(e) => write(e.target.value)}
           />
           <button
             className="circle"
-            aria-label="Válasz küldése a demóban"
+            aria-label={tr("Válasz küldése a demóban")}
             disabled={!reply.trim()}
           >
             <ArrowUp size={18} />
@@ -215,6 +219,8 @@ export function Leads({
   homeId,
   property,
 }: Inquiries & { homeId: string; property: string }) {
+  const tr = useCopy()
+
   const [messages, show] = useState(false)
   const [initialName, prefill] = useState("")
   return (
@@ -222,11 +228,11 @@ export function Leads({
       <div className="sales-switch booking-switch">
         <button aria-pressed={!messages} onClick={() => show(false)}>
           <CalendarDays size={15} />
-          Naptár
+          {tr("Naptár")}
         </button>
         <button aria-pressed={messages} onClick={() => show(true)}>
           <Inbox size={15} />
-          Üzenetek · {rows.length}
+          {tr("Üzenetek ·")} {rows.length}
         </button>
       </div>
       {messages ? (
@@ -264,6 +270,8 @@ function InboxView({
   update,
   book,
 }: Inquiries & { book: (name: string) => void }) {
+  const tr = useCopy()
+
   const [filter, apply] = useState("")
   const [query, search] = useState("")
   const [selected, open] = useState("")
@@ -282,7 +290,7 @@ function InboxView({
     return (
       <section className="sales-panel sales-empty">
         <Inbox className="mx-auto mb-4" />
-        <h2>Még nincs megkeresés</h2>
+        <h2>{tr("Még nincs megkeresés")}</h2>
         <p>Itt jelennek majd meg az érdeklődők üzenetei.</p>
       </section>
     )
@@ -292,8 +300,8 @@ function InboxView({
         <label>
           <Search size={17} />
           <input
-            aria-label="Keresés a megkeresésekben"
-            placeholder="Név vagy üzenet"
+            aria-label={tr("Keresés a megkeresésekben")}
+            placeholder={tr("Név vagy üzenet")}
             value={query}
             onChange={(e) => {
               search(e.target.value)
@@ -301,7 +309,10 @@ function InboxView({
             }}
           />
           {query && (
-            <button aria-label="Keresés törlése" onClick={() => search("")}>
+            <button
+              aria-label={tr("Keresés törlése")}
+              onClick={() => search("")}
+            >
               <X size={15} />
             </button>
           )}
@@ -316,7 +327,7 @@ function InboxView({
                 open("")
               }}
             >
-              {stage || "Mind"}{" "}
+              {stage || tr("Mind")}{" "}
               <span>
                 {rows.filter((r) => !stage || r.data.stage === stage).length}
               </span>
@@ -326,7 +337,7 @@ function InboxView({
       </div>
       {contact ? (
         <div className="lead-split">
-          <div className="lead-list" aria-label="Megkeresések">
+          <div className="lead-list" aria-label={tr("Megkeresések")}>
             {matches.map((row) => (
               <button
                 key={row.name}
@@ -343,7 +354,7 @@ function InboxView({
                   <b>{row.name}</b>
                   <span>
                     {row.data.replies?.length
-                      ? "Te · " + row.data.replies.at(-1)
+                      ? tr("Te · ") + row.data.replies.at(-1)
                       : row.message}
                   </span>
                   <small>
@@ -370,7 +381,7 @@ function InboxView({
         </div>
       ) : (
         <div className="sales-empty">
-          Nincs ilyen megkeresés.
+          {tr("Nincs ilyen megkeresés.")}
           <button
             className="chip mx-auto mt-3"
             onClick={() => {
@@ -378,7 +389,7 @@ function InboxView({
               search("")
             }}
           >
-            Összes megjelenítése
+            {tr("Összes megjelenítése")}
           </button>
         </div>
       )}

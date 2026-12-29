@@ -23,7 +23,7 @@ function Modal({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm transition-opacity duration-200 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/35 transition-opacity duration-200 data-starting-style:opacity-0" />
         <Dialog.Popup
           className={`fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl transition-all duration-200 outline-none data-starting-style:scale-95 data-starting-style:opacity-0 sm:p-8 ${wide ? "max-w-5xl" : "max-w-lg"}`}
         >
@@ -63,7 +63,7 @@ export function BottomSheet({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm transition-opacity duration-200 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/35 transition-opacity duration-200 data-starting-style:opacity-0" />
         <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl transition-transform duration-200 outline-none data-starting-style:translate-y-full">
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {children}

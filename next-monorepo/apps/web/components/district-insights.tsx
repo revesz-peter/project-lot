@@ -1,15 +1,16 @@
+import { useCopy } from "./language"
 import { useState } from "react"
 
-import { market, median, valueLabel } from "@/lib/district-market"
-import { money } from "@/lib/homes"
-import { Orb } from "./brand"
+import { compactFt } from "@/lib/district-market"
 
 // See docs/product-priorities.md for the dated municipal sources.
 export function RentalRules({ names }: { names: string[] }) {
+  const tr = useCopy()
+
   const show = (n: string) => !names.length || names.includes(n + ". kerület")
   return (
     <section className="rental-rules">
-      <h3>Airbnb · rövid távú kiadás</h3>
+      <h3>{tr("Airbnb · rövid távú kiadás")}</h3>
       <p>
         Budapesten 2026. december 31-ig főszabály szerint nem regisztrálható új
         magán- vagy egyéb szálláshely. A szolgáltatóváltás is korlátozott lehet.
@@ -41,40 +42,31 @@ export function RentalRules({ names }: { names: string[] }) {
   )
 }
 
-export function DistrictInsights({ names }: { names: string[] }) {
-  const rows = names.length
-    ? market.filter((r) => names.includes(r.name))
-    : market
-  const series = Array.from({ length: 5 }, (_, i) =>
-    median(rows.map((r) => r.history[i]!))
-  )
-  const current = series[4]!
+export function DistrictInsights({
+  series,
+  name,
+}: {
+  series: number[]
+  name: string
+}) {
+  const tr = useCopy()
+  const last = series.length - 1
   const low = Math.min(...series),
     high = Math.max(...series)
-  const change = (current / series[0]! - 1) * 100
-  const [point, setPoint] = useState(4)
-  const x = (i: number) => 5 + i * 72
+  const [point, setPoint] = useState(last)
+  const x = (i: number) => 5 + (i * 288) / last
+  const label = (i: number) =>
+    2021 + i + " · " + compactFt(series[i]! * 1000) + "/m²"
   const y = (n: number) => 68 - ((n - low) * 58) / (high - low || 1)
   const path = series
     .map((n, i) => (i ? "L" : "M") + x(i) + " " + y(n))
     .join(" ")
-  const rent = median(rows.map((r) => r.rent))
-  const days = median(rows.map((r) => r.days))
-  const quarters = ["2025 IV.", "2026 I.", "2026 II.", "2026 III.", "2026 IV."]
-  const highest = rows.slice().sort((a, b) => b.growth - a.growth)[0]!
-  const reference = median(market.map((r) => r.price))
   return (
     <div className="district-insights">
       <small>
-        Fiktív adatok ·{" "}
-        {rows.length === 1 ? "Lakások" : rows.length + " kerület mediánja"} ·
-        2026 IV.
+        {name} · KSH · {tr("Átlagos eladási ár", "Average sale price")}
       </small>
-      <div className="trend-value">
-        <strong>{money(current * 1000)}/m²</strong>
-        <span>{valueLabel("growth", change)} / év</span>
-      </div>
-      <div className="trend-plot" onPointerLeave={() => setPoint(4)}>
+      <div className="trend-plot" onPointerLeave={() => setPoint(last)}>
         <svg viewBox="0 0 298 78" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="quarter-fill" x2="0" y2="1">
@@ -105,60 +97,14 @@ export function DistrictInsights({ names }: { names: string[] }) {
           <button
             type="button"
             key={i}
-            aria-label={quarters[i] + " negyedév, " + money(n * 1000) + "/m²"}
+            aria-label={label(i)}
             onPointerEnter={() => setPoint(i)}
             onClick={() => setPoint(i)}
             onFocus={() => setPoint(i)}
           />
         ))}
       </div>
-      <div className="trend-label">
-        {quarters[point]} negyedév · {money(series[point]! * 1000)}/m²
-      </div>
-      <dl>
-        <div>
-          <dt>Havi lakbér · 50 m²</dt>
-          <dd>{money(rent * 1000)}</dd>
-        </div>
-        <div>
-          <dt>Bruttó éves hozam¹</dt>
-          <dd>{valueLabel("yield", (12 * rent * 100) / (50 * current))}</dd>
-        </div>
-        <div>
-          <dt>Medián hirdetési idő</dt>
-          <dd>{days} nap</dd>
-        </div>
-      </dl>
-      <small>
-        ¹ Tartós kiadás 12 hónapra, költség, adó és üresedés nélkül. A modell
-        független a találatoktól.
-      </small>
-      <div className="area-note">
-        <Orb size={22} />
-        <p>
-          {rows.length === 1 ? (
-            current === reference ? (
-              "A kerületi irányár megegyezik a budapesti kerületek mediánjával."
-            ) : (
-              <>
-                A kerületi irányár és a budapesti kerületek mediánja közötti
-                különbség{" "}
-                <b>
-                  {current > reference ? "+" : "−"}
-                  {money(Math.abs(current - reference) * 1000)}/m²
-                </b>
-                .
-              </>
-            )
-          ) : (
-            <>
-              A legmagasabb éves változás a mintában{" "}
-              <b>{valueLabel("growth", highest.growth)}</b> ({highest.name}). A
-              hozamot a vételár és a lakbér együtt alakítja.
-            </>
-          )}
-        </p>
-      </div>
+      <div className="trend-label">{label(point)}</div>
     </div>
   )
 }

@@ -1,0 +1,27 @@
+# Neon accounts and viewing notes
+
+Use Node 22 and pnpm from apps/web. The CLI link points to rough-rain-10053159, production. Keep .neon and .env.local out of version control. The server requires DATABASE_URL, NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET. Preserve the cookie secret across deployments. The viewing notebook also uses the existing gateway, realtime, storage and export function settings. NOTE_EXPORT_SECRET must match the deployed function.
+
+## Sign in
+
+The Vercel production project is `project-lot`, with root `next-monorepo/apps/web`. Use [the production account screen](https://ingatlan1.vercel.app/?account=1) for hosted checks. The production Neon branch trusts the canonical origin `https://ingatlan1.vercel.app`. The previous Vercel address redirects there. For Neon Object Storage on Vercel, prefix the four AWS settings from Neon with `LOT_` to keep them separate from the hosting runtime's AWS configuration. Local development still reads the original Neon settings.
+
+Run the monorepo build, then from apps/web run `npm run start -- -p 3030 -H 127.0.0.1`. Visit [the account screen](http://localhost:3030/?account=1) and choose email/password or Google. Anonymous search stays public. The Next.js proxy handles the OAuth verifier at /auth/callback. Only known internal flags are forwarded to the app. A new account completes onboarding once. Open Profilom to revisit plans, timeline and optional demand consent.
+
+For each public deployment configure the origin in Neon Auth, production Google credentials and redirect URI, production email delivery and verification. See [Neon OAuth](https://neon.com/docs/auth/guides/setup-oauth) and [production checklist](https://neon.com/docs/auth/production-checklist). No client secrets belong in public Next.js variables.
+
+## Persistence
+
+The server derives ownership from the Neon Auth user ID. GET /api/account-state returns only that account. The POST header x-account guards against stale tabs and cannot select another user. Each pg transaction switches to the unprivileged lot_account_app role, sets lot.owner_id locally and uses owner filters as well as Postgres row-level security. Writes check per-item revisions. A conflicting batch rolls back and the UI warns before discarding unsaved changes.
+
+The production branch has migrations 001 through 004. Apply only missing migrations, in order, on new branches. [002](migrations/002-saved-homes.sql) stores the sales and rental shortlist, stage and joint ratings. [003](migrations/003-onboarding.sql) stores onboarding preferences with whole-forint amounts and optional demand consent. The founder table is reserved and never receives grants from browser data. [004](migrations/004-account-state.sql) stores versioned account items and defines the runtime role. The app writes the relational records and UI snapshots together. Seller listings and billing choices are private simulation data. Alert delivery and billing remain inactive.
+
+Signed-in saves use Neon. Unsigned guest drafts last for the tab. After login the account screen offers a one-time transfer. The profile screen can import older browser saves after confirmation. Only verified matching addresses qualify for address-specific legacy imports. Existing account data wins collisions. Legacy local storage is read only. The demo session, consent and plan entitlements never authenticate a user.
+
+## Checks
+
+Run `node scripts/account-migration.mjs` without flags for disposable PGlite checks of migrations, owner separation, ratings and onboarding. The --apply option runs DDL against DATABASE_URL_UNPOOLED and is only for a branch missing all of 002–004.
+
+For a browser check, register a test account, complete onboarding and save a sale and rental home, viewing checklist, private note and seller draft. Open another browser profile and sign in. Confirm that saves reappear, onboarding is skipped, editing consent works, and signing out returns 401 on /api/account-state. Test Google with an authorized account to complete provider consent.
+
+The separate optional notebook test in scripts/test-neon.mjs targets port 3117. It creates a synthetic Auth user, note and private export, and requests one paid AI completion. The viewing notebook shares the marketplace session. Only explicit AI actions send notes to the gateway.

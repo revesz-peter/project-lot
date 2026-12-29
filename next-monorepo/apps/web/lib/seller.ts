@@ -1,41 +1,15 @@
-import { homes, photo, price, type Home } from "./homes"
+import { homes, photo, price, money, type Home } from "./homes"
 
 export const sections = {
   overview: "Áttekintés",
   listings: "Hirdetéseim",
   leads: "Érdeklődők",
-  promote: "Kiemelés",
   plans: "Csomagok",
   edit: "Szerkesztés",
   create: "Új hirdetés",
 }
 export type Section = keyof typeof sections
 export type Go = (tab: Section, id?: string) => void
-export const offers = [
-  {
-    name: "Gyors kiemelés",
-    days: 7,
-    fee: 2990,
-    channels: ["Keresési találatok"],
-    description: "Egy hétig előrébb jelenik meg a megfelelő találatok között.",
-  },
-  {
-    name: "Kiemelt hirdetés",
-    days: 30,
-    fee: 7990,
-    channels: ["Keresési találatok", "Személyes ajánló"],
-    description:
-      "A keresés mellett a hasonló otthonokat nézegető vevők ajánlójába is bekerülhet.",
-  },
-  {
-    name: "Prémium hirdetés",
-    days: 30,
-    fee: 12990,
-    channels: ["Keresési találatok", "Személyes ajánló", "Napi e-mail"],
-    description:
-      "A mentett keresések napi értesítőiben is helyet kaphat. Részletes elemzéssel.",
-  },
-]
 export const plans = [
   {
     name: "Alap",
@@ -47,7 +21,7 @@ export const plans = [
     name: "Pro",
     fee: 9990,
     limit: 0,
-    info: "Részletes riportok, árpróba, keresleti előrejelzés és vevői igények.",
+    info: "Automatikus kiemelés, árpróba, keresleti előrejelzés és részletes statisztikák.",
   },
   {
     name: "Starter",
@@ -74,14 +48,23 @@ export const plans = [
     info: "Egyedi integráció, több iroda és személyre szabott keret.",
   },
 ]
-export type Campaign = {
-  credit?: boolean
-  offer: number
-  end: number
-  channels: string[]
+export const furnishings = [
+  "Bútorozott",
+  "Részben bútorozott",
+  "Bútorozatlan",
+] as const
+export type Lease = {
+  furnished: (typeof furnishings)[number]
+  pets: boolean
+  deposit: number
+  months: number
+  available: string
+  common: number
+  utilities: number
+  district?: string
 }
-export const credits = [0, 0, 2, 6, 15, 0]
 export type Ad = {
+  lease?: Lease // cost is whole Ft/month for rentals, millions of Ft for sales
   id: string
   kind: Home["kind"]
   city: string
@@ -97,7 +80,9 @@ export type Ad = {
   seed?: number
   baseline?: number
   paused?: boolean
-  campaign?: Campaign
+  soon?: boolean
+  // Existing demos may still have an unexpired promotion.
+  campaign?: { end: number }
 }
 export const blank: Ad = {
   id: "",
@@ -124,12 +109,14 @@ export const features = [
 ]
 export const title = (ad: Ad) =>
   [ad.city, ad.area].filter(Boolean).join(", ") || "Új ingatlan"
-export const summary = (ad: Ad) =>
+export const asking = (ad: Ad) =>
+  ad.lease ? money(+ad.cost) + "/hó" : price(+ad.cost)
+export const summary = (ad: Ad, tr: (hu: string, en?: string) => string) =>
   [
-    ad.kind,
+    tr(ad.kind),
     ad.size && ad.size + " m²",
-    ad.rooms && ad.rooms + " szoba",
-    ad.cost && price(+ad.cost),
+    ad.rooms && ad.rooms + tr(" szoba", +ad.rooms === 1 ? " room" : " rooms"),
+    ad.cost && tr(asking(ad)),
   ]
     .filter(Boolean)
     .join(" · ")
@@ -138,6 +125,7 @@ export function sample(index: number): Ad {
   return {
     ...blank,
     id: h.id,
+    soon: h.soon,
     kind: h.kind,
     city: h.city,
     area: h.area,
@@ -163,9 +151,18 @@ export function sample(index: number): Ad {
     ),
   }
 }
-export const demoAds = [sample(0), sample(1), sample(3)]
-export const activeCampaign = (ad: Ad, now: number) =>
-  ad.campaign && ad.campaign.end > now ? ad.campaign : undefined
+export const demoAds = [sample(0), sample(1), sample(3), sample(2)]
+// Highlighting is derived from the active plan, never persisted on a listing.
+// Keep agency allowances and honour previously activated demo promotions.
+export function featuredIds(ads: Ad[], plan = 0, now = Date.now()) {
+  const active = ads.filter((a) => !a.paused && !a.soon)
+  const limit = [0, Infinity, 2, 6, 15, 0][plan] ?? 0
+  return new Set(
+    active
+      .filter((a, i) => i < limit || (a.campaign?.end ?? 0) > now)
+      .map((a) => a.id)
+  )
+}
 export const metrics = ["Megtekintés", "Mentés", "Összevetés", "Megkeresés"]
 export const contacts = [
   "Kovács Anna",
@@ -215,12 +212,49 @@ export const total = (arr: number[]) => arr.reduce((x, y) => x + y, 0)
 export function demand(ad: Ad) {
   const base =
     ad.seed === undefined ? (ad.baseline ?? +ad.cost) : homes[ad.seed]!.price
-  const audience = Math.min(460, Math.max(38, Math.round((184 * 84.9) / base)))
+  // Stable fictional search profiles, scoped to the listing's area and type.
+  // Changing the trial price must not regenerate the audience.
+  const area = [ad.city, ad.area, ad.kind].join("|").toLocaleLowerCase("hu-HU")
+  const seed = Array.from(area).reduce(
+    (v, c) => (v * 31 + c.charCodeAt(0)) % 7919,
+    0
+  )
+  const count = Math.min(
+    600,
+    Math.max(76, Math.round((290 * homes[0]!.price) / base))
+  )
+  const typical = ad.kind === "Lakás" ? 58 : ad.kind === "Ház" ? 112 : 72
+  const preferencesPool =
+    ad.kind === "Lakás"
+      ? ["Lift", "Erkély", "Metró a közelben", "Klíma"]
+      : ["Kert", "Garázs", "Klíma"]
+  const matching = Array.from({ length: count }, (_, i) => {
+    const n = i + seed
+    const feature =
+      n % 4 === 0
+        ? preferencesPool[Math.floor(n / 4) % preferencesPool.length]
+        : undefined
+    return {
+      feature,
+      minSize:
+        i % 9 === 0 ? 0 : Math.round(typical * (0.38 + ((n * 31) % 100) / 125)),
+      rooms: i % 9 === 0 ? 1 : 1 + ((n * 13) % 4),
+      limit: Math.round(10 * base * (0.88 + ((n * 149) % 397) / 1000)) / 10,
+      optIn: (n * 73) % 100 < 58,
+    }
+  }).filter(
+    (s) =>
+      +ad.size >= s.minSize &&
+      +ad.rooms >= s.rooms &&
+      (!s.feature || ad.features.includes(s.feature))
+  )
+  const audience = matching.length
   const buyers = (cost: number) =>
-    Math.min(
-      audience,
-      Math.max(0, Math.round(audience * (0.685 + (1 - cost / base) * 2.65)))
-    )
+    matching.filter((s) => s.limit >= cost).length
+  const subscribers = (cost: number) =>
+    matching.filter((s) => s.optIn && s.limit >= cost).length
+  const competition = (cost: number) =>
+    Math.max(1, Math.round((count / 17) * (base / cost) ** 1.4))
   const current = buyers(+ad.cost)
   const target = Math.max(0.1, Math.floor(+ad.cost * 9.5) / 10)
   const comparable = Math.round(
@@ -235,13 +269,15 @@ export function demand(ad: Ad) {
       : ["Kert", "Garázs", "Klíma", "Felújított"]
   const preferences = trends.map((name, i) => ({
     name,
-    percent: [76, 63, 52, 29][i]! - (ad.seed ?? 0) * 2,
+    percent: [76, 63, 52, 29][i]! - ((ad.seed ?? 0) % 10) * 2,
     has: ad.features.includes(name),
   }))
   return {
     audience,
     current,
     buyers,
+    subscribers,
+    competition,
     target,
     meter,
     comparable,
@@ -262,13 +298,15 @@ export function description(ad: Ad) {
       " szobás " +
       condition +
       kind +
-      " eladó.",
+      (ad.lease ? " kiadó." : " eladó."),
     amenities.length
       ? "Ami kiemeli az ingatlant – " +
         amenities.join(", ").toLocaleLowerCase("hu") +
         "."
       : "",
-    "Az irányár " + price(+ad.cost) + ". Megtekintéshez keress üzenetben!",
+    (ad.lease ? "A bérleti díj " : "Az irányár ") +
+      asking(ad) +
+      ". Megtekintéshez keress üzenetben!",
   ]
     .filter(Boolean)
     .join(" ")

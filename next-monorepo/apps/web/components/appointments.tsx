@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { useEffect, useRef, useState } from "react"
 import {
   CalendarDays,
@@ -10,7 +11,7 @@ import {
   Video,
   Check,
 } from "lucide-react"
-import { useLocal } from "@/lib/local"
+import { useStored } from "@/lib/account-store"
 
 const types = {
   call: { label: "Telefonhívás", duration: 15, icon: Phone },
@@ -126,11 +127,9 @@ export function AppointmentCalendar({
   initialName = "",
   onBooked,
 }: Props) {
-  const [email] = useLocal("demo-session", "")
-  const [bookings, save] = useLocal<Booking[]>(
-    "appointments:" + (email || "guest"),
-    []
-  )
+  const tr = useCopy()
+
+  const [bookings, save] = useStored<Booking[]>("appointments", [])
   const [now, tick] = useState(budapestNow)
   useEffect(() => {
     const timer = setInterval(() => tick(budapestNow()), 30000)
@@ -216,10 +215,10 @@ export function AppointmentCalendar({
     ? "Időpont módosítása"
     : "Egyeztetett időpont rögzítése"
   return (
-    <section className="booking" aria-label="Időpontok">
+    <section className="booking" aria-label={tr("Időpontok")}>
       {mine.length > 0 && (
         <div className="agenda">
-          <h3>Közelgő időpontok</h3>
+          <h3>{tr("Közelgő időpontok")}</h3>
           {mine.map((b) => {
             const { icon: Icon, label: kindLabel, duration } = types[b.kind]
             return (
@@ -230,13 +229,15 @@ export function AppointmentCalendar({
                     {label(b.day)} · {b.time}
                   </b>
                   <span>
-                    {kindLabel} · {duration} perc · {b.name}
+                    {kindLabel} · {duration} {tr("perc ·")} {b.name}
                     {b.contact && " · " + b.contact}
                   </span>
                 </div>
                 {cancelling === b.id ? (
                   <>
-                    <button onClick={() => confirmCancel("")}>Mégse</button>
+                    <button onClick={() => confirmCancel("")}>
+                      {tr("Mégse")}
+                    </button>
                     <button
                       className="cancel-booking"
                       onClick={() => {
@@ -247,7 +248,7 @@ export function AppointmentCalendar({
                         }
                       }}
                     >
-                      Lemondás megerősítése
+                      {tr("Lemondás megerősítése")}
                     </button>
                   </>
                 ) : (
@@ -255,14 +256,16 @@ export function AppointmentCalendar({
                     <a
                       href={calendarFile(b, property)}
                       download={"ingatlan1-" + b.day + ".ics"}
-                      aria-label="Mentés saját naptárba"
-                      title="Mentés saját naptárba (.ics)"
+                      aria-label={tr("Mentés saját naptárba")}
+                      title={tr("Mentés saját naptárba (.ics)")}
                     >
                       <CalendarPlus size={17} />
                     </a>
-                    <button onClick={() => reschedule(b)}>Módosítás</button>
+                    <button onClick={() => reschedule(b)}>
+                      {tr("Módosítás")}
+                    </button>
                     <button onClick={() => confirmCancel(b.id)}>
-                      Lemondás
+                      {tr("Lemondás")}
                     </button>
                   </>
                 )}
@@ -279,11 +282,11 @@ export function AppointmentCalendar({
             {!time && name ? " · " + name : ""}
           </h3>
           {editing ? (
-            <button onClick={reset}>Mégse</button>
+            <button onClick={reset}>{tr("Mégse")}</button>
           ) : (
             <span>
               <Globe2 size={14} />
-              Budapesti idő
+              {tr("Budapesti idő")}
             </span>
           )}
         </div>
@@ -302,7 +305,9 @@ export function AppointmentCalendar({
               >
                 <Icon size={18} />
                 <span>{label}</span>
-                <small>{duration} perc</small>
+                <small>
+                  {duration} {tr("perc")}
+                </small>
               </button>
             )
           })}
@@ -318,12 +323,15 @@ export function AppointmentCalendar({
               </h4>
               <button
                 disabled={month <= firstMonth}
-                aria-label="Előző hónap"
+                aria-label={tr("Előző hónap")}
                 onClick={() => move(-1)}
               >
                 <ChevronLeft size={17} />
               </button>
-              <button aria-label="Következő hónap" onClick={() => move(1)}>
+              <button
+                aria-label={tr("Következő hónap")}
+                onClick={() => move(1)}
+              >
                 <ChevronRight size={17} />
               </button>
             </div>
@@ -365,7 +373,7 @@ export function AppointmentCalendar({
                 <div className="booking-day">
                   <h4>{label(day)}</h4>
                   <span>
-                    <Clock3 size={14} /> {types[kind].duration} perc
+                    <Clock3 size={14} /> {types[kind].duration} {tr("perc")}
                   </span>
                 </div>
                 {choosing ? (
@@ -417,10 +425,10 @@ export function AppointmentCalendar({
                       onClick={() => pick("")}
                     >
                       <ChevronLeft size={16} />
-                      Időpontjavaslatok
+                      {tr("Időpontjavaslatok")}
                     </button>
                     <label>
-                      Egyeztetett kezdés
+                      {tr("Egyeztetett kezdés")}
                       <input
                         type="time"
                         required
@@ -435,14 +443,14 @@ export function AppointmentCalendar({
                       </p>
                     )}
                     <label>
-                      Érdeklődő neve
+                      {tr("Érdeklődő neve")}
                       <input
                         name="name"
                         list="inquiry-names"
                         maxLength={70}
                         value={name}
                         onChange={(e) => identify(e.target.value)}
-                        placeholder="Teljes név"
+                        placeholder={tr("Teljes név")}
                         required
                       />
                     </label>
@@ -454,8 +462,8 @@ export function AppointmentCalendar({
                       </datalist>
                     )}
                     <label>
-                      {isEmail ? "E-mail-cím" : "Telefonszám"}
-                      (opcionális)
+                      {isEmail ? tr("E-mail-cím") : tr("Telefonszám")}
+                      {tr("(opcionális)")}
                       <input
                         name="contact"
                         type={isEmail ? "email" : "tel"}
@@ -473,7 +481,9 @@ export function AppointmentCalendar({
                       disabled={!name.trim() || !available(day, time)}
                     >
                       <Check size={16} />
-                      {editing ? "Módosítás mentése" : "Időpont mentése"}
+                      {editing
+                        ? tr("Módosítás mentése")
+                        : tr("Időpont mentése")}
                     </button>
                   </form>
                 ) : (
@@ -497,7 +507,7 @@ export function AppointmentCalendar({
                         notify("")
                       }}
                     >
-                      Más időpont megadása
+                      {tr("Más időpont megadása")}
                     </button>
                   </div>
                 )}
@@ -508,10 +518,7 @@ export function AppointmentCalendar({
           </div>
         </div>
       </div>
-      <small>
-        Demó · Az időpont csak ebben a böngészőben marad meg. Nem küldünk
-        meghívót vagy videólinket.
-      </small>
+      <small>Demó · Nem küldünk meghívót vagy videólinket.</small>
     </section>
   )
 }

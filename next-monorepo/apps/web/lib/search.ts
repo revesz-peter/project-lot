@@ -1,85 +1,13 @@
-import { amount, buda, homes, lake, price, type Home } from "./homes"
+import { municipalities } from "./municipalities"
+import {
+  areaOf,
+  environment,
+  journey,
+  unpackTrip,
+  tripLabel,
+} from "./neighborhood"
+import { amount, priceDrop, buda, homes, lake, price, type Home } from "./homes"
 
-export const places = [
-  "Budapest",
-  "Buda",
-  "Pest",
-  "Balaton",
-  "Érd",
-  "Balatonfüred",
-  "Siófok",
-  ...["II.", "V.", "XI.", "XIII.", "XXII."].map((d) => d + " kerület"),
-  ...homes.map((h) => h.area),
-]
-export const kinds = ["Lakás", "Ház", "Nyaraló"] as const
-export const extras = {
-  balcony: "Erkély",
-  garden: "Kert",
-  lift: "Lift",
-  metro: "Metró 10 percen belül",
-  garage: "Garázs",
-  above: "Emeleti",
-  groundBedroom: "Földszinti hálószoba",
-}
-export type Filters = {
-  place?: string
-  kind?: Home["kind"]
-  max?: number
-  strict?: boolean
-  min?: number
-  size?: number
-  maxSize?: number
-  plot?: number
-  gardenSize?: number
-  gallery?: "yes" | "no"
-  rooms?: number
-  seller?: Home["seller"]
-} & Partial<Record<keyof typeof extras, boolean>>
-
-const countyByCity: Record<string, string> = {
-  Érd: "Pest vármegye",
-  Siófok: "Somogy vármegye",
-  Balatonfüred: "Veszprém vármegye",
-}
-export function matches(h: Home, f: Filters) {
-  const p = f.place
-  const location =
-    !p ||
-    p === h.city ||
-    p === countyByCity[h.city] ||
-    p === h.area ||
-    (h.district && selectedDistricts(p).includes(h.district + " kerület")) ||
-    (p === "Buda" && buda(h)) ||
-    (p === "Pest" && h.city === "Budapest" && !buda(h)) ||
-    (p === "Balaton" && lake(h))
-  return Boolean(
-    location &&
-    (!f.kind || h.kind === f.kind) &&
-    (!f.seller || h.seller === f.seller) &&
-    (f.max === undefined || (f.strict ? h.price < f.max : h.price <= f.max)) &&
-    h.price >= (f.min ?? 0) &&
-    h.size >= (f.size ?? 0) &&
-    h.size <= (f.maxSize ?? Infinity) &&
-    h.rooms >= (f.rooms ?? 0) &&
-    (h.plot ?? 0) >= (f.plot ?? 0) &&
-    (!f.balcony || h.balcony) &&
-    (!f.garden || h.gardenSize) &&
-    (h.gardenSize ?? 0) >= (f.gardenSize ?? 0) &&
-    (!f.gallery || h.gallery === (f.gallery === "yes")) &&
-    (!f.metro || (h.metro && h.metro <= 10)) &&
-    (!f.garage || h.garage) &&
-    (!f.lift || h.lift) &&
-    (!f.groundBedroom || h.groundBedroom) &&
-    (!f.above || (h.floor ?? 0) > 0)
-  )
-}
-export function normalize(q: string) {
-  return q
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/(\d),(\d)/g, "$1.$2")
-}
 export const districts = [
   "i",
   "ii",
@@ -106,6 +34,144 @@ export const districts = [
   "xxiii",
 ]
 export const districtNames = districts.map((d) => d.toUpperCase() + ". kerület")
+export const places = [
+  "Budapest",
+  "Buda",
+  "Pest",
+  "Balaton",
+  "Érd",
+  "Balatonfüred",
+  "Siófok",
+  ...districtNames,
+  ...homes.map((h) => h.area),
+]
+export const kinds = ["Lakás", "Ház", "Nyaraló"] as const
+export const extras = {
+  balcony: "Erkély",
+  garden: "Kert",
+  lift: "Lift",
+  metro: "Metró 10 percen belül",
+  garage: "Garázs",
+  above: "Emeleti",
+  groundBedroom: "Földszinti hálószoba",
+  reduced: "Csökkentett ár",
+  plan: "Alaprajzzal",
+  soon: "Hamarosan",
+  quiet: "Csendes környék · ≤55 dB",
+}
+export type Filters = {
+  place?: string
+  trip?: string
+  follow?: string
+  kind?: Home["kind"]
+  max?: number
+  strict?: boolean
+  min?: number
+  size?: number
+  maxSize?: number
+  plot?: number
+  gardenSize?: number
+  gallery?: "yes" | "no"
+  rooms?: number
+  seller?: Home["seller"]
+} & Partial<Record<keyof typeof extras, boolean>>
+
+const countyByCity = new Map(
+  Object.entries(municipalities).flatMap(([county, towns]) =>
+    towns.map((town) => [town, county] as const)
+  )
+)
+export function countyForTown(name?: string) {
+  return name ? countyByCity.get(name) : undefined
+}
+// Keep neighbourhoods with the same name on opposite sides of a district boundary distinct.
+export function neighborhoodPlace(district: string, area: string) {
+  return district + " · " + area
+}
+export function splitNeighborhood(place = "") {
+  const [district, area] = place.split(" · ")
+  return district &&
+    area &&
+    (districtNames.includes(district) || countyForTown(area) === district)
+    ? { district, area }
+    : undefined
+}
+export function matchesPlace(
+  h: Pick<Home, "district" | "city" | "area">,
+  p?: string
+) {
+  const neighborhood = splitNeighborhood(p)
+  if (neighborhood?.district.endsWith(" vármegye"))
+    return h.city === neighborhood.area
+  if (neighborhood)
+    return (
+      h.city === "Budapest" &&
+      h.district + " kerület" === neighborhood.district &&
+      normalize(h.area) === normalize(neighborhood.area)
+    )
+  const regions = p?.split(" + ") ?? []
+  return (
+    !p ||
+    regions.includes(h.city) ||
+    (countyForTown(h.city) && regions.includes(countyForTown(h.city)!)) ||
+    p === h.area ||
+    (h.district && selectedDistricts(p).includes(h.district + " kerület")) ||
+    (p === "Buda" && buda(h)) ||
+    (p === "Pest" && h.city === "Budapest" && !buda(h)) ||
+    (p === "Balaton" && lake(h))
+  )
+}
+export function matches(h: Home, f: Filters) {
+  if (f.follow && f.follow !== h.id) return false
+  const travel = unpackTrip(f.trip)
+  if (
+    travel &&
+    (journey(areaOf(h), travel.hub, travel.mode) ?? Infinity) > travel.limit
+  )
+    return false
+  if (f.quiet && environment(areaOf(h)).noise > 55) return false
+  if (f.plan && !h.layout && !h.floorPlan) return false
+  if (f.soon && !h.soon) return false
+  const location = matchesPlace(h, f.place)
+  return Boolean(
+    location &&
+    (!f.kind || h.kind === f.kind) &&
+    (!f.seller || h.seller === f.seller) &&
+    (f.max === undefined || (f.strict ? h.price < f.max : h.price <= f.max)) &&
+    h.price >= (f.min ?? 0) &&
+    h.size >= (f.size ?? 0) &&
+    h.size <= (f.maxSize ?? Infinity) &&
+    h.rooms >= (f.rooms ?? 0) &&
+    (h.plot ?? 0) >= (f.plot ?? 0) &&
+    (!f.balcony || h.balcony) &&
+    (!f.garden || h.gardenSize) &&
+    (h.gardenSize ?? 0) >= (f.gardenSize ?? 0) &&
+    (!f.gallery || !!h.gallery === (f.gallery === "yes")) &&
+    (!f.metro || (h.metro && h.metro <= 10)) &&
+    (!f.garage || h.garage) &&
+    (!f.lift || h.lift) &&
+    (!f.groundBedroom || h.groundBedroom) &&
+    (!f.reduced || priceDrop(h) > 0) &&
+    (!f.above || (h.floor ?? 0) > 0)
+  )
+}
+export function normalize(q: string) {
+  return q
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/\b(?:rent|rentals?|to let)\b/g, "kiado")
+    .replace(/\b(?:flats?|apartments?|studios?)\b/g, "lakas")
+    .replace(/\bhouses?\b/g, "haz")
+    .replace(/\bpet[- ]friendly\b/g, "kisallat")
+    .replace(/\bfurnished\b/g, "butorozott")
+    .replace(/\bmillion\b/g, "millio")
+    .replace(/\brooms?\b/g, "szoba")
+    .replace(/\bdistrict ([ivx]+|[0-9]{1,2})\b/g, "$1 kerulet")
+    .replace(/\bbalcony\b/g, "erkely")
+    .replace(/\bgarden\b/g, "kert")
+}
 // Store one readable location in existing shared URLs, alerts and preferences.
 export function selectedDistricts(place = "") {
   if (!place.endsWith(" kerület")) return []
@@ -178,6 +244,8 @@ export function parse(q: string): Filters {
   if (requested.length) f.place = districtPlace(requested)
   else if (/ujbuda/.test(s)) f.place = "XI. kerület"
   else if (/belvaros/.test(s)) f.place = "Belváros"
+  else if (/\bcsepel/.test(s)) f.place = "XXI. kerület"
+  else if (/\bpestszentlorinc/.test(s)) f.place = "XVIII. kerület"
   else if (place) f.place = place
   else if (/\bbp\b/.test(s)) f.place = "Budapest"
   if (/nyaralo/.test(s)) f.kind = "Nyaraló"
@@ -226,6 +294,29 @@ export function parse(q: string): Filters {
       (
         { ket: 2, ketto: 2, harom: 3, negy: 4, ot: 5 } as Record<string, number>
       )[rooms] ?? Number(rooms)
+  if (
+    /arcsokk|csokkentett ar|areses|arengedmeny|aruk csokkent|csokkent az ar/.test(
+      s
+    )
+  )
+    f.reduced = true
+  if (/alaprajz/.test(s) && !/alaprajz nelkul/.test(s)) f.plan = true
+  if (/hamarosan|elohirdet/.test(s)) f.soon = true
+  if (/csendes|alacsony zaj/.test(s)) f.quiet = true
+  const time = s.match(/(\d{1,3})\s*perc/)
+  if (
+    time &&
+    /deak|vaci ut|goncz arpad|kelenfold.*(allomas|palyaudvar)/.test(s)
+  ) {
+    const hub = /vaci ut|goncz arpad/.test(s) ? 2 : /kelenfold/.test(s) ? 1 : 0
+    const trip = [
+      hub,
+      /autoval|kocsival/.test(s) ? 1 : /biciklivel|kerekparral/.test(s) ? 2 : 0,
+      time[1],
+    ].join("-")
+    if (unpackTrip(trip)) f.trip = trip
+    if (hub === 1 && f.place === "Kelenföld") delete f.place
+  }
   if (/erkely/.test(s)) f.balcony = true
   if (/kert/.test(s) && !f.gardenSize) f.garden = true
   if (/galeria/.test(s)) {
@@ -254,10 +345,13 @@ export function parse(q: string): Filters {
         : "Ingatlanközvetítő"
   return f
 }
+export function rentalQuery(text: string) {
+  return /\b(kiado|alberlet|berel|berbe ?ado|berles|lakber|berleti dij)/.test(
+    normalize(text)
+  )
+}
 export function searchNotice(text: string) {
   const s = normalize(text)
-  if (/\b(kiado|alberlet|berel|kiadasra keres)/.test(s))
-    return "A demóban csak eladó ingatlanok vannak. A találatok vételárakat mutatnak."
   if (/medence|lift nelkul|iskola|ovoda|kisallat|allatbarat/.test(s))
     return "Nem minden szempontot tudtam szűrni. Csak a fenti feltételek érvényesek."
   return ""
@@ -266,6 +360,12 @@ export function searchNotice(text: string) {
 export function labels(f: Filters) {
   const list: [keyof Filters, string][] = []
   if (f.place) list.push(["place", f.place])
+  if (f.follow)
+    list.push([
+      "follow",
+      "Indulás · " + homes.find((h) => h.id === f.follow)?.area,
+    ])
+  if (f.trip) list.push(["trip", tripLabel(f.trip)])
   if (f.kind) list.push(["kind", f.kind])
   if (f.min !== undefined) list.push(["min", price(f.min) + "-tól"])
   if (f.max !== undefined)
@@ -290,6 +390,10 @@ export function fromParams(params: Pick<URLSearchParams, "get">) {
     const v = params.get(k)
     if (v) Object.assign(f, { [k]: v })
   }
+  const followed = params.get("follow")
+  if (followed && homes.some((h) => h.id === followed)) f.follow = followed
+  const trip = params.get("trip")
+  if (trip && unpackTrip(trip)) f.trip = trip
   const gallery = params.get("gallery")
   if (gallery === "yes" || gallery === "no") f.gallery = gallery
   for (const k of [
@@ -331,4 +435,11 @@ export function withKind(f: Filters, kind: Filters["kind"]): Filters {
     delete next.balcony
   }
   return next
+}
+
+// Count a price cut as a new budget match only if the other criteria already fit.
+export function enteredBudget(h: Home, filters: Filters) {
+  const before = h.details.originalPrice
+  if (filters.max === undefined || !before || !matches(h, filters)) return false
+  return filters.strict ? before >= filters.max : before > filters.max
 }

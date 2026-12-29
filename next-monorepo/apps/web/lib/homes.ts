@@ -1,10 +1,20 @@
+import { budapestFlats } from "./budapest-homes"
+import type { Lease } from "./seller"
 export type Home = {
+  lease?: Lease
+  floorPlan?: string
+  uploaded?: string[]
+  features?: string[]
+  custom?: boolean
   id: string
+  layout?: "large" | "compact"
+  soon?: boolean
+  featured?: boolean
   district?: string
   city: string
   area: string
   kind: "Ház" | "Lakás" | "Nyaraló"
-  price: number // millions of forints
+  price: number // millions of forints, per month when lease is set
   size: number
   rooms: number
   balcony?: number
@@ -48,12 +58,13 @@ export type Home = {
 export const homes: Home[] = [
   {
     id: "lagymanyos",
+    layout: "large",
     gallery: false,
     district: "XI.",
     city: "Budapest",
     area: "Lágymányos",
     kind: "Lakás",
-    price: 84.9,
+    price: 104.9,
     size: 62,
     rooms: 3,
     balcony: 7,
@@ -61,7 +72,7 @@ export const homes: Home[] = [
     lift: true,
     metro: 6,
     utilities: 18600,
-    common: 15200,
+    common: 18600,
     seller: "Magánszemély",
     photos: [1, 2],
     details: {
@@ -83,7 +94,7 @@ export const homes: Home[] = [
       shopWalk: 4,
       available: "30 napon belül",
       listedDays: 26,
-      originalPrice: 87.5,
+      originalPrice: 108.5,
       changedDays: 8,
     },
     text: "A nappali délnyugati ablakain délután süt be a nap. Innen nyílik a csendes, belső kertre néző erkély. A két külön bejáratú szoba egyike dolgozónak is kényelmes. A házban lift működik.",
@@ -94,7 +105,7 @@ export const homes: Home[] = [
     city: "Budapest",
     area: "Budaliget",
     kind: "Ház",
-    price: 189,
+    price: 224,
     size: 154,
     rooms: 5,
     plot: 760,
@@ -124,19 +135,20 @@ export const homes: Home[] = [
       shopWalk: 11,
       available: "60 napon belül",
       listedDays: 42,
-      originalPrice: 195,
+      originalPrice: 235,
       changedDays: 14,
     },
     text: "A földszinten a konyha és az étkező egy térben kapott helyet a nappalival. A kert felé üvegajtók nyílnak, a terasz fölé nagy fák hajolnak. A földszinten vendégháló, az emeleten három háló található.",
   },
   {
     id: "ujlipotvaros",
+    soon: true,
     gallery: false,
     district: "XIII.",
     city: "Budapest",
     area: "Újlipótváros",
     kind: "Lakás",
-    price: 72.5,
+    price: 86.5,
     size: 53,
     rooms: 2,
     balcony: 5,
@@ -144,7 +156,7 @@ export const homes: Home[] = [
     lift: true,
     metro: 9,
     utilities: 15400,
-    common: 14000,
+    common: 17300,
     seller: "Magánszemély",
     photos: [8, 9],
     details: {
@@ -174,7 +186,7 @@ export const homes: Home[] = [
     city: "Balatonfüred",
     area: "Arács",
     kind: "Nyaraló",
-    price: 119.9,
+    price: 132.9,
     size: 96,
     rooms: 4,
     plot: 520,
@@ -204,19 +216,20 @@ export const homes: Home[] = [
       shopWalk: 13,
       available: "Megállapodás szerint",
       listedDays: 51,
-      originalPrice: 124.9,
+      originalPrice: 139.9,
       changedDays: 12,
     },
     text: "Egész évben használható nyaraló árnyékos terasszal, két hálószobával és külön vendégszobával. A kertben egy zárható tároló is helyet kapott.",
   },
   {
     id: "kelenfold",
+    layout: "compact",
     gallery: true,
     district: "XI.",
     city: "Budapest",
     area: "Kelenföld",
     kind: "Lakás",
-    price: 68,
+    price: 73.5,
     size: 48,
     rooms: 2,
     balcony: 4,
@@ -226,7 +239,7 @@ export const homes: Home[] = [
     utilities: 17000,
     common: 12200,
     seller: "Ingatlanközvetítő",
-    photos: [10],
+    photos: [10, 68, 69],
     details: {
       built: 1957,
       condition: "Jó állapotú",
@@ -254,7 +267,7 @@ export const homes: Home[] = [
     city: "Érd",
     area: "Parkváros",
     kind: "Ház",
-    price: 98.5,
+    price: 114.9,
     size: 117,
     rooms: 4,
     plot: 700,
@@ -284,7 +297,7 @@ export const homes: Home[] = [
       shopWalk: 9,
       available: "45 napon belül",
       listedDays: 23,
-      originalPrice: 102,
+      originalPrice: 119,
       changedDays: 6,
     },
     text: "Kétszintes családi ház közvetlen kertkapcsolattal. Az alsó szinten tágas nappali és konyha, az emeleten három háló található. A zárt garázsban két autónak van hely.",
@@ -296,16 +309,16 @@ export const homes: Home[] = [
     city: "Budapest",
     area: "Belváros",
     kind: "Lakás",
-    price: 54.9,
+    price: 69.9,
     size: 35,
     rooms: 1,
     floor: 1,
     lift: false,
     metro: 4,
-    utilities: 12500,
+    utilities: 17600,
     common: 10200,
     seller: "Magánszemély",
-    photos: [11],
+    photos: [11, 70],
     details: {
       built: 1910,
       condition: "Felújított",
@@ -335,14 +348,14 @@ export const homes: Home[] = [
     city: "Budapest",
     area: "Sasad",
     kind: "Lakás",
-    price: 112,
+    price: 135,
     size: 76,
     rooms: 3,
     balcony: 12,
     floor: 2,
     lift: true,
     utilities: 21900,
-    common: 19600,
+    common: 24200,
     seller: "Ingatlanközvetítő",
     photos: [18, 19],
     details: {
@@ -364,17 +377,18 @@ export const homes: Home[] = [
       shopWalk: 7,
       available: "60 napon belül",
       listedDays: 33,
-      originalPrice: 115,
+      originalPrice: 139,
       changedDays: 7,
     },
     text: "Tágas nappali, két háló és étkezős konyha egy kis lakóközösségű házban. A széles erkélyre a nappaliból és a nagyobbik hálóból is ki lehet jutni.",
   },
   {
     id: "siofok",
+    soon: true,
     city: "Siófok",
     area: "Aranypart",
     kind: "Nyaraló",
-    price: 145,
+    price: 164.9,
     size: 127,
     rooms: 4,
     plot: 615,
@@ -384,7 +398,7 @@ export const homes: Home[] = [
     utilities: 35800,
     common: 0,
     seller: "Ingatlanközvetítő",
-    photos: [20],
+    photos: [20, 71],
     details: {
       built: 2018,
       condition: "Újszerű",
@@ -413,7 +427,7 @@ export const homes: Home[] = [
     district: "XXII.",
     area: "Budafok",
     kind: "Ház",
-    price: 168,
+    price: 172,
     size: 143,
     rooms: 5,
     plot: 640,
@@ -423,7 +437,7 @@ export const homes: Home[] = [
     utilities: 42100,
     common: 0,
     seller: "Magánszemély",
-    photos: [21],
+    photos: [21, 72, 73],
     details: {
       built: 2006,
       condition: "Jó állapotú",
@@ -443,22 +457,40 @@ export const homes: Home[] = [
       shopWalk: 12,
       available: "90 napon belül",
       listedDays: 39,
-      originalPrice: 174.5,
+      originalPrice: 179.5,
       changedDays: 18,
     },
     text: "Az öt szobából egy háló a földszinten van. Az emeleten külön fürdő és gardrób várja az új lakókat. A nappaliból a medencéhez és a teraszra is ki lehet lépni.",
   },
+  ...budapestFlats,
 ]
 
 export const amount = (n: number) => n.toLocaleString("hu-HU")
 export const money = (n: number) => amount(Math.round(n)) + " Ft"
 export const price = (n: number) => amount(n) + " M Ft"
-export const perMeter = (h: Home) => (h.price * 1e6) / h.size
+export const perMeter = (h: Pick<Home, "price" | "size">) =>
+  (h.price * 1e6) / h.size
 export const address = (h: Home) =>
   [h.city, h.district && h.district + " kerület", h.area]
     .filter(Boolean)
     .join(", ")
 export const photo = (id: number) => "/homes/" + id + ".jpg"
-export const buda = (h: Home) =>
-  ["II.", "XI.", "XXII."].includes(h.district ?? "")
-export const lake = (h: Home) => ["Balatonfüred", "Siófok"].includes(h.city)
+export const buda = (h: Pick<Home, "district">) =>
+  ["I.", "II.", "III.", "XI.", "XII.", "XXII."].includes(h.district ?? "")
+export const lake = (h: Pick<Home, "city">) =>
+  ["Balatonfüred", "Siófok"].includes(h.city)
+
+export const priceDrop = (h: Home) =>
+  Math.max(
+    0,
+    Math.round(((h.details.originalPrice ?? h.price) - h.price) * 100) / 100
+  )
+
+export function homePhoto(h: Home, index: number) {
+  return h.uploaded?.[index] ?? photo(h.photos[index]!)
+}
+export const rentAmount = (h: Home) => Math.round(h.price * 1e6)
+export const homePrice = (h: Home) =>
+  h.lease ? money(rentAmount(h)) + "/hó" : price(h.price)
+export const depositAmount = (h: Home) =>
+  rentAmount(h) * (h.lease?.deposit ?? 0)

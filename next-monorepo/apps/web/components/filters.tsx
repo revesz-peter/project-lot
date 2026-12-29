@@ -1,3 +1,6 @@
+import { useCopy } from "./language"
+import { TravelFields } from "./travel"
+import { useCatalog } from "@/lib/board"
 import { AreaExplorer } from "./area-explorer"
 import { Map as MapIcon } from "lucide-react"
 import { useState } from "react"
@@ -14,7 +17,6 @@ import {
   toggleDistrict,
   type Filters,
 } from "@/lib/search"
-import { homes } from "@/lib/homes"
 import { HomeFeatures } from "./onboarding"
 import { relax } from "@/lib/lea"
 
@@ -32,22 +34,24 @@ export function DistrictPicker({
   place?: string
   select: (place: string) => void
 }) {
+  const tr = useCopy()
+
   const selected = selectedDistricts(place)
   if (place !== "Budapest" && !selected.length) return null
   return (
     <details className="district-picker">
       <summary>
-        <span>Kerületek</span>
+        <span>{tr("Kerületek")}</span>
         <strong>
           {selected.length
             ? selected.map((n) => n.split(" ")[0]).join(", ")
-            : "Mind"}
+            : tr("Mind")}
         </strong>
         <ChevronDown size={16} />
       </summary>
       <fieldset className="district-choices">
         <legend>
-          <span>Több kerületet is kijelölhetsz.</span>
+          <span>{tr("Több kerületet is kijelölhetsz.")}</span>
         </legend>
         <div>
           <button
@@ -55,7 +59,7 @@ export function DistrictPicker({
             aria-pressed={!selected.length}
             onClick={() => select("Budapest")}
           >
-            Mind
+            {tr("Mind")}
           </button>
           {districtNames.map((n) => (
             <button
@@ -78,6 +82,8 @@ export function CriteriaFields({
   filters: f,
   change,
 }: Pick<Props, "filters" | "change">) {
+  const tr = useCopy()
+
   const [advanced, setAdvanced] = useState(
     f.maxSize !== undefined || !!f.plot || !!f.seller
   )
@@ -89,13 +95,13 @@ export function CriteriaFields({
     const price = key === "min" || key === "max"
     return (
       <label>
-        {label}
+        {tr(label)}
         <input
           type="number"
           step={price ? "any" : 1}
           min="0"
           inputMode={price ? "decimal" : "numeric"}
-          placeholder={placeholder}
+          placeholder={tr(placeholder)}
           value={f[key] ?? ""}
           onChange={(e) =>
             change({
@@ -112,7 +118,7 @@ export function CriteriaFields({
     <div className="option-fields">
       <div className="option-row">
         <label>
-          Település vagy városrész
+          {tr("Település vagy városrész")}
           <span className="place-select">
             <MapPin size={16} />
             <select
@@ -123,7 +129,7 @@ export function CriteriaFields({
                 change({ ...f, place: e.target.value || undefined })
               }
             >
-              <option value="">Bárhol</option>
+              <option value="">{tr("Bárhol")}</option>
               {f.place &&
                 !selectedDistricts(f.place).length &&
                 !places.includes(f.place) && <option>{f.place}</option>}
@@ -136,7 +142,7 @@ export function CriteriaFields({
           </span>
         </label>
         <fieldset>
-          <legend>Ingatlan típusa</legend>
+          <legend>{tr("Ingatlan típusa")}</legend>
           <div className="kind-set">
             {([undefined, ...kinds] as const).map((k) => (
               <button
@@ -145,7 +151,7 @@ export function CriteriaFields({
                 key={k ?? "all"}
                 onClick={() => change(withKind(f, k))}
               >
-                {k ?? "Összes"}
+                {tr(k ?? "Összes")}
               </button>
             ))}
           </div>
@@ -166,19 +172,20 @@ export function CriteriaFields({
         {input("rooms", "Min. szobaszám", "0")}
       </div>
       <HomeFeatures filters={f} change={change} />
+      <TravelFields value={f.trip} change={(trip) => change({ ...f, trip })} />
       <details
         open={advanced}
         onToggle={(e) => setAdvanced(e.currentTarget.open)}
       >
         <summary>
-          További szűrők
+          {tr("További szűrők")}
           <ChevronDown size={16} />
         </summary>
         <div className="option-advanced">
           {input("maxSize", "Max. méret (m²)", "Bármekkora")}
           {f.kind !== "Lakás" && input("plot", "Min. telek (m²)", "0")}
           <label>
-            Hirdető
+            {tr("Hirdető")}
             <select
               value={f.seller ?? ""}
               onChange={(e) =>
@@ -188,9 +195,11 @@ export function CriteriaFields({
                 })
               }
             >
-              <option value="">Összes</option>
-              <option>Magánszemély</option>
-              <option>Ingatlanközvetítő</option>
+              <option value="">{tr("Összes")}</option>
+              <option value="Magánszemély">{tr("Magánszemély")}</option>
+              <option value="Ingatlanközvetítő">
+                {tr("Ingatlanközvetítő")}
+              </option>
             </select>
           </label>
         </div>
@@ -200,17 +209,20 @@ export function CriteriaFields({
 }
 
 export function SearchOptions({ filters: f, change, apply }: Props) {
+  const tr = useCopy()
+
   const [map, showMap] = useState(false)
+  const { items: homes } = useCatalog()
   const count = homes.filter((h) => matches(h, f)).length
   const invalid =
     (f.min ?? 0) > (f.max ?? Infinity) ||
     (f.size ?? 0) > (f.maxSize ?? Infinity)
-  const alternative = !invalid && !count ? relax(f) : undefined
+  const alternative = !invalid && !count ? relax(f, homes) : undefined
   return (
     <form
       id="search-options"
       className="search-options"
-      aria-label="Szűrők"
+      aria-label={tr("Szűrők")}
       onSubmit={(e) => {
         e.preventDefault()
         if (invalid) return
@@ -224,14 +236,14 @@ export function SearchOptions({ filters: f, change, apply }: Props) {
         onClick={() => showMap(!map)}
       >
         <MapIcon />
-        {map ? "Térkép bezárása" : "Választás térképen"}
+        {map ? tr("Térkép bezárása") : tr("Választás térképen")}
       </button>
       {map && (
         <AreaExplorer
           inline
           filters={f}
-          onSelect={(place) => {
-            change({ ...f, place: place || undefined })
+          onSelect={(place, trip) => {
+            change({ ...f, trip, place: place || undefined })
             showMap(false)
             requestAnimationFrame(() =>
               document
@@ -253,7 +265,7 @@ export function SearchOptions({ filters: f, change, apply }: Props) {
             type="button"
             onClick={() => change(alternative.next)}
           >
-            „{alternative.label}” nélkül {alternative.count} találat{" "}
+            „{alternative.label}” nélkül {alternative.count} {tr("találat")}{" "}
             <ArrowRight size={15} />
           </button>
         )
@@ -264,12 +276,12 @@ export function SearchOptions({ filters: f, change, apply }: Props) {
           type="button"
           onClick={() => change({})}
         >
-          Alaphelyzet
+          {tr("Alaphelyzet")}
         </button>
         <Button type="submit" className="action" disabled={invalid}>
           <Search />
           <span aria-live="polite">
-            {invalid ? "Keresés" : count + " találat"}
+            {invalid ? tr("Keresés") : count + tr(" találat")}
           </span>
         </Button>
       </div>

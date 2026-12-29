@@ -1,10 +1,12 @@
-import { ArrowLeft, LogOut, Bell, Columns3, UserRound } from "lucide-react"
+import { useCopy } from "./language"
+import { LogOut, Bell, Columns3, UserRound } from "lucide-react"
 import SignUp from "./sign-up-1"
 import { Board } from "./board"
 import { Onboarding, Watchlist } from "./alerts"
 import { summary, type Alert } from "./filters"
 import { BrowseLea } from "./lea"
-import { homes, type Home } from "@/lib/homes"
+import { DealSwitch } from "./lease"
+import { type Home } from "@/lib/homes"
 import { matches, type Filters } from "@/lib/search"
 import { rank, type Priority } from "@/lib/lea"
 import type { useBoard } from "@/lib/board"
@@ -25,8 +27,12 @@ type Props = {
   saveProfile: (profile: BuyerProfile) => boolean
   filters: Filters
   priority: Priority
+  homes: Home[]
+  rent: boolean
+  switchMode: (r: boolean) => void
+  browse: () => void
+  compare: (a: Home, b: Home) => void
   board: ReturnType<typeof useBoard>
-  finish: (email: string, register: boolean) => void
   back: () => void
   logout: () => void
   tab: (view: AccountTab, selected?: string) => void
@@ -49,7 +55,11 @@ export function Account({
   filters,
   priority,
   board,
-  finish,
+  homes,
+  rent,
+  switchMode,
+  browse,
+  compare,
   back,
   logout,
   tab,
@@ -58,53 +68,50 @@ export function Account({
   open,
   search,
 }: Props) {
+  const tr = useCopy()
+
   if (!email)
     return (
-      <main className="account-page">
-        <div className="shell">
-          <button className="back inline" onClick={back}>
-            <ArrowLeft />
-            Vissza
-          </button>
-        </div>
-        <SignUp
-          seller={seller}
-          pending={pending ? summary(pending) : undefined}
-          finish={finish}
-        />
-      </main>
+      <SignUp
+        seller={seller}
+        pending={pending ? summary(pending) : undefined}
+        back={back}
+      />
     )
   const watching = current === "alerts"
   const profiling = current === "profile"
   const shortlist = homes
     .filter((h) => board.state.saved.includes(h.id))
-    .sort(
-      (a, b) =>
-        Number(matches(b, filters)) - Number(matches(a, filters)) ||
-        rank(a, priority) - rank(b, priority)
+    .sort((a, b) =>
+      rent
+        ? board.state.saved.indexOf(a.id) - board.state.saved.indexOf(b.id)
+        : Number(matches(b, filters)) - Number(matches(a, filters)) ||
+          rank(a, priority) - rank(b, priority)
     )
   return (
     <main className="browse-page shell dashboard">
       <BrowseLea
-        filters={filters}
+        filters={rent ? {} : filters}
         priority={priority}
         expanded={false}
         favorites={shortlist}
-        guide={search}
+        guide={rent ? browse : search}
         open={open}
         context={
-          pending
-            ? "A korábbi keresésedből indulok ki. A találatszám minden válasz után frissül. A végén megmutatom, milyen lenne a leveled."
-            : watching
-              ? "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra."
-              : profiling
-                ? "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted."
-                : profile
-                  ? (profile.name ? "Szia, " + profile.name + "! " : "") +
-                    "A profilod alapján ezt keresed: " +
-                    summary(filters) +
-                    "."
-                  : "A Profilom oldalon megadhatod, milyen otthont keresel. Így a saját szempontjaid szerint tudok segíteni."
+          rent && !watching && !profiling
+            ? "A mentett albérleteket a havi költség és a kaució alapján is összevetheted."
+            : pending
+              ? "A korábbi keresésedből indulok ki. A találatszám minden válasz után frissül. A végén megmutatom, milyen lenne a leveled."
+              : watching
+                ? "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra."
+                : profiling
+                  ? "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted."
+                  : profile
+                    ? (profile.name ? "Szia, " + profile.name + "! " : "") +
+                      "A profilod alapján ezt keresed: " +
+                      summary(filters) +
+                      "."
+                    : "A Profilom oldalon megadhatod, milyen otthont keresel. Így a saját szempontjaid szerint tudok segíteni."
         }
       >
         {null}
@@ -113,16 +120,16 @@ export function Account({
         <div className="actions workspace-head">
           <h1>
             {pending
-              ? "Mit keresel?"
+              ? tr("Mit keresel?")
               : watching
-                ? "Hirdetésfigyelők"
+                ? tr("Hirdetésfigyelők")
                 : profiling
-                  ? "Profilom"
-                  : "Saját táblám"}
+                  ? tr("Profilom")
+                  : tr("Saját táblám")}
           </h1>
           <button className="inline" onClick={logout} title={email}>
             <LogOut />
-            Kijelentkezés
+            {tr("Kijelentkezés")}
           </button>
         </div>
         {!pending && (
@@ -133,7 +140,7 @@ export function Account({
               onClick={() => tab("board")}
             >
               <Columns3 />
-              Táblám
+              {tr("Táblám")}
             </button>
             <button
               className="inline"
@@ -141,16 +148,28 @@ export function Account({
               onClick={() => tab("alerts")}
             >
               <Bell />
-              Figyelők
+              {tr("Figyelők")}
             </button>
             <button
               className="inline"
               aria-pressed={profiling}
               onClick={() => tab("profile")}
             >
-              <UserRound /> Profilom
+              <UserRound /> {tr("Profilom")}
             </button>
           </div>
+        )}
+        {profiling && !pending && (
+          <a
+            className="preferences-link inline"
+            href="/?account=1&preferences=1"
+          >
+            {tr(
+              "Célok, időzítés és adatmegosztás",
+              "Plans, timeline and data sharing"
+            )}{" "}
+            →
+          </a>
         )}
         {pending ? (
           <Onboarding
@@ -193,13 +212,27 @@ export function Account({
             selected={selected}
           />
         ) : (
-          <Board
-            board={board.state}
-            move={board.move}
-            restore={board.save}
-            open={open}
-            browse={() => search(filters)}
-          />
+          <>
+            <div className="saved-toolbar">
+              <DealSwitch rent={rent} change={switchMode} />
+              {shortlist.length >= 2 && (
+                <button
+                  className="chip"
+                  onClick={() => compare(shortlist[0]!, shortlist[1]!)}
+                >
+                  {tr("Összehasonlítás")}
+                </button>
+              )}
+            </div>
+            <Board
+              key={String(rent)}
+              homes={homes}
+              board={board.state}
+              move={board.move}
+              open={open}
+              browse={browse}
+            />
+          </>
         )}
       </div>
     </main>

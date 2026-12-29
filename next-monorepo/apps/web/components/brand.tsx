@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react"
+import { useCopy } from "./language"
+import { useEffect, useId, useRef } from "react"
 import { useMotionPreference } from "./use-motion-preference"
 
 export function Logo() {
@@ -12,6 +13,7 @@ export function Orb({
   size?: number
   loading?: boolean
 }) {
+  const gradient = useId()
   return (
     <svg
       className={loading ? "orb spinning" : "orb"}
@@ -20,9 +22,16 @@ export function Orb({
       height={size}
       viewBox="-33 -33 66 66"
       fill="none"
-      stroke="currentColor"
+      stroke={`url(#${gradient})`}
       strokeWidth={size > 48 ? 1.15 : 1.55}
     >
+      <defs>
+        <linearGradient id={gradient} x2="100%" y2="100%">
+          <stop stopColor="var(--prism-blue)" />
+          <stop offset=".5" stopColor="var(--prism-violet)" />
+          <stop offset="1" stopColor="var(--prism-pink)" />
+        </linearGradient>
+      </defs>
       <g>
         {Array.from({ length: 18 }, (_, i) => (
           <g key={i} transform={"rotate(" + i * 10 + ")"}>
@@ -144,6 +153,8 @@ function renderer(canvas: HTMLCanvasElement) {
 }
 
 export function DotEmblem() {
+  const tr = useCopy()
+
   const canvas = useRef<HTMLCanvasElement>(null)
   const reduce = useMotionPreference(true)
   const tilt = useRef({ x: 0, y: 0, turn: 0 })
@@ -193,7 +204,7 @@ export function DotEmblem() {
   return (
     <button
       type="button"
-      aria-label="Embléma forgatása"
+      aria-label={tr("Embléma forgatása")}
       className="dot-emblem"
       disabled={reduce}
       onPointerDown={(e) => {

@@ -43,14 +43,18 @@ export type Prompt = {
   kind?: Home["kind"]
   pick?: Home
 }
-const pool = (f: Filters) =>
-  homes.filter((h) => matches(h, f)).sort((a, b) => a.price - b.price)
 const skip = (label: string): Choice => ({ label, skip: true })
 const featureKeys = Object.keys(extras) as (keyof typeof extras)[]
 const describe = (h: Home) =>
   h.area + " · " + h.size + " m² · " + price(h.price)
 
-export function promptFor({ filters: f, skipped, priority }: Brief): Prompt {
+export function promptFor(
+  { filters: f, skipped, priority }: Brief,
+  inventory = homes
+): Prompt {
+  const pool = (f: Filters) =>
+    inventory.filter((h) => matches(h, f)).sort((a, b) => a.price - b.price)
+
   const items = pool(f)
   const n = items.length
   const best = items[0]
@@ -60,7 +64,7 @@ export function promptFor({ filters: f, skipped, priority }: Brief): Prompt {
   }
   const hint = "Írd meg, min változtatnál…"
   if (!best) {
-    const alternative = relax(f)
+    const alternative = relax(f, inventory)
     const choices: Choice[] = []
     let message = "Egyik hirdetés sem felel meg minden feltételnek."
     if (f.max !== undefined) {

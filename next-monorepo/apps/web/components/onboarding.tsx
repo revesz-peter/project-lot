@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { Check, ChevronRight } from "lucide-react"
 import { extras, type Filters } from "@/lib/search"
 
@@ -54,6 +55,8 @@ function Minimum({
   values: number[]
   unit: string
 }) {
+  const tr = useCopy()
+
   return (
     <fieldset className="minimum-field">
       <legend>{title}</legend>
@@ -74,7 +77,7 @@ function Minimum({
           inputMode="numeric"
           min="1"
           step="1"
-          placeholder={unit === "szoba" ? "Egyéb" : "Saját m²"}
+          placeholder={unit === "szoba" ? tr("Egyéb") : tr("Saját m²")}
           aria-label={title}
           value={value ?? ""}
           onChange={(e) => {
@@ -88,17 +91,19 @@ function Minimum({
 }
 
 export function SpaceFields({ filters: f, change }: FieldProps) {
+  const tr = useCopy()
+
   return (
     <div className="buyer-fields">
       <Minimum
-        title="Minimum alapterület (m²)"
+        title={tr("Minimum alapterület (m²)")}
         unit="m²"
         value={f.size}
         values={f.kind === "Ház" ? [80, 100, 120, 150] : [30, 45, 60, 80]}
         change={(size) => change({ ...f, size })}
       />
       <Minimum
-        title="Minimum szobaszám"
+        title={tr("Minimum szobaszám")}
         unit="szoba"
         value={f.rooms}
         values={[1, 2, 3, 4]}
@@ -113,10 +118,13 @@ export function HomeFeatures({
   change,
   kind = f.kind,
 }: FieldProps & { kind?: Filters["kind"] }) {
+  const tr = useCopy()
+
   const apartment = kind === "Lakás"
   const outdoor = kind === "Ház" || kind === "Nyaraló"
   const options = (Object.keys(extras) as (keyof typeof extras)[]).filter(
     (k) => {
+      if (["reduced", "plan", "soon", "quiet"].includes(k)) return true
       if (outdoor)
         return (
           k === "garage" ||
@@ -131,7 +139,7 @@ export function HomeFeatures({
     <div className="buyer-fields">
       {!outdoor && (
         <fieldset>
-          <legend>Galériás lakást szeretnél?</legend>
+          <legend>{tr("Galériás lakást szeretnél?")}</legend>
           <div className="pills">
             {(
               [
@@ -147,7 +155,7 @@ export function HomeFeatures({
                 aria-pressed={f.gallery === gallery}
                 onClick={() => change({ ...f, gallery })}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -155,7 +163,7 @@ export function HomeFeatures({
       )}
       {!apartment && (
         <Minimum
-          title="Minimum kertméret (m²)"
+          title={tr("Minimum kertméret (m²)")}
           unit="m²"
           value={f.gardenSize}
           values={[100, 250, 400, 500]}
@@ -169,7 +177,7 @@ export function HomeFeatures({
         />
       )}
       <fieldset>
-        <legend>Mi legyen még? Többet is jelölhetsz.</legend>
+        <legend>{tr("Mi legyen még? Többet is jelölhetsz.")}</legend>
         <div className="pills">
           {options.map((k) => (
             <button
@@ -180,7 +188,7 @@ export function HomeFeatures({
               onClick={() => change({ ...f, [k]: !f[k] })}
             >
               {f[k] && <Check size={14} />}
-              {extras[k]}
+              {tr(extras[k])}
             </button>
           ))}
         </div>

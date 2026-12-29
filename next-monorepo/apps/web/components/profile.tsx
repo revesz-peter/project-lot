@@ -1,8 +1,9 @@
+import { useCopy } from "./language"
+import { useCatalog } from "@/lib/board"
 import { useState } from "react"
 import { ArrowRight, Bell, Pencil, Check } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { CriteriaFields, summary } from "./filters"
-import { homes } from "@/lib/homes"
 import { labels, matches, type Filters } from "@/lib/search"
 import { priorities, type Priority } from "@/lib/lea"
 
@@ -29,6 +30,8 @@ export function Profile({
   search: (f: Filters) => void
   configure: (f: Filters) => void
 }) {
+  const tr = useCopy()
+
   const [editing, edit] = useState(!profile)
   const [name, rename] = useState(profile?.name ?? "")
   const [filters, set] = useState(profile?.filters ?? initial)
@@ -37,12 +40,13 @@ export function Profile({
   const invalid =
     (filters.min ?? 0) > (filters.max ?? Infinity) ||
     (filters.size ?? 0) > (filters.maxSize ?? Infinity)
+  const { items: homes } = useCatalog()
   const count = homes.filter((h) => matches(h, filters)).length
   if (profile && !editing)
     return (
       <section className="buyer-profile profile-summary">
         <div className="actions">
-          <h2>{profile.name || "Keresési profil"}</h2>
+          <h2>{profile.name || tr("Keresési profil")}</h2>
           <button
             className="inline"
             onClick={() => {
@@ -50,18 +54,18 @@ export function Profile({
               confirm(false)
             }}
           >
-            <Pencil /> Szerkesztés
+            <Pencil /> {tr("Szerkesztés")}
           </button>
         </div>
         <p className="note">{email}</p>
-        <h3>Mit keresek?</h3>
+        <h3>{tr("Mit keresek?")}</h3>
         <p>{summary(profile.filters)}</p>
-        <h3>Mi a legfontosabb?</h3>
+        <h3>{tr("Mi a legfontosabb?")}</h3>
         <p>{profile.priority}</p>
         <p className="profile-explanation" role="status">
           {saved && (
             <>
-              <Check size={16} /> Profil mentve.{" "}
+              <Check size={16} /> {tr("Profil mentve.")}{" "}
             </>
           )}
           Lea ezeket a szempontokat használja az összehasonlításhoz. Az új
@@ -69,10 +73,10 @@ export function Profile({
         </p>
         <div className="controls">
           <Button className="action" onClick={() => search(profile.filters)}>
-            {count} találat <ArrowRight />
+            {count} {tr("találat")} <ArrowRight />
           </Button>
           <button className="inline" onClick={() => configure(profile.filters)}>
-            <Bell /> Figyelő beállítása
+            <Bell /> {tr("Figyelő beállítása")}
           </button>
         </div>
       </section>
@@ -89,32 +93,36 @@ export function Profile({
         }
       }}
     >
-      <h2>{profile ? "Profil szerkesztése" : "Keresési profil létrehozása"}</h2>
+      <h2>
+        {profile
+          ? tr("Profil szerkesztése")
+          : tr("Keresési profil létrehozása")}
+      </h2>
       <p className="note">
         Lea ezek alapján értékeli az otthonokat. E-mailes figyelőt külön
         állíthatsz be.
       </p>
       <label>
-        Hogyan szólíthat Lea? (opcionális)
+        {tr("Hogyan szólíthat Lea? (opcionális)")}
         <input
           autoComplete="given-name"
           maxLength={40}
-          placeholder="Keresztnév"
+          placeholder={tr("Keresztnév")}
           value={name}
           onChange={(e) => rename(e.target.value)}
         />
       </label>
       <div className="actions">
-        <h3>Mit keresel?</h3>
+        <h3>{tr("Mit keresel?")}</h3>
         {labels(filters).length > 0 && (
           <button className="textlink" type="button" onClick={() => set({})}>
-            Feltételek törlése
+            {tr("Feltételek törlése")}
           </button>
         )}
       </div>
       <CriteriaFields filters={filters} change={set} />
       <label>
-        Mi a legfontosabb?
+        {tr("Mi a legfontosabb?")}
         <select
           value={priority}
           onChange={(e) => choose(e.target.value as Priority)}
@@ -143,13 +151,13 @@ export function Profile({
               edit(false)
             }}
           >
-            Mégse
+            {tr("Mégse")}
           </button>
         ) : (
           <span />
         )}
         <Button className="action" type="submit" disabled={invalid}>
-          {profile ? "Mentés" : "Profil létrehozása"} <ArrowRight />
+          {profile ? tr("Mentés") : tr("Profil létrehozása")} <ArrowRight />
         </Button>
       </div>
     </form>

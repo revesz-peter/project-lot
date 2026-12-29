@@ -1,3 +1,5 @@
+import { useCopy } from "./language"
+import { DemandPreview } from "./demand-preview"
 import { useState } from "react"
 import {
   Download,
@@ -5,7 +7,7 @@ import {
   ArrowDownRight,
   Check,
   Eye,
-  Heart,
+  Bookmark,
   GitCompareArrows,
   MessagesSquare,
   MoveRight,
@@ -20,13 +22,16 @@ import {
   type Go,
 } from "@/lib/seller"
 
-const icons = [Eye, Heart, GitCompareArrows, MessagesSquare]
-const date = (daysAgo: number, now: number) =>
-  new Date(now - daysAgo * 86400000).toLocaleDateString("hu-HU", {
+const icons = [Eye, Bookmark, GitCompareArrows, MessagesSquare]
+const date = (daysAgo: number, now: number, locale = "hu-HU") =>
+  new Date(now - daysAgo * 86400000).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
   })
 function Activity({ ad, now }: { ad: Ad; now: number }) {
+  const tr = useCopy()
+
+  const day = (ago: number) => date(ago, now, tr("hu-HU", "en-GB"))
   const [period, choose] = useState(30)
   const [metric, select] = useState(0)
   const [hover, inspect] = useState<number>()
@@ -37,7 +42,13 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
     const count = total(series)
     const old = total(previous)
     const delta = old ? Math.round((count / old - 1) * 100) : null
-    return { name, count, series, previous, delta }
+    return {
+      name: tr(name, ["Views", "Saves", "Comparisons", "Enquiries"][i]),
+      count,
+      series,
+      previous,
+      delta,
+    }
   })
   const { series, previous, name } = rows[metric]!
   const max = Math.max(...series, ...previous, 1)
@@ -71,7 +82,7 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
   return (
     <section className="sales-panel performance">
       <div className="sales-line">
-        <h2>Teljesítmény</h2>
+        <h2>{tr("Teljesítmény")}</h2>
         <div className="sales-switch">
           {[7, 30, 90].map((days) => (
             <button
@@ -82,7 +93,7 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
                 inspect(undefined)
               }}
             >
-              {days} nap
+              {days} {tr("nap")}
             </button>
           ))}
         </div>
@@ -126,11 +137,11 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
             className="sales-plot"
             role="slider"
             tabIndex={0}
-            aria-label={name + " naponta"}
+            aria-label={name + tr(" naponta", " per day")}
             aria-valuemin={1}
             aria-valuemax={period}
             aria-valuenow={at + 1}
-            aria-valuetext={date(period - 1 - at, now) + " " + series[at]}
+            aria-valuetext={day(period - 1 - at) + " " + series[at]}
             onKeyDown={(e) => {
               if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                 e.preventDefault()
@@ -172,6 +183,11 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
               className="sales-curve"
             >
               <defs>
+                <linearGradient id="sales-stroke">
+                  <stop stopColor="var(--prism-blue)" />
+                  <stop offset=".5" stopColor="var(--prism-violet)" />
+                  <stop offset="1" stopColor="var(--prism-pink)" />
+                </linearGradient>
                 <linearGradient id="sales-fill" x1="0" x2="0" y1="0" y2="1">
                   <stop stopColor="var(--lea-chart)" stopOpacity=".18" />
                   <stop
@@ -197,7 +213,7 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
               />
               <path
                 d={curve(series)}
-                stroke="#6747d2"
+                stroke="url(#sales-stroke)"
                 strokeWidth="2.4"
                 fill="none"
                 vectorEffect="non-scaling-stroke"
@@ -219,7 +235,7 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
                           : "translateX(-50%)",
                   }}
                 >
-                  {date(period - 1 - at, now)} · {series[at]}
+                  {day(period - 1 - at)} · {series[at]}
                 </span>
               </div>
             )}
@@ -227,13 +243,19 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
           <div className="sales-ticks">
             {[1, 0.75, 0.5, 0.25, 0].map((f) => (
               <span key={f}>
-                {f ? date(Math.round(f * (period - 1)), now) : "Ma"}
+                {f ? day(Math.round(f * (period - 1))) : tr("Ma")}
               </span>
             ))}
           </div>
           <div className="sales-legend">
-            <span>Utolsó {period} nap</span>
-            {period !== 90 && <span>Előző {period} nap</span>}
+            <span>
+              {tr("Utolsó")} {period} {tr("nap")}
+            </span>
+            {period !== 90 && (
+              <span>
+                {tr("Előző")} {period} {tr("nap")}
+              </span>
+            )}
           </div>
         </>
       )}
@@ -270,16 +292,10 @@ export function SellerStats({
   go: Go
   save: (ad: Ad) => void
 }) {
-  const {
-    audience,
-    current,
-    buyers,
-    meter,
-    comparable,
-    diff,
-    target,
-    preferences,
-  } = demand(ad)
+  const tr = useCopy()
+
+  const { current, buyers, meter, comparable, diff, target, preferences } =
+    demand(ad)
   const [cost, set] = useState(+ad.cost)
   const extra = buyers(cost) - current
   const [confirm, review] = useState(false)
@@ -290,40 +306,19 @@ export function SellerStats({
     <>
       <Activity ad={ad} now={now} />
       <div className="sales-pair">
-        <section className="sales-panel">
-          <h2>Vevői kereslet</h2>
-          <p>Az elmúlt 30 nap összesített keresései</p>
-          <div className="sales-counts">
-            <div>
-              <strong>{amount(audience)}</strong>Aktív kereső
-            </div>
-            <div>
-              <strong>{amount(current)}</strong>Árkereten belül
-            </div>
-          </div>
-          <div className="sales-meter">
-            <i style={{ width: (current / audience) * 100 + "%" }} />
-          </div>
-          <p>
-            A környéken ilyen típusú és méretű ingatlant keresők{" "}
-            {Math.round((current / audience) * 100)}%-ának fér bele az árba.
-          </p>
-          <div className="sales-rule">
-            Következő 30 nap <b>~{amount(Math.round(current * 1.08))} vevő</b>
-          </div>
-        </section>
+        <DemandPreview ad={ad} trial={cost} />
         <section className="sales-panel" id="price-test">
-          <h2>Árpróba</h2>
-          <p>Hány vevő keresésébe férne bele?</p>
+          <h2>{tr("Árpróba")}</h2>
+          <p>{tr("Hány vevő keresésébe férne bele?")}</p>
           <div className="sales-counts">
             <strong>{price(cost)}</strong>
             <b aria-live="polite">
               {extra > 0 ? "+" : ""}
-              {extra} vevő
+              {extra} {tr("vevő")}
             </b>
           </div>
           <input
-            aria-label="Próbaár millió forintban"
+            aria-label={tr("Próbaár millió forintban")}
             type="range"
             min={Math.max(0.1, Math.floor(+ad.cost * 8) / 10)}
             max={Math.ceil(+ad.cost * 11) / 10}
@@ -341,14 +336,14 @@ export function SellerStats({
           <div className="sales-rule">
             {confirm ? (
               <>
-                <button onClick={() => review(false)}>Mégse</button>
+                <button onClick={() => review(false)}>{tr("Mégse")}</button>
                 <button
                   onClick={() => {
                     save({ ...ad, cost: String(cost) })
                     review(false)
                   }}
                 >
-                  Mentés {price(cost)} áron
+                  {tr("Mentés")} {price(cost)} áron
                 </button>
               </>
             ) : (
@@ -360,20 +355,20 @@ export function SellerStats({
                   disabled={cost === +ad.cost}
                   onClick={() => review(true)}
                 >
-                  Ár módosítása <MoveRight size={16} />
+                  {tr("Ár módosítása")} <MoveRight size={16} />
                 </button>
               </>
             )}
           </div>
         </section>
         <section className="sales-panel">
-          <h2>Árak a környéken</h2>
+          <h2>{tr("Árak a környéken")}</h2>
           <p>Hasonló méretű ingatlanok kínálati árai</p>
           <div className="sales-rule">
-            Saját négyzetméterár <b>{money(meter)}</b>
+            {tr("Saját négyzetméterár")} <b>{money(meter)}</b>
           </div>
           <div className="sales-rule">
-            Környékbeli medián <b>{money(comparable)}</b>
+            {tr("Környékbeli medián")} <b>{money(comparable)}</b>
           </div>
           <p>
             {diff
@@ -381,11 +376,11 @@ export function SellerStats({
                 "%-kal " +
                 (diff > 0 ? "drágább" : "olcsóbb") +
                 " a környék mediánjánál."
-              : "Az árad megegyezik a mediánnal."}
+              : tr("Az árad megegyezik a mediánnal.")}
           </p>
         </section>
         <section className="sales-panel">
-          <h2>Mit keresnek a vevők?</h2>
+          <h2>{tr("Mit keresnek a vevők?")}</h2>
           <p>A pipa a hirdetésedben megadott jellemzőket jelöli.</p>
           {preferences.map(({ name, percent, has }) => (
             <div className="pref-row" key={name}>
@@ -405,7 +400,7 @@ export function SellerStats({
         <div className="sales-line">
           <h2>Érdeklődés 30 nap alatt</h2>
           <button className="inline" onClick={() => go("leads")}>
-            Érdeklődők <MoveRight />
+            {tr("Érdeklődők")} <MoveRight />
           </button>
         </div>
         <p>
@@ -415,7 +410,7 @@ export function SellerStats({
               "%-a mentéshez vezetett. " +
               leads +
               " érdeklődő lépett kapcsolatba veled."
-            : "Még nem érkezett megkeresés."}
+            : tr("Még nem érkezett megkeresés.")}
         </p>
         <div className="sales-buttons">
           <button className="chip" onClick={() => exportReport(ad, now)}>

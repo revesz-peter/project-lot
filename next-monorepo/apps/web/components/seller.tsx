@@ -1,9 +1,13 @@
+import { useTransactionPrep } from "./transaction-prep"
+import { useCopy } from "./language"
+import { defaultLease } from "@/lib/rentals"
+import { RentCosts } from "./lease"
+import { asking } from "@/lib/seller"
 import { LeaInput } from "./lea-input"
 import { useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
   ChevronDown,
   Plus,
@@ -15,15 +19,14 @@ import {
   ChartNoAxesCombined,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { readLocal, storeLocal, useLocal } from "@/lib/local"
+import { useStored } from "@/lib/account-store"
 import { amount, price, money } from "@/lib/homes"
 import {
   activity,
-  activeCampaign,
+  featuredIds,
   blank,
   demand,
   demoAds,
-  offers,
   sample,
   sections,
   summary,
@@ -40,7 +43,7 @@ import { useTyping } from "./typing"
 import { Leads, useInquiries } from "./seller-leads"
 import { SellerStats } from "./seller-stats"
 import { SellerEditor, Thumb } from "./seller-editor"
-import { Plans, Promote, type Office } from "./seller-offers"
+import { Plans, type Office } from "./seller-offers"
 
 function Reply({ text }: { text: string }) {
   const [length] = useTyping(text.length, 850)
@@ -60,30 +63,58 @@ function SellerLea({
   turns: Turn[]
   ask: (turn: Turn) => void
 }) {
+  const tr = useCopy()
+
+  const prep = useTransactionPrep({
+    id: ad.id,
+    label: title(ad),
+    asking: asking(ad),
+    seller: true,
+    rent: !!ad.lease,
+  })
   const [open, expand] = useState(false)
   const [message, setMessage] = useState("")
   const log = useRef<HTMLDivElement>(null)
+  if (ad.lease)
+    return (
+      <LeaPanel seller>
+        <div className="lea-card" data-open={open}>
+          <LeaHeader
+            expanded={open}
+            onToggle={expand}
+            label={tr("Lea tanácsai")}
+          />
+          <div className="lea-body">
+            <div className="sales-chat">
+              <p>
+                {tr(
+                  "A bérlőknek a teljes havi összeg és a beköltözéshez szükséges pénz is számít. Add meg a közös költséget, a rezsit és a kauciót külön."
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </LeaPanel>
+    )
   const { audience, current, target, buyers, preferences, comparable, diff } =
     demand(ad)
   const leads = total(activity(ad, 3).slice(-30))
   const editing = tab === "edit" || tab === "create"
   const intro = editing
-    ? "Kezdd az alapadatokkal. A pontos hely, az ár és az alapterület alapján tudom a megfelelő vevőknek ajánlani a hirdetést."
+    ? "Kezdd az alapadatokkal. A pontos hely, az ár és az alapterület alapján tudom az érdeklődőknek ajánlani a hirdetést."
     : tab === "plans"
       ? "Ha egy otthont adnál el, az ingyenes csomaggal is elindulhatsz. Ha csapatban dolgoztok, az ingatlanirodai csomagok között találtok közös hirdetéskezelést."
-      : tab === "promote"
-        ? "A kiemelés csak azokhoz jut el, akiknek megfelel az ingatlan. A keresési feltételeket és az értékelésemet nem változtatja meg."
-        : ad.paused
-          ? "Ez a hirdetés szünetel. A Hirdetéseim alatt újraindíthatod."
-          : tab === "leads"
-            ? "Telefonon egyeztettetek? Válaszd ki az időpontot, és elég megadnod az érdeklődő nevét. A naptáradat csak te kezeled. Az érdeklődők nem foglalhatnak közvetlenül."
-            : "Az elmúlt 30 napban " +
-              amount(audience) +
-              " vevő keresett hasonló otthont a környéken. Közülük " +
-              amount(current) +
-              " keresőnek fér bele a " +
-              price(+ad.cost) +
-              "-os irányár."
+      : ad.paused
+        ? "Ez a hirdetés szünetel. A Hirdetéseim alatt újraindíthatod."
+        : tab === "leads"
+          ? "Telefonon egyeztettetek? Válaszd ki az időpontot, és elég megadnod az érdeklődő nevét. A naptáradat csak te kezeled. Az érdeklődők nem foglalhatnak közvetlenül."
+          : "Az elmúlt 30 napban " +
+            amount(audience) +
+            " vevő keresett hasonló otthont a környéken. Közülük " +
+            amount(current) +
+            " keresőnek fér bele a " +
+            price(+ad.cost) +
+            "-os irányár."
   const gap = buyers(target) - current
   const priceHint =
     gap > 0
@@ -114,13 +145,11 @@ function SellerLea({
       : editing
         ? "Válassz világos, fekvő borítóképet. A második lépésben a megadott jellemzőkből leírást is készítek."
         : tab === "plans"
-          ? "Az árpróbát és a részletes statisztikákat a Pro csomagban találod."
-          : tab === "promote"
-            ? "Egy rövid próbához 7 napot javaslok. A napi értesítőkhöz válaszd a prémium megjelenést."
-            : priceHint
+          ? "A Pro automatikus kiemelést, árpróbát és részletes statisztikákat is tartalmaz."
+          : priceHint
   function send(q: string) {
     const text = q.trim()
-    if (!text) return
+    if (!text || prep.handle(text)) return
     const a = /ár|mennyi|drág|olcs|keret/i.test(text)
       ? priceHint +
         " A környék mediánja " +
@@ -128,10 +157,11 @@ function SellerLea({
         "/m², az eltérés " +
         diff +
         "%."
-      : /kiemel|hirdes|reklám/i.test(text)
-        ? "A 7 napos kiemelés " +
-          money(offers[0]!.fee) +
-          ". A prémium csomag a megfelelő napi értesítőkben is megjelenhet."
+      : /kiemel|hirdes|reklám|highlight|promot|featured/i.test(text)
+        ? tr(
+            "A Pro csomagban minden aktív hirdetésed automatikusan Kiemelt jelzést kap a találatok között. Külön díja nincs.",
+            "Pro automatically adds a Featured badge to each active listing in search results at no extra charge."
+          )
         : /érdeklőd|írt|mentés/i.test(text)
           ? leads +
             " megkeresés és " +
@@ -140,13 +170,29 @@ function SellerLea({
           : /fotó|leírás|jellemző|fontos|keresnek/i.test(text)
             ? featureHint
             : "Az ár, a kiemelés, a fotók és az érdeklődők kapcsán tudok segíteni a mintaadatok alapján."
-    ask({ q: text, a, at: Date.now() })
+    ask({
+      q: tr(text),
+      a:
+        text === "Mit keresnek a vevők?"
+          ? tr(
+              a,
+              `${tr(match.name)} appears in ${match.percent}% of local searches. Show it in a photo if your home has this feature.`
+            )
+          : text === "Jó az irányár?"
+            ? tr(
+                a,
+                `The local median is ${money(comparable)}/m². Your price is ${Math.abs(diff)}% ${diff < 0 ? "below" : "above"} it.`
+              )
+            : a,
+      at: Date.now(),
+    })
     requestAnimationFrame(() =>
       log.current?.scrollTo({ top: log.current.scrollHeight })
     )
   }
   return (
     <LeaPanel seller>
+      {prep.dialog}
       <div
         className="lea-card"
         data-open={open}
@@ -154,29 +200,60 @@ function SellerLea({
           if (e.key === "Escape") expand(false)
         }}
       >
-        <LeaHeader expanded={open} onToggle={expand} label="Lea tanácsai" />
+        <LeaHeader
+          expanded={open}
+          onToggle={expand}
+          label={tr("Lea tanácsai")}
+        />
         <div className="lea-body">
           <div className="sales-chat" ref={log}>
             <small>
               {editing
-                ? "Hirdetésfeladás"
+                ? tr("Hirdetésfeladás")
                 : tab === "plans"
-                  ? "Eladói csomagok"
+                  ? tr("Eladói csomagok")
                   : title(ad)}
             </small>
-            <Reply key={intro} text={intro} />
+            <Reply
+              key={intro}
+              text={tr(
+                intro,
+                editing
+                  ? "Start with the exact location, price and floor area so I can match the listing to buyers."
+                  : tab === "plans"
+                    ? "Choose a plan for your listing or manage your team’s portfolio."
+                    : ad.paused
+                      ? "Your listing is paused. Resume it in My listings."
+                      : tab === "leads"
+                        ? "Record agreed viewing times here. Only you can manage your calendar."
+                        : `In the past 30 days, ${amount(audience)} buyers looked for a similar home nearby. The asking price of ${price(+ad.cost)} fits ${amount(current)} budgets.`
+              )}
+            />
             <div className="sales-hint">
               <h3>
                 <TrendingUp size={18} />
                 {tab === "leads"
-                  ? "Következő lépés"
+                  ? tr("Következő lépés")
                   : editing
-                    ? "Fotók és leírás"
-                    : tab === "plans" || tab === "promote"
-                      ? "Amit javaslok"
-                      : "Lehetőség az árban"}
+                    ? tr("Fotók és leírás")
+                    : tab === "plans"
+                      ? tr("Amit javaslok")
+                      : tr("Lehetőség az árban")}
               </h3>
-              <p>{hint}</p>
+              <p>
+                {tr(
+                  hint,
+                  tab === "leads"
+                    ? "Check viewing requests and confirm agreed appointments."
+                    : editing
+                      ? "Choose a well-lit landscape cover photo."
+                      : tab === "plans"
+                        ? "Pro includes automatic highlighting, price simulations and detailed statistics."
+                        : gap > 0
+                          ? `At ${price(target)}, you could appear in ${gap} more buyers’ searches.`
+                          : "Most matching buyers can afford this asking price."
+                )}
+              </p>
               {tab === "overview" && (
                 <button
                   className="inline"
@@ -189,11 +266,18 @@ function SellerLea({
                       ?.focus({ preventScroll: true })
                   }}
                 >
-                  Árpróba <ArrowRight />
+                  {tr("Árpróba")} <ArrowRight />
                 </button>
               )}
             </div>
-            {!editing && tab === "overview" && <p>{featureHint}</p>}
+            {!editing && tab === "overview" && (
+              <p>
+                {tr(
+                  featureHint,
+                  `${tr(match.name)} appears in ${match.percent}% of searches. ${match.has ? "Show it in a photo." : "Include it if available."}`
+                )}
+              </p>
+            )}
             {turns.map(({ q, a, at }, i) => (
               <div className="seller-turn" key={i}>
                 <p>{q}</p>
@@ -206,20 +290,28 @@ function SellerLea({
           {!editing && (
             <>
               <div className="sales-questions">
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => prep.open("agreement")}
+                >
+                  {tr("Adásvétel", "Sale agreement")}
+                </button>
                 {[
                   "Mit keresnek a vevők?",
-                  "Megéri a kiemelés?",
+                  "Hogyan működik a kiemelés?",
                   "Jó az irányár?",
                 ].map((q) => (
                   <button key={q} className="chip" onClick={() => send(q)}>
-                    {q}
+                    {tr(q)}
                   </button>
                 ))}
               </div>
               <div className="sales-compose">
                 <LeaInput
+                  history={turns.map((t) => t.q)}
                   value={message}
-                  placeholder="Kérdezz Leától…"
+                  placeholder={tr("Kérdezz Leától…")}
                   onChange={setMessage}
                   send={(text) => {
                     send(text)
@@ -227,7 +319,7 @@ function SellerLea({
                   }}
                 />
                 <div className="guide-tools">
-                  <span className="sample-note">Mintaadatok</span>
+                  <span className="sample-note">{tr("Mintaadatok")}</span>
                 </div>
               </div>
             </>
@@ -239,54 +331,32 @@ function SellerLea({
 }
 
 type Workspace = { ads: Ad[]; draft?: Ad; office: Office }
-const tabs = ["overview", "listings", "leads", "promote", "plans"] as const
+const tabs = ["overview", "listings", "leads", "plans"] as const
 const initial: Workspace = {
   ads: demoAds,
   office: { plan: 0, sync: "XML", members: [] },
 }
 
-export function adoptSellerDemo(address: string) {
-  const key = "seller-v1:"
-  const guest = readLocal<Workspace>(key + "guest", initial)
-  if (readLocal(key + address, null)) return
-  // Only move the guest workspace into an unused local demo account.
-  if (storeLocal(key + address, guest)) {
-    localStorage.removeItem("ingatlan1:" + key + "guest")
-    const bookings = readLocal("appointments:guest", null)
-    if (
-      bookings &&
-      !readLocal("appointments:" + address, null) &&
-      storeLocal("appointments:" + address, bookings)
-    )
-      localStorage.removeItem("ingatlan1:appointments:guest")
-    for (const ad of guest.ads) {
-      const old = key + "guest:" + ad.id
-      const leads = readLocal(old, null)
-      if (leads && storeLocal(key + address + ":" + ad.id, leads))
-        localStorage.removeItem("ingatlan1:" + old)
-    }
-  }
-}
-export function Seller({
-  email,
-  navigate,
-}: {
-  email: string
-  navigate: (url: string) => void
-}) {
+export function Seller({ navigate }: { navigate: (url: string) => void }) {
+  const tr = useCopy()
+
   const params = useSearchParams()
-  const storage = "seller-v1:" + (email || "guest")
-  const [workspace, store] = useLocal<Workspace>(storage, initial)
+  const storage = "seller-v1"
+  const [workspace, store] = useStored<Workspace>(storage, initial)
+  const founder = false
   const { ads, draft, office } = workspace
   const ad = ads.find((a) => a.id === params.get("ad")) ?? ads[0]!
+  const [request] = useStored("rent-request:" + ad.id, "")
   const inquiries = useInquiries(storage, ad)
-  const page = params.get("tab") as Section
+  const legacyPro =
+    params.get("join") === "pro" || params.get("tab") === "promote"
+  const page = (legacyPro ? "plans" : params.get("tab")) as Section
   const tab = Object.hasOwn(sections, page) ? page : "overview"
   const [notice, notify] = useState("")
 
   const [conversations, chat] = useState<Record<string, Turn[]>>({})
   const [now] = useState(() => Date.now())
-  const campaign = activeCampaign(ad, now)
+  const featured = featuredIds(ads, office.plan, now)
   const editing = tab === "create" || tab === "edit"
   const go: Go = (tab, id = ad.id) => {
     notify("")
@@ -331,14 +401,14 @@ export function Seller({
           <h1>
             {editing
               ? tab === "edit"
-                ? "Hirdetés szerkesztése"
-                : "Új hirdetés"
-              : "Eladói felület"}
+                ? tr("Hirdetés szerkesztése")
+                : tr("Új hirdetés")
+              : tr("Eladói felület")}
           </h1>
           {!editing && (
             <Button className="action" onClick={() => go("create")}>
               <Plus />
-              {draft ? "Piszkozat folytatása" : "Új hirdetés"}
+              {draft ? tr("Piszkozat folytatása") : tr("Új hirdetés")}
             </Button>
           )}
         </div>
@@ -350,7 +420,7 @@ export function Seller({
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => go(t)}
               >
-                {sections[t]}
+                {tr(sections[t])}
               </button>
             ))}
           </div>
@@ -359,7 +429,7 @@ export function Seller({
           <div role="status" className="sales-notice">
             <Check size={17} />
             {notice}
-            <button onClick={() => notify("")}>Rendben</button>
+            <button onClick={() => notify("")}>{tr("Rendben")}</button>
           </div>
         )}
         <div className="sales-flow" key={tab + ad.id}>
@@ -371,19 +441,19 @@ export function Seller({
                   <h2>
                     {title(ad)} <ChevronDown size={17} />
                   </h2>
-                  <p>{summary(ad)}</p>
-                  {(ad.paused || campaign) && (
-                    <small>{ad.paused ? "Szünetel" : "Kiemelt"}</small>
+                  <p>{summary(ad, tr)}</p>
+                  {(ad.paused || featured.has(ad.id)) && (
+                    <small>{ad.paused ? tr("Szünetel") : tr("Kiemelt")}</small>
                   )}
                 </div>
                 <select
-                  aria-label="Hirdetés kiválasztása"
+                  aria-label={tr("Hirdetés kiválasztása")}
                   value={ad.id}
                   onChange={(e) => go(tab, e.target.value)}
                 >
                   {ads.map((a) => (
                     <option value={a.id} key={a.id}>
-                      {title(a)} · {price(+a.cost)}
+                      {title(a)} · {asking(a)}
                     </option>
                   ))}
                 </select>
@@ -391,26 +461,38 @@ export function Seller({
               <div className="sales-buttons">
                 <button
                   className="chip"
-                  aria-label="Szerkesztés – hirdetés"
+                  aria-label={tr("Szerkesztés – hirdetés")}
                   onClick={() => go("edit")}
                 >
-                  <Pencil /> Szerkesztés
+                  <Pencil /> {tr("Szerkesztés")}
                 </button>
-                {tab !== "promote" && (
-                  <button
-                    className="chip sales-boost"
-                    onClick={() => go("promote")}
-                  >
-                    <ArrowUpRight />
-                    {campaign ? "Kiemelés kezelése" : "Kiemelés"}
-                  </button>
-                )}
               </div>
             </div>
           )}
-          {tab === "overview" && (
+          {tab === "overview" && ad.lease && (
+            <section className="sales-panel">
+              <h2>{tr("Bérleti feltételek")}</h2>
+              <RentCosts ad={ad} lease={ad.lease} />
+              {request && (
+                <p style={{ overflowWrap: "anywhere" }}>
+                  <strong>{tr("Helyi érdeklődés")}</strong> · {request}
+                </p>
+              )}
+              {!ad.paused && (
+                <button
+                  className="chip"
+                  onClick={() =>
+                    navigate("?view=kiado&listing=" + encodeURIComponent(ad.id))
+                  }
+                >
+                  {tr("Kiadó hirdetés megnyitása")}
+                </button>
+              )}
+            </section>
+          )}
+          {tab === "overview" && !ad.lease && (
             <SellerStats
-              key={ad.cost}
+              key={ad.id + ad.cost}
               ad={ad}
               now={now}
               go={go}
@@ -424,9 +506,11 @@ export function Seller({
             <>
               {draft && (
                 <div className="sales-line sales-callout">
-                  <span>Piszkozat · {title(draft)}</span>
+                  <span>
+                    {tr("Piszkozat ·")} {title(draft)}
+                  </span>
                   <button className="chip" onClick={() => go("create")}>
-                    Folytatás
+                    {tr("Folytatás")}
                   </button>
                 </div>
               )}
@@ -440,15 +524,17 @@ export function Seller({
                       <Thumb ad={a} />
                       <div>
                         <h2>{title(a)}</h2>
-                        <p>{summary(a)}</p>
+                        <p>{summary(a, tr)}</p>
                       </div>
                     </button>
                     <span className="inline">
                       {a.paused
-                        ? "Szünetel"
-                        : activeCampaign(a, now)
-                          ? "Kiemelt"
-                          : "Aktív"}
+                        ? tr("Szünetel")
+                        : a.soon
+                          ? tr("Hamarosan")
+                          : featured.has(a.id)
+                            ? tr("Kiemelt")
+                            : tr("Aktív")}
                     </span>
                   </div>
                   <div className="sales-buttons">
@@ -456,15 +542,33 @@ export function Seller({
                       className="chip"
                       onClick={() => go("overview", a.id)}
                     >
-                      <ChartNoAxesCombined /> Statisztika
+                      <ChartNoAxesCombined />{" "}
+                      {a.lease ? tr("Áttekintés") : tr("Statisztika")}
                     </button>
                     <button className="chip" onClick={() => go("edit", a.id)}>
                       <Pencil />
-                      Szerkesztés
+                      {tr("Szerkesztés")}
+                    </button>
+                    <button
+                      className="chip"
+                      onClick={() =>
+                        replace(
+                          { ...a, soon: !a.soon },
+                          a.soon
+                            ? "A hirdetés aktív."
+                            : "Előhirdetésre váltottál."
+                        )
+                      }
+                    >
+                      {a.soon
+                        ? a.lease
+                          ? tr("Kiadás indítása")
+                          : tr("Értékesítés indítása")
+                        : tr("Hamarosan")}
                     </button>
                     <button className="chip" onClick={() => go("leads", a.id)}>
                       <Users />
-                      Érdeklődők
+                      {tr("Érdeklődők")}
                     </button>
                     <button
                       className="chip"
@@ -478,14 +582,7 @@ export function Seller({
                       }
                     >
                       {a.paused ? <Play /> : <Pause />}
-                      {a.paused ? "Újraindítás" : "Szüneteltetés"}
-                    </button>
-                    <button
-                      className="chip sales-boost"
-                      onClick={() => go("promote", a.id)}
-                    >
-                      <ArrowUpRight />
-                      Kiemelés
+                      {a.paused ? tr("Újraindítás") : tr("Szüneteltetés")}
                     </button>
                   </div>
                 </section>
@@ -494,7 +591,14 @@ export function Seller({
           )}
           {editing && (
             <SellerEditor
-              initial={tab === "edit" ? ad : (draft ?? blank)}
+              initial={
+                tab === "edit"
+                  ? ad
+                  : (draft ??
+                    (params.has("rent")
+                      ? { ...blank, lease: defaultLease }
+                      : blank))
+              }
               cancel={() => go("listings")}
               saveDraft={(d) =>
                 update({ draft: d }, "Piszkozat mentve.", "listings")
@@ -511,43 +615,30 @@ export function Seller({
                 }
                 update(
                   { ads: [item, ...ads], draft: undefined },
-                  "A hirdetés aktív a demóban.",
+                  d.soon
+                    ? "Az előhirdetés mentve a demóban."
+                    : "A hirdetés aktív a demóban.",
                   "overview",
                   item.id
                 )
               }}
             />
           )}
-          {tab === "promote" && (
-            <Promote
-              ad={ad}
-              now={now}
-              remaining={office.balance ?? 0}
-              save={(a) => {
-                const cost = a.campaign?.credit && !ad.campaign ? 1 : 0
-                update(
-                  {
-                    ads: ads.map((item) => (item.id === a.id ? a : item)),
-                    office: {
-                      ...office,
-                      balance: (office.balance ?? 0) - cost,
-                    },
-                  },
-                  a.paused !== ad.paused
-                    ? "A hirdetés újra aktív."
-                    : a.campaign
-                      ? "Kiemelés aktiválva a demóban."
-                      : "A kiemelést leállítottuk."
-                )
-                window.scrollTo(0, 0)
-              }}
-            />
-          )}
           {tab === "plans" && (
             <Plans
+              initialPlan={
+                legacyPro || params.get("plan") === "pro" ? 1 : office.plan
+              }
+              founder={founder}
               office={office}
               update={(office) =>
-                update({ office }, "Módosítások mentve a demóban.")
+                update(
+                  { office },
+                  tr(
+                    "Módosítások mentve a demóban.",
+                    "Changes saved in the demo."
+                  )
+                )
               }
               imported={ads.some((a) => a.seed === 5)}
               importDemo={() =>
@@ -562,8 +653,10 @@ export function Seller({
           )}
         </div>
         <p className="sales-foot">
-          Demó · Mintaadatok és becslések. A módosításokat csak ebben a
-          böngészőben mentjük.
+          {tr(
+            "Demó · Mintaadatok és becslések.",
+            "Demo · Sample data and estimates."
+          )}
         </p>
       </div>
     </main>

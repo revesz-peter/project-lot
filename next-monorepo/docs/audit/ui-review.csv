@@ -1,0 +1,345 @@
+scenario,locale,viewport_px,page_overflow_px,clipped_controls,broken_images,axe_violations
+account,en,320,0,0,0,not scanned
+account,en,390,0,0,0,0
+account,en,768,0,0,0,not scanned
+account,en,1440,0,0,0,0
+account,hu,320,0,0,0,not scanned
+account,hu,390,0,0,0,0
+account,hu,768,0,0,0,not scanned
+account,hu,1440,0,0,0,0
+ads,en,320,0,0,0,not scanned
+ads,en,390,0,0,0,0
+ads,en,768,0,0,0,not scanned
+ads,en,1440,0,0,0,0
+ads,hu,320,0,0,0,not scanned
+ads,hu,390,0,0,0,0
+ads,hu,768,0,0,0,not scanned
+ads,hu,1440,0,0,0,0
+alerts,en,320,0,0,0,not scanned
+alerts,en,390,0,0,0,0
+alerts,en,768,0,0,0,not scanned
+alerts,en,1440,0,0,0,0
+alerts,hu,320,0,0,0,not scanned
+alerts,hu,390,0,0,0,0
+alerts,hu,768,0,0,0,not scanned
+alerts,hu,1440,0,0,0,0
+board,en,320,0,0,0,not scanned
+board,en,390,0,0,0,0
+board,en,768,0,0,0,not scanned
+board,en,1440,0,0,0,0
+board,hu,320,0,0,0,not scanned
+board,hu,390,0,0,0,0
+board,hu,768,0,0,0,not scanned
+board,hu,1440,0,0,0,0
+compare,en,320,0,0,0,not scanned
+compare,en,390,0,0,0,0
+compare,en,768,0,0,0,not scanned
+compare,en,1440,0,0,0,0
+compare,hu,320,0,0,0,not scanned
+compare,hu,390,0,0,0,0
+compare,hu,768,0,0,0,not scanned
+compare,hu,1440,0,0,0,0
+county,en,320,0,0,0,not scanned
+county,en,390,0,0,0,0
+county,en,768,0,0,0,not scanned
+county,en,1440,0,0,0,0
+county,hu,320,0,0,0,not scanned
+county,hu,390,0,0,0,0
+county,hu,768,0,0,0,not scanned
+county,hu,1440,0,0,0,0
+detail,en,320,0,0,0,not scanned
+detail,en,390,0,0,0,0
+detail,en,768,0,0,0,not scanned
+detail,en,1440,0,0,0,0
+detail,hu,320,0,0,0,not scanned
+detail,hu,390,0,0,0,0
+detail,hu,768,0,0,0,not scanned
+detail,hu,1440,0,0,0,0
+edit,en,320,0,0,0,not scanned
+edit,en,390,0,0,0,0
+edit,en,768,0,0,0,not scanned
+edit,en,1440,0,0,0,0
+edit,hu,320,0,0,0,not scanned
+edit,hu,390,0,0,0,0
+edit,hu,768,0,0,0,not scanned
+edit,hu,1440,0,0,0,0
+empty,en,320,0,0,0,not scanned
+empty,en,390,0,0,0,0
+empty,en,768,0,0,0,not scanned
+empty,en,1440,0,0,0,0
+empty,hu,320,0,0,0,not scanned
+empty,hu,390,0,0,0,0
+empty,hu,768,0,0,0,not scanned
+empty,hu,1440,0,0,0,0
+filters,en,320,0,0,0,not scanned
+filters,en,390,0,0,0,0
+filters,en,768,0,0,0,not scanned
+filters,en,1440,0,0,0,0
+filters,hu,320,0,0,0,not scanned
+filters,hu,390,0,0,0,0
+filters,hu,768,0,0,0,not scanned
+filters,hu,1440,0,0,0,0
+guestRent,en,320,0,0,0,not scanned
+guestRent,en,390,0,0,0,0
+guestRent,en,768,0,0,0,not scanned
+guestRent,en,1440,0,0,0,0
+guestRent,hu,320,0,0,0,not scanned
+guestRent,hu,390,0,0,0,0
+guestRent,hu,768,0,0,0,not scanned
+guestRent,hu,1440,0,0,0,0
+guestSearch,en,320,0,0,0,not scanned
+guestSearch,en,390,0,0,0,0
+guestSearch,en,768,0,0,0,not scanned
+guestSearch,en,1440,0,0,0,0
+guestSearch,hu,320,0,0,0,not scanned
+guestSearch,hu,390,0,0,0,0
+guestSearch,hu,768,0,0,0,not scanned
+guestSearch,hu,1440,0,0,0,0
+home,en,320,0,0,0,not scanned
+home,en,390,0,0,0,0
+home,en,768,0,0,0,not scanned
+home,en,1440,0,0,0,0
+home,hu,320,0,0,0,not scanned
+home,hu,390,0,0,0,0
+home,hu,768,0,0,0,not scanned
+home,hu,1440,0,0,0,0
+join,en,320,0,0,0,not scanned
+join,en,390,0,0,0,0
+join,en,768,0,0,0,not scanned
+join,en,1440,0,0,0,0
+join,hu,320,0,0,0,not scanned
+join,hu,390,0,0,0,0
+join,hu,768,0,0,0,not scanned
+join,hu,1440,0,0,0,0
+leads,en,320,0,0,0,not scanned
+leads,en,390,0,0,0,0
+leads,en,768,0,0,0,not scanned
+leads,en,1440,0,0,0,0
+leads,hu,320,0,0,0,not scanned
+leads,hu,390,0,0,0,0
+leads,hu,768,0,0,0,not scanned
+leads,hu,1440,0,0,0,0
+legacyPromote,en,320,0,0,0,not scanned
+legacyPromote,en,390,0,0,0,0
+legacyPromote,en,768,0,0,0,not scanned
+legacyPromote,en,1440,0,0,0,0
+legacyPromote,hu,320,0,0,0,not scanned
+legacyPromote,hu,390,0,0,0,0
+legacyPromote,hu,768,0,0,0,not scanned
+legacyPromote,hu,1440,0,0,0,0
+login,en,320,0,0,0,not scanned
+login,en,390,0,0,0,0
+login,en,768,0,0,0,not scanned
+login,en,1440,0,0,0,0
+login,hu,320,0,0,0,not scanned
+login,hu,390,0,0,0,0
+login,hu,768,0,0,0,not scanned
+login,hu,1440,0,0,0,0
+map,en,320,0,0,0,not scanned
+map,en,390,0,0,0,0
+map,en,768,0,0,0,not scanned
+map,en,1440,0,0,0,0
+map,hu,320,0,0,0,not scanned
+map,hu,390,0,0,0,0
+map,hu,768,0,0,0,not scanned
+map,hu,1440,0,0,0,0
+pair,en,320,0,0,0,not scanned
+pair,en,390,0,0,0,0
+pair,en,768,0,0,0,not scanned
+pair,en,1440,0,0,0,0
+pair,hu,320,0,0,0,not scanned
+pair,hu,390,0,0,0,0
+pair,hu,768,0,0,0,not scanned
+pair,hu,1440,0,0,0,0
+plan,en,320,0,0,0,not scanned
+plan,en,390,0,0,0,0
+plan,en,768,0,0,0,not scanned
+plan,en,1440,0,0,0,0
+plan,hu,320,0,0,0,not scanned
+plan,hu,390,0,0,0,0
+plan,hu,768,0,0,0,not scanned
+plan,hu,1440,0,0,0,0
+plans,en,320,0,0,0,not scanned
+plans,en,390,0,0,0,0
+plans,en,768,0,0,0,not scanned
+plans,en,1440,0,0,0,0
+plans,hu,320,0,0,0,not scanned
+plans,hu,390,0,0,0,0
+plans,hu,768,0,0,0,not scanned
+plans,hu,1440,0,0,0,0
+pricing,en,320,0,0,0,not scanned
+pricing,en,390,0,0,0,0
+pricing,en,768,0,0,0,not scanned
+pricing,en,1440,0,0,0,0
+pricing,hu,320,0,0,0,not scanned
+pricing,hu,390,0,0,0,0
+pricing,hu,768,0,0,0,not scanned
+pricing,hu,1440,0,0,0,0
+profile,en,320,0,0,0,not scanned
+profile,en,390,0,0,0,0
+profile,en,768,0,0,0,not scanned
+profile,en,1440,0,0,0,0
+profile,hu,320,0,0,0,not scanned
+profile,hu,390,0,0,0,0
+profile,hu,768,0,0,0,not scanned
+profile,hu,1440,0,0,0,0
+rentAccount,en,320,0,0,0,not scanned
+rentAccount,en,390,0,0,0,0
+rentAccount,en,768,0,0,0,not scanned
+rentAccount,en,1440,0,0,0,0
+rentAccount,hu,320,0,0,0,not scanned
+rentAccount,hu,390,0,0,0,0
+rentAccount,hu,768,0,0,0,not scanned
+rentAccount,hu,1440,0,0,0,0
+rentBoard,en,320,0,0,0,not scanned
+rentBoard,en,390,0,0,0,0
+rentBoard,en,768,0,0,0,not scanned
+rentBoard,en,1440,0,0,0,0
+rentBoard,hu,320,0,0,0,not scanned
+rentBoard,hu,390,0,0,0,0
+rentBoard,hu,768,0,0,0,not scanned
+rentBoard,hu,1440,0,0,0,0
+rentCompare,en,320,0,0,0,not scanned
+rentCompare,en,390,0,0,0,0
+rentCompare,en,768,0,0,0,not scanned
+rentCompare,en,1440,0,0,0,0
+rentCompare,hu,320,0,0,0,not scanned
+rentCompare,hu,390,0,0,0,0
+rentCompare,hu,768,0,0,0,not scanned
+rentCompare,hu,1440,0,0,0,0
+rentCounty,en,320,0,0,0,not scanned
+rentCounty,en,390,0,0,0,0
+rentCounty,en,768,0,0,0,not scanned
+rentCounty,en,1440,0,0,0,0
+rentCounty,hu,320,0,0,0,not scanned
+rentCounty,hu,390,0,0,0,0
+rentCounty,hu,768,0,0,0,not scanned
+rentCounty,hu,1440,0,0,0,0
+rentDetail,en,320,0,0,0,not scanned
+rentDetail,en,390,0,0,0,0
+rentDetail,en,768,0,0,0,not scanned
+rentDetail,en,1440,0,0,0,0
+rentDetail,hu,320,0,0,0,not scanned
+rentDetail,hu,390,0,0,0,0
+rentDetail,hu,768,0,0,0,not scanned
+rentDetail,hu,1440,0,0,0,0
+rentEdit,en,320,0,0,0,not scanned
+rentEdit,en,390,0,0,0,0
+rentEdit,en,768,0,0,0,not scanned
+rentEdit,en,1440,0,0,0,0
+rentEdit,hu,320,0,0,0,not scanned
+rentEdit,hu,390,0,0,0,0
+rentEdit,hu,768,0,0,0,not scanned
+rentEdit,hu,1440,0,0,0,0
+rentEmpty,en,320,0,0,0,not scanned
+rentEmpty,en,390,0,0,0,0
+rentEmpty,en,768,0,0,0,not scanned
+rentEmpty,en,1440,0,0,0,0
+rentEmpty,hu,320,0,0,0,not scanned
+rentEmpty,hu,390,0,0,0,0
+rentEmpty,hu,768,0,0,0,not scanned
+rentEmpty,hu,1440,0,0,0,0
+rentFilters,en,320,0,0,0,not scanned
+rentFilters,en,390,0,0,0,0
+rentFilters,en,768,0,0,0,not scanned
+rentFilters,en,1440,0,0,0,0
+rentFilters,hu,320,0,0,0,not scanned
+rentFilters,hu,390,0,0,0,0
+rentFilters,hu,768,0,0,0,not scanned
+rentFilters,hu,1440,0,0,0,0
+rentHome,en,320,0,0,0,not scanned
+rentHome,en,390,0,0,0,0
+rentHome,en,768,0,0,0,not scanned
+rentHome,en,1440,0,0,0,0
+rentHome,hu,320,0,0,0,not scanned
+rentHome,hu,390,0,0,0,0
+rentHome,hu,768,0,0,0,not scanned
+rentHome,hu,1440,0,0,0,0
+rentLogin,en,320,0,0,0,not scanned
+rentLogin,en,390,0,0,0,0
+rentLogin,en,768,0,0,0,not scanned
+rentLogin,en,1440,0,0,0,0
+rentLogin,hu,320,0,0,0,not scanned
+rentLogin,hu,390,0,0,0,0
+rentLogin,hu,768,0,0,0,not scanned
+rentLogin,hu,1440,0,0,0,0
+rentMap,en,320,0,0,0,not scanned
+rentMap,en,390,0,0,0,0
+rentMap,en,768,0,0,0,not scanned
+rentMap,en,1440,0,0,0,0
+rentMap,hu,320,0,0,0,not scanned
+rentMap,hu,390,0,0,0,0
+rentMap,hu,768,0,0,0,not scanned
+rentMap,hu,1440,0,0,0,0
+rentPair,en,320,0,0,0,not scanned
+rentPair,en,390,0,0,0,0
+rentPair,en,768,0,0,0,not scanned
+rentPair,en,1440,0,0,0,0
+rentPair,hu,320,0,0,0,not scanned
+rentPair,hu,390,0,0,0,0
+rentPair,hu,768,0,0,0,not scanned
+rentPair,hu,1440,0,0,0,0
+rentPlan,en,320,0,0,0,not scanned
+rentPlan,en,390,0,0,0,0
+rentPlan,en,768,0,0,0,not scanned
+rentPlan,en,1440,0,0,0,0
+rentPlan,hu,320,0,0,0,not scanned
+rentPlan,hu,390,0,0,0,0
+rentPlan,hu,768,0,0,0,not scanned
+rentPlan,hu,1440,0,0,0,0
+rentSaved,en,320,0,0,0,not scanned
+rentSaved,en,390,0,0,0,0
+rentSaved,en,768,0,0,0,not scanned
+rentSaved,en,1440,0,0,0,0
+rentSaved,hu,320,0,0,0,not scanned
+rentSaved,hu,390,0,0,0,0
+rentSaved,hu,768,0,0,0,not scanned
+rentSaved,hu,1440,0,0,0,0
+rentSearch,en,320,0,0,0,not scanned
+rentSearch,en,390,0,0,0,0
+rentSearch,en,768,0,0,0,not scanned
+rentSearch,en,1440,0,0,0,0
+rentSearch,hu,320,0,0,0,not scanned
+rentSearch,hu,390,0,0,0,0
+rentSearch,hu,768,0,0,0,not scanned
+rentSearch,hu,1440,0,0,0,0
+saved,en,320,0,0,0,not scanned
+saved,en,390,0,0,0,0
+saved,en,768,0,0,0,not scanned
+saved,en,1440,0,0,0,0
+saved,hu,320,0,0,0,not scanned
+saved,hu,390,0,0,0,0
+saved,hu,768,0,0,0,not scanned
+saved,hu,1440,0,0,0,0
+search,en,320,0,0,0,not scanned
+search,en,390,0,0,0,0
+search,en,768,0,0,0,not scanned
+search,en,1440,0,0,0,0
+search,hu,320,0,0,0,not scanned
+search,hu,390,0,0,0,0
+search,hu,768,0,0,0,not scanned
+search,hu,1440,0,0,0,0
+seller,en,320,0,0,0,not scanned
+seller,en,390,0,0,0,0
+seller,en,768,0,0,0,not scanned
+seller,en,1440,0,0,0,0
+seller,hu,320,0,0,0,not scanned
+seller,hu,390,0,0,0,0
+seller,hu,768,0,0,0,not scanned
+seller,hu,1440,0,0,0,0
+sellerLogin,en,320,0,0,0,not scanned
+sellerLogin,en,390,0,0,0,0
+sellerLogin,en,768,0,0,0,not scanned
+sellerLogin,en,1440,0,0,0,0
+sellerLogin,hu,320,0,0,0,not scanned
+sellerLogin,hu,390,0,0,0,0
+sellerLogin,hu,768,0,0,0,not scanned
+sellerLogin,hu,1440,0,0,0,0
+signup,en,320,0,0,0,not scanned
+signup,en,390,0,0,0,0
+signup,en,768,0,0,0,not scanned
+signup,en,1440,0,0,0,0
+signup,hu,320,0,0,0,not scanned
+signup,hu,390,0,0,0,0
+signup,hu,768,0,0,0,not scanned
+signup,hu,1440,0,0,0,0

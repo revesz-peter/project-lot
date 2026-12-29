@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { useState } from "react"
 import { ClipboardPaste, ChevronDown } from "lucide-react"
 import { normalize, parse } from "@/lib/search"
@@ -5,6 +6,8 @@ import type { Ad } from "@/lib/seller"
 
 type Props = { ad: Ad; apply: (data: Partial<Ad>) => void }
 export function SellerPaste({ ad, apply }: Props) {
+  const tr = useCopy()
+
   const [open, toggle] = useState(false)
   const [text, write] = useState("")
   const [skip, omit] = useState<string[]>([])
@@ -69,7 +72,7 @@ export function SellerPaste({ ad, apply }: Props) {
         onClick={() => toggle(!open)}
       >
         <ClipboardPaste />
-        Kitöltés saját szövegből
+        {tr("Kitöltés saját szövegből")}
         <ChevronDown />
       </button>
       {!open && done && (
@@ -81,12 +84,12 @@ export function SellerPaste({ ad, apply }: Props) {
       {open && (
         <>
           <label>
-            Saját hirdetésszöveg
+            {tr("Saját hirdetésszöveg")}
             <textarea
               rows={3}
               maxLength={4000}
               value={text}
-              placeholder="Budapest XI. kerület, 62 m²-es, 3 szobás lakás, 84,9 millió Ft"
+              placeholder="Budapest XI. kerület, 62 m²-es, 3 szobás lakás, 104,9 millió Ft"
               onChange={(e) => {
                 write(e.target.value)
                 omit([])
@@ -122,7 +125,7 @@ export function SellerPaste({ ad, apply }: Props) {
                       />
                       {names[k]} ·{" "}
                       {k === "description"
-                        ? source.length + " karakter"
+                        ? source.length + tr(" karakter")
                         : fields[k]}
                       {ad[k] && ad[k] !== fields[k] && k !== "description"
                         ? " (most " + ad[k] + ")"
@@ -137,7 +140,7 @@ export function SellerPaste({ ad, apply }: Props) {
                 onClick={save}
                 disabled={skip.length === keys.length + 1}
               >
-                Kijelölt adatok átvétele
+                {tr("Kijelölt adatok átvétele")}
               </button>
             </>
           ) : (

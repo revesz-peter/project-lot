@@ -1,218 +1,57 @@
+import { useCopy } from "./language"
 import { useState } from "react"
-import { BadgeCheck, Check, ArrowRight, Plus, Users } from "lucide-react"
+import { BadgeCheck, Check, Plus, Users } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { money } from "@/lib/homes"
-import {
-  activeCampaign,
-  offers,
-  plans,
-  credits,
-  title,
-  summary,
-  demand,
-  type Ad,
-} from "@/lib/seller"
-import { Thumb } from "./seller-editor"
-
-export function Promote({
-  ad,
-  now,
-  save,
-  remaining,
-}: {
-  ad: Ad
-  now: number
-  remaining: number
-  save: (ad: Ad) => void
-}) {
-  const [picked, pick] = useState(0)
-  const [channel, view] = useState(0)
-  const [review, confirm] = useState(false)
-  const campaign = activeCampaign(ad, now)
-  const offer = offers[campaign?.offer ?? picked]!
-  const credit = picked === 0 && remaining > 0
-  if (ad.paused)
-    return (
-      <section className="sales-panel">
-        <h2>Szünetelő hirdetés</h2>
-        <p>A kiemeléshez előbb indítsd újra a hirdetést.</p>
-        <button className="chip" onClick={() => save({ ...ad, paused: false })}>
-          Újraindítás
-        </button>
-      </section>
-    )
-  return (
-    <div className="sales-flow">
-      {campaign ? (
-        <section className="sales-callout">
-          <h2>Aktív kiemelés</h2>
-          <p>
-            {offer.name} · Lejárat{" "}
-            {new Date(campaign.end).toLocaleDateString("hu-HU")} ·{" "}
-            {campaign.credit ? "Csomagból felhasználva" : money(offer.fee)}
-          </p>
-          <p>{campaign.channels.join(" · ")}</p>
-        </section>
-      ) : (
-        <>
-          <div>
-            <h2>Hol jelenjen meg a hirdetésed?</h2>
-            <p className="note">
-              Csak a vevő feltételeinek megfelelő otthonokat emeljük ki. Lea
-              értékelése független a kiemeléstől.
-            </p>
-          </div>
-          <div className="sales-packages">
-            {offers.map((o, i) => (
-              <button
-                key={o.name}
-                className="sales-panel"
-                aria-pressed={i === picked}
-                onClick={() => {
-                  pick(i)
-                  view(0)
-                  confirm(false)
-                }}
-              >
-                <span>
-                  {o.name}
-                  {picked === i && <Check size={17} />}
-                </span>
-                <strong>{money(o.fee)}</strong> / {o.days} nap
-                <p>{o.description}</p>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <section className="sales-panel">
-        <div className="sales-line">
-          <h2>Megjelenési előnézet</h2>
-          <div className="sales-buttons">
-            {offer.channels.map((name, i) => (
-              <button
-                key={name}
-                className="chip"
-                aria-pressed={i === channel}
-                onClick={() => view(i)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="sales-preview">
-          <p>
-            {
-              [
-                "A keresésedhez illő ingatlanok",
-                "Neked ajánljuk",
-                "Új találatok a mentett keresésedhez",
-              ][channel]
-            }
-          </p>
-          <div className="sales-property">
-            <Thumb ad={ad} />
-            <div>
-              <small>Szponzorált</small>
-              <h3>{title(ad)}</h3>
-              <p>{summary(ad)}</p>
-            </div>
-          </div>
-        </div>
-        <p>
-          {demand(ad).current} aktív kereső feltételeibe fér bele a hirdetés. A
-          megjelenések száma nem garantált.
-        </p>
-      </section>
-      {campaign ? (
-        <div className="sales-line">
-          <p className="note">Nincs automatikus megújítás.</p>
-          <button
-            className="chip"
-            onClick={() => {
-              if (review) {
-                save({ ...ad, campaign: undefined })
-                confirm(false)
-                view(0)
-              } else confirm(true)
-            }}
-          >
-            {review ? "Leállítás megerősítése" : "Kiemelés leállítása"}
-          </button>
-        </div>
-      ) : (
-        <div className="sales-line">
-          <div>
-            <h3>
-              {offer.name} · {credit ? "0 Ft" : money(offer.fee)}
-            </h3>
-            <p className="note">
-              {credit
-                ? "1 kiemelés a csomagodból. Még " + remaining + " elérhető."
-                : offer.days + " nap, egyszeri díj."}{" "}
-              A demóban nincs fizetés.
-            </p>
-          </div>
-          <Button
-            className="action"
-            onClick={() => {
-              if (review) {
-                save({
-                  ...ad,
-                  campaign: {
-                    credit,
-                    offer: picked,
-                    end: Date.now() + offer.days * 86400000,
-                    channels: offer.channels,
-                  },
-                })
-                confirm(false)
-              } else confirm(true)
-            }}
-          >
-            {review ? "Aktiválás a demóban" : "Kiemelés indítása"}
-            <ArrowRight />
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
+import { plans } from "@/lib/seller"
 
 export type Office = {
-  balance?: number
   plan: number
   sync: string
   members: string[]
   requested?: boolean
 }
 export function Plans({
+  initialPlan,
+  founder,
   office,
   update,
   importDemo,
   imported,
 }: {
+  initialPlan: number
+  founder: boolean
   office: Office
   update: (value: Office) => void
   importDemo: () => void
   imported: boolean
 }) {
-  const [chosen, pick] = useState(office.plan)
+  const tr = useCopy()
+
+  const [chosen, pick] = useState(initialPlan)
   const plan = plans[chosen]!
   const active = plans[office.plan]!
+  const descriptions = [
+    "Free listings, basic statistics and Lea’s suggestions.",
+    "Automatic highlighting, price simulations, demand forecasts and detailed statistics.",
+    "Pro tools, XML sync, shared enquiries and two highlighted listings.",
+    "Team management, API access and six highlighted listings.",
+    "Agency reports and fifteen highlighted listings.",
+    "Custom integrations, multiple offices and tailored limits.",
+  ]
   return (
     <div className="sales-flow">
       <div className="sales-line">
-        <h2>Eladói csomagok</h2>
+        <h2>{tr("Eladói csomagok")}</h2>
         <span className="inline">
-          <BadgeCheck /> Jelenlegi csomag · {active.name}
-          {!!office.balance && " · " + office.balance + " kiemelés"}
+          <BadgeCheck /> {tr("Jelenlegi csomag ·")} {tr(active.name)}
         </span>
       </div>
       <p className="note">
-        Minden elemzést kipróbálhatsz az ingyenes demóban. A csomagváltás nem
-        jár fizetéssel.
+        {tr(
+          "A Pro automatikusan kiemeli az aktív hirdetéseidet. A demóban minden elemzést kipróbálhatsz, a csomagváltás díjmentes.",
+          "Pro automatically highlights your active listings. Try every report and switch plans free of charge in this demo."
+        )}
       </p>
       <div className="sales-switch plan-switch">
         {["Magánhirdetőknek", "Ingatlanirodáknak"].map((name, i) => (
@@ -225,7 +64,7 @@ export function Plans({
               )
             }
           >
-            {name}
+            {tr(name)}
           </button>
         ))}
       </div>
@@ -237,18 +76,23 @@ export function Plans({
                 className="sales-panel"
                 aria-pressed={chosen === i}
                 key={p.name}
+                data-plan={p.name}
                 onClick={() => pick(i)}
               >
                 <span>
-                  {p.name}
+                  {tr(p.name)}
                   {chosen === i && <Check size={18} />}
                 </span>
-                <strong>{p.limit < 0 ? "Egyedi ár" : money(p.fee)}</strong>
-                {p.fee > 0 && " / hó"}
+                <strong>
+                  {p.limit < 0
+                    ? tr("Egyedi ár")
+                    : money(founder && i === 1 ? 0 : p.fee)}
+                </strong>
+                {p.fee > 0 && tr(" / hó")}
                 <p>
-                  {p.limit > 0 ? p.limit + " aktív hirdetés" : " "}
+                  {p.limit > 0 ? p.limit + tr(" aktív hirdetés") : " "}
                   {p.limit > 0 && <br />}
-                  {p.info}
+                  {tr(p.info, descriptions[i])}
                 </p>
               </button>
             )
@@ -256,8 +100,10 @@ export function Plans({
       </div>
       <div className="sales-line">
         <p className="note">
-          {plan.name} ·{" "}
-          {plan.limit < 0 ? "Egyedi ajánlat" : money(plan.fee) + " havonta"}
+          {tr(plan.name)} ·{" "}
+          {plan.limit < 0
+            ? tr("Egyedi ajánlat")
+            : money(founder && chosen === 1 ? 0 : plan.fee) + tr(" havonta")}
         </p>
         <Button
           className="action"
@@ -268,22 +114,27 @@ export function Plans({
             update(
               plan.limit < 0
                 ? { ...office, requested: true }
-                : { ...office, plan: chosen, balance: credits[chosen] ?? 0 }
+                : { ...office, plan: chosen }
             )
           }
         >
           {plan.limit < 0
             ? office.requested
-              ? "Ajánlatkérés mentve"
-              : "Ajánlatkérés a demóban"
+              ? tr("Ajánlatkérés mentve")
+              : tr("Ajánlatkérés a demóban")
             : chosen === office.plan
-              ? "Aktív csomag"
-              : "Váltás erre a csomagra"}
+              ? tr("Aktív csomag")
+              : tr("Váltás erre a csomagra")}
         </Button>
       </div>
       {!!plan.limit && (
         <details className="sales-panel sales-form agency-tools">
-          <summary>Hirdetések importálása és csapatkezelés</summary>
+          <summary>
+            {tr(
+              "Hirdetések importálása és csapatkezelés",
+              "Import listings and manage your team"
+            )}
+          </summary>
           <div className="sales-flow">
             <p>
               Kipróbálhatod a hirdetések átvételét a mintarendszerből. Külső
@@ -304,12 +155,12 @@ export function Plans({
               </div>
               <button className="chip" disabled={imported} onClick={importDemo}>
                 {imported
-                  ? "Mintahirdetés szinkronizálva"
-                  : office.sync + " mintahirdetés importálása"}
+                  ? tr("Mintahirdetés szinkronizálva")
+                  : office.sync + tr(" mintahirdetés importálása")}
               </button>
             </div>
             <h3 className="inline">
-              <Users /> Csapat
+              <Users /> {tr("Csapat")}
             </h3>
             {office.members.map((m) => (
               <div key={m} className="sales-line">
@@ -322,7 +173,7 @@ export function Plans({
                     })
                   }
                 >
-                  Eltávolítás
+                  {tr("Eltávolítás")}
                 </button>
               </div>
             ))}
@@ -339,7 +190,7 @@ export function Plans({
               }}
             >
               <label>
-                Csapattag neve
+                {tr("Csapattag neve")}
                 <input
                   name="member"
                   required
@@ -348,7 +199,7 @@ export function Plans({
                 />
               </label>
               <button className="chip">
-                <Plus /> Hozzáadás
+                <Plus /> {tr("Hozzáadás")}
               </button>
             </form>
           </div>

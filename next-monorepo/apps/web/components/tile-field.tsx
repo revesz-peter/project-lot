@@ -1,4 +1,5 @@
 "use client"
+import { useCopy } from "./language"
 
 import { useEffect, useState, type ReactNode } from "react"
 import Image, { type ImageProps } from "next/image"
@@ -29,25 +30,33 @@ const icons: Partial<Record<keyof Filters, LucideIcon>> = {
   garden: Trees,
   gardenSize: Trees,
 }
-const fallback: Tag[] = [
-  { icon: MapPin, text: "Környék" },
-  { icon: Wallet, text: "Négyzetméterár" },
-  { icon: Ruler, text: "Alapterület" },
-  { icon: House, text: "Ingatlantípus" },
+const examples: Tag[] = [
+  { icon: MapPin, text: "Erkélyes lakás Budán" },
+  { icon: Wallet, text: "Újbuda 85 M Ft-ig" },
+  { icon: Trees, text: "Kertes ház Érden" },
+  { icon: House, text: "Két szoba a metró mellett" },
 ]
-function searchTags(filters: Filters) {
+function searchTags(filters: Filters, query?: string) {
   const criteria = labels(filters).map(([key, text]) => ({
     text,
     icon: icons[key] ?? ScanSearch,
   }))
+  const name =
+    query?.trim() ||
+    criteria
+      .slice(0, 2)
+      .map((c) => c.text)
+      .join(" · ")
+  if (!name) return examples
   return [
-    ...criteria,
-    ...fallback.filter((tag) => !criteria.some((c) => c.icon === tag.icon)),
+    { text: name, icon: ScanSearch },
+    ...criteria.filter((c) => !name.includes(c.text)),
   ].slice(0, 4)
 }
 
 // One repeating strip extends a full pattern past the right edge for a seamless loop.
 function TileField({ tags }: { tags?: Tag[] }) {
+  const tr = useCopy()
   return (
     <div className="tile-field" aria-hidden="true">
       <div className="tile-stream" />
@@ -55,7 +64,7 @@ function TileField({ tags }: { tags?: Tag[] }) {
         <span className="tile-marker" key={i}>
           <span>
             <Icon size={16} />
-            {text}
+            <span className="tag-name">{tr(text)}</span>
           </span>
         </span>
       ))}
@@ -65,32 +74,46 @@ function TileField({ tags }: { tags?: Tag[] }) {
 
 export function SearchScan({
   filters,
+  query,
   skip,
 }: {
   filters: Filters
+  query?: string
   skip: () => void
 }) {
+  const tr = useCopy()
+
   return (
-    <section className="search-scan" aria-label="Keresés folyamatban">
+    <section className="search-scan" aria-label={tr("Keresés folyamatban")}>
       <div className="scan-heading">
         <h1 role="status">
           <Orb size={30} loading />
-          Átnézem a hirdetéseket…
+          {tr("Átnézem a hirdetéseket…")}
         </h1>
         <button className="inline" type="button" onClick={skip}>
-          Kihagyás <ArrowRight />
+          {tr("Kihagyás")} <ArrowRight />
         </button>
       </div>
-      <TileField tags={searchTags(filters)} />
+      <TileField tags={searchTags(filters, query)} />
     </section>
   )
 }
 
-export function TileStatus({ label }: { label: string }) {
+export function TileStatus({
+  label,
+  page = false,
+}: {
+  label: string
+  page?: boolean
+}) {
+  const tr = useCopy()
   return (
     <div className="tile-status" role="status">
       <TileField />
-      <span>{label}</span>
+      <span>
+        {page && <Orb size={26} loading />}
+        {tr(label)}
+      </span>
     </div>
   )
 }
@@ -103,7 +126,7 @@ function topic(question: string) {
   if (/lift|erkely|garazs|kert|szoba|galeria/.test(q))
     return "Ingatlan jellemzői"
   if (/kornyek|metro|kozlekedes/.test(q)) return "Környék és közlekedés"
-  if (/kiemel|hirdes/.test(q)) return "Kiemelési lehetőségek"
+  if (/kiemel|hirdes/.test(q)) return "Kiemelés a Pro csomagban"
   if (/vevo|erdeklod|mentes/.test(q)) return "Vevői igények"
   return "Lea átnézi az adatokat…"
 }

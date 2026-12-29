@@ -1,4 +1,13 @@
-import { amount, homes, money, perMeter, price, type Home } from "./homes"
+import {
+  rentAmount,
+  depositAmount,
+  amount,
+  homes,
+  money,
+  perMeter,
+  price,
+  type Home,
+} from "./homes"
 import { labels, matches, normalize, parse, type Filters } from "./search"
 
 export const priorities = [
@@ -9,7 +18,8 @@ export const priorities = [
   "Közelebbi metró",
 ] as const
 export type Priority = (typeof priorities)[number]
-export const monthly = (h: Home) => h.common + h.utilities
+export const monthly = (h: Home) =>
+  h.common + h.utilities + (h.lease ? rentAmount(h) : 0)
 
 export function readPriority(text: string) {
   const q = normalize(text)
@@ -64,6 +74,14 @@ function budget(h: Home, f: Filters) {
 }
 
 export function verdict(h: Home, f: Filters, priority: Priority) {
+  if (h.lease)
+    return (
+      "A becsült havi összeg " +
+      money(monthly(h)) +
+      ", az első lakbér és a kaució együtt " +
+      money(rentAmount(h) + depositAmount(h)) +
+      "."
+    )
   const checks = criteria(h, f)
   const missed = checks.filter((c) => !c.met)
   const limit = budget(h, f)
@@ -116,7 +134,7 @@ export function verdict(h: Home, f: Filters, priority: Priority) {
     positives.unshift(h.size + " m²-en " + h.rooms + " szoba vár.")
 
   const fact =
-    h.lift === false
+    h.lift === false && h.floor
       ? "A " + h.floor + ". emeletre lépcsőn jutsz fel."
       : h.metro
         ? "A metró " + h.metro + " perc séta."
@@ -135,10 +153,14 @@ export function baseline(
   saved: string[],
   recent: string[],
   f: Filters,
-  priority: Priority
+  priority: Priority,
+  inventory = homes
 ) {
-  const rest = homes.filter((x) => x !== h)
-  const candidates = options.filter((x) => x !== h)
+  const rest = inventory.filter((x) => x.id !== h.id)
+  if (!rest.length) return
+  const candidates = options.filter((x) =>
+    rest.some((item) => item.id === x.id)
+  )
   const sameType = (x: Home) => x.kind === h.kind
   const previous = recent
     .map((id) => rest.find((x) => x.id === id))
@@ -181,6 +203,23 @@ function name(h: Home) {
 }
 
 export function tradeoff(a: Home, b: Home, f: Filters, priority: Priority) {
+  if (a.lease && b.lease) {
+    const delta = monthly(a) - monthly(b)
+    const start =
+      rentAmount(a) + depositAmount(a) - rentAmount(b) - depositAmount(b)
+    const gap = (n: number) =>
+      n
+        ? money(Math.abs(n)) + "-tal " + (n < 0 ? "kevesebb" : "több")
+        : "ugyanannyi"
+    return (
+      (a.area || a.city) +
+      " havi költsége " +
+      gap(delta) +
+      ", az első lakbér és a kaució együtt " +
+      gap(start) +
+      ", mint a másik albérletnél."
+    )
+  }
   const diff = Math.round((a.price - b.price) * 100) / 100
   const cost = monthly(a) - monthly(b)
   const size = a.size - b.size
@@ -269,7 +308,12 @@ export function tradeoff(a: Home, b: Home, f: Filters, priority: Priority) {
 }
 
 // A follow-up only proposes a new search. The buyer confirms the changed filters.
-export function refine(text: string, h: Home, filters: Filters) {
+export function refine(
+  text: string,
+  h: Home,
+  filters: Filters,
+  inventory = homes
+) {
   const q = normalize(text)
   if (
     !/mutass|keres|legyen|szeretnek|fontos|ragaszkodom|csak|olcsobb|nagyobbat/.test(
@@ -288,19 +332,23 @@ export function refine(text: string, h: Home, filters: Filters) {
   if (!labels(change).length) return
   const next = { ...filters, ...change }
   if (change.max !== undefined && !change.strict) next.strict = false
-  return { next, count: homes.filter((x) => matches(x, next)).length }
+  return { next, count: inventory.filter((x) => matches(x, next)).length }
 }
 
-export function market(h: Home) {
-  const others = homes.filter((x) => x.kind === h.kind && x !== h)
+export function market(h: Home, inventory = homes) {
+  const others = inventory.filter(
+    (x) => x.kind === h.kind && !!x.lease === !!h.lease && x.id !== h.id
+  )
   const local = others.filter((x) => x.district && x.district === h.district)
   const peers = local.length >= 2 ? local : others
-  const avg = peers.reduce((sum, p) => sum + perMeter(p), 0) / peers.length
+  const avg = peers.length
+    ? peers.reduce((sum, p) => sum + perMeter(p), 0) / peers.length
+    : perMeter(h)
   return { peers, avg, diff: Math.round((perMeter(h) / avg - 1) * 100) }
 }
 
 // Only propose a change. Search criteria stay intact until the buyer accepts it.
-export function relax(f: Filters) {
+export function relax(f: Filters, inventory = homes) {
   return labels(f)
     .map(([key, label]) => {
       const next = { ...f, [key]: undefined }
@@ -309,7 +357,7 @@ export function relax(f: Filters) {
         key,
         label,
         next,
-        count: homes.filter((x) => matches(x, next)).length,
+        count: inventory.filter((x) => matches(x, next)).length,
       }
     })
     .filter((x) => x.count > 0)
@@ -321,7 +369,11 @@ export function relax(f: Filters) {
 }
 
 // A pattern in favorites is a question, never an implicit hard filter.
-export function sharedPreference(ids: string[], filters: Filters) {
+export function sharedPreference(
+  ids: string[],
+  filters: Filters,
+  inventory = homes
+) {
   const saved = homes.filter((x) => ids.includes(x.id))
   if (saved.length < 2) return
   const features = [
@@ -335,7 +387,7 @@ export function sharedPreference(ids: string[], filters: Filters) {
     if (filters[key] || !saved.every((x) => matches(x, { [key]: true })))
       continue
     const next = { ...filters, [key]: true }
-    const pool = homes.filter((x) => matches(x, filters))
+    const pool = inventory.filter((x) => matches(x, filters))
     const count = pool.filter((x) => matches(x, next)).length
     if (count && count < pool.length)
       return {
@@ -398,6 +450,30 @@ const notes: Record<string, [string, string]> = {
 }
 
 export function story(h: Home, f: Filters, priority: Priority) {
+  if (h.lease)
+    return {
+      intro:
+        "A lakbér " +
+        money(rentAmount(h)) +
+        ", rezsivel és közös költséggel együtt havonta kb. " +
+        money(monthly(h)) +
+        ".",
+      strength:
+        h.lease.furnished +
+        " " +
+        h.kind.toLowerCase() +
+        ". " +
+        (h.lease.pets ? "Kisállatot is hozhatsz. " : "") +
+        "Költözhető " +
+        h.details.available.toLowerCase() +
+        ".",
+      caution:
+        "Az első lakbér és a kaució együtt " +
+        money(rentAmount(h) + depositAmount(h)) +
+        ". Legalább " +
+        h.lease.months +
+        " hónapra bérelhető. Kérdezz rá a felmondási időre.",
+    }
   const [strength, caution] = notes[h.id] ?? [
     h.text,
     "A havi kiadásokhoz kérj friss számlákat.",
@@ -406,8 +482,9 @@ export function story(h: Home, f: Filters, priority: Priority) {
   const peerGroup = peers.every((p) => p.district && p.district === h.district)
     ? " a " + h.district + " kerületi mintában"
     : " a mintában"
-  const priceInsight =
-    diff === 0
+  const priceInsight = !peers.length
+    ? "Nincs összehasonlítható mintahirdetés."
+    : diff === 0
       ? "A négyzetméterár közel van az átlaghoz" + peerGroup + "."
       : "A négyzetméterár " +
         Math.abs(diff) +

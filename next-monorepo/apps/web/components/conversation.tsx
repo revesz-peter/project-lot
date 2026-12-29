@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { useEffect, useRef, useState } from "react"
 import { LeaPause } from "./tile-field"
 import { ChevronDown } from "lucide-react"
@@ -18,6 +19,7 @@ export type Conversation = {
   thread?: Thread
   listings?: (ListingMessage & { after: number })[]
   expanded?: boolean
+  guided?: boolean
 }
 
 // Browser history entries hold only an opaque key. The buyer's words live in
@@ -62,17 +64,8 @@ type Exchange = {
   buyerFirst?: boolean
 }
 
-export function ConversationLog({
-  session,
-  currentHome,
-}: {
-  session: Conversation
-  currentHome?: string
-}) {
-  const [expanded, toggle] = useState(false)
-  const log = useRef<HTMLDivElement>(null)
+function exchangesFor(session: Conversation, currentHome?: string) {
   const exchanges: Exchange[] = []
-  if (session.query) exchanges.push({ buyer: session.query })
   const turns = session.thread?.turns ?? []
   const listings = session.listings ?? []
   let index = 0
@@ -100,6 +93,31 @@ export function ConversationLog({
     const turn = turns[i]
     if (turn) exchanges.push({ lea: turn.message, buyer: turn.answer })
   }
+  return exchanges
+}
+
+export function messageHistory(session: Conversation) {
+  const messages = exchangesFor(session).flatMap(({ buyer }) =>
+    buyer ? [buyer] : []
+  )
+  return session.query ? [session.query, ...messages] : messages
+}
+
+export function ConversationLog({
+  session,
+  currentHome,
+  full = false,
+}: {
+  session: Conversation
+  currentHome?: string
+  full?: boolean
+}) {
+  const tr = useCopy()
+
+  const [showAll, toggle] = useState(false)
+  const log = useRef<HTMLDivElement>(null)
+  const expanded = full || showAll
+  const exchanges = exchangesFor(session, currentHome)
   const last = exchanges.at(-1)
   useEffect(() => {
     if (expanded && log.current)
@@ -108,21 +126,22 @@ export function ConversationLog({
   if (!last) return null
   return (
     <div className="conversation-log">
-      {exchanges.length > 1 && (
+      {!full && exchanges.length > 1 && (
         <button
           className="conversation-toggle"
           aria-expanded={expanded}
           type="button"
           onClick={() => toggle(!expanded)}
         >
-          Előzmények ({exchanges.length}) <ChevronDown size={14} />
+          {tr("Előzmények (")}
+          {exchanges.length}) <ChevronDown size={14} />
         </button>
       )}
       <div
         ref={log}
         className="chat-messages"
         role="log"
-        aria-label="Beszélgetés Leával"
+        aria-label={tr("Beszélgetés Leával")}
         tabIndex={0}
       >
         {(expanded ? exchanges : [last]).map((item, i) => (

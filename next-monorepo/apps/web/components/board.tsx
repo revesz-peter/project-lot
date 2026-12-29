@@ -1,35 +1,41 @@
+import { useCopy } from "./language"
+import { SharedBoard } from "./shared-board"
+import { VisitList } from "./visit-tools"
+import { HomeNote } from "./home-note"
 import Image from "next/image"
 import { useRef, useState, type PointerEvent } from "react"
 import {
   ArrowRight,
   GripHorizontal,
-  Heart,
+  Bookmark,
   MessagesSquare,
   CalendarDays,
   Undo2,
 } from "lucide-react"
-import { homes, price, photo, type Home } from "@/lib/homes"
+import { homePrice, homePhoto, type Home } from "@/lib/homes"
 import { lanes, type Stage, type BoardState } from "@/lib/board"
 
-const icons = [Heart, MessagesSquare, CalendarDays]
+const icons = [Bookmark, MessagesSquare, CalendarDays]
 const tips = [
   "A szívvel mentett otthonok ide kerülnek.",
   "Akivel már felvetted a kapcsolatot.",
   "Amikor már van időpontod.",
 ]
 type Props = {
+  homes: Home[]
   board: BoardState
   move: (id: string, stage: Stage) => boolean
-  restore: (s: BoardState) => boolean
   open: (h: Home) => void
   browse: () => void
 }
-export function Board({ board, move, restore, open, browse }: Props) {
+export function Board({ homes, board, move, open, browse }: Props) {
+  const tr = useCopy()
+
   const [drag, setDrag] = useState<string>()
   const [hover, over] = useState<Stage>()
-  const [last, undo] = useState<{ state: BoardState; message: string }>()
+  const [last, undo] = useState<{ id: string; stage: Stage; message: string }>()
   const touch = useRef<{ id: string; x: number; y: number }>(null)
-  const ids = board.saved
+  const ids = board.saved.filter((id) => homes.some((h) => h.id === id))
   const stage = (id: string) => board.steps[id] ?? "Mentve"
   function clear() {
     setDrag(undefined)
@@ -39,7 +45,8 @@ export function Board({ board, move, restore, open, browse }: Props) {
   function place(id: string, to: Stage) {
     if (ids.includes(id) && stage(id) !== to && move(id, to)) {
       undo({
-        state: board,
+        id,
+        stage: stage(id),
         message: homes.find((h) => h.id === id)!.area + " · " + to,
       })
     }
@@ -51,33 +58,37 @@ export function Board({ board, move, restore, open, browse }: Props) {
       ?.closest<HTMLElement>("[data-lane]")?.dataset.lane as Stage | undefined
   }
   return (
-    <section className="buyer-board" aria-label="Ingatlanok rendezése">
+    <section className="buyer-board" aria-label={tr("Ingatlanok rendezése")}>
       <div className="board-hint" role="status">
-        {last ? (
+        {last && ids.includes(last.id) ? (
           <>
             {last.message}
             <button
               className="inline"
               onClick={() => {
-                restore(last.state)
+                move(last.id, last.stage)
                 undo(undefined)
               }}
             >
               <Undo2 />
-              Visszavonás
+              {tr("Visszavonás")}
             </button>
           </>
         ) : (
           <>
             {ids.length
-              ? "Húzd át a kártyákat, vagy válassz állapotot a kártya alján."
-              : "Ments el egy otthont a keresésből, hogy itt követhesd."}
+              ? tr(
+                  "Húzd át a kártyákat, vagy válassz állapotot a kártya alján.",
+                  "Drag cards or use the stage menu on each card."
+                )
+              : tr("Ments el egy otthont a keresésből, hogy itt követhesd.")}
             <button className="inline" onClick={browse}>
-              Keresés <ArrowRight />
+              {tr("Keresés")} <ArrowRight />
             </button>
           </>
         )}
       </div>
+      <SharedBoard homes={homes} ids={ids} open={open} />
       <div className="lanes">
         {lanes.map((lane, index) => {
           const Icon = icons[index]!
@@ -104,7 +115,7 @@ export function Board({ board, move, restore, open, browse }: Props) {
             >
               <h2>
                 <Icon size={16} />
-                {lane}
+                {tr(lane)}
                 <small>{cards.length}</small>
               </h2>
               {!cards.length && <p>{tips[index]}</p>}
@@ -118,6 +129,11 @@ export function Board({ board, move, restore, open, browse }: Props) {
                     draggable
                     data-dragging={drag === id}
                     onDragStart={(e) => {
+                      if (
+                        e.target instanceof Element &&
+                        e.target.closest(".home-note,.visit-list")
+                      )
+                        return
                       e.dataTransfer.setData("text/plain", id)
                       e.dataTransfer.effectAllowed = "move"
                       setDrag(id)
@@ -126,7 +142,7 @@ export function Board({ board, move, restore, open, browse }: Props) {
                   >
                     <div className="board-photo">
                       <Image
-                        src={photo(h.photos[0]!)}
+                        src={homePhoto(h, 0)}
                         alt=""
                         fill
                         unoptimized
@@ -177,21 +193,25 @@ export function Board({ board, move, restore, open, browse }: Props) {
                       className="board-name"
                       onClick={() => open(h)}
                     >
-                      <b>{price(h.price)}</b>
-                      <span>{h.area}</span>
+                      <b>{tr(homePrice(h))}</b>
+                      <span>{h.area || h.city}</span>
                       <small>
-                        {h.size} m² · {h.rooms} szoba
+                        {h.size} m² · {h.rooms} {tr("szoba")}
                       </small>
                     </button>
                     <select
-                      aria-label={h.area + " állapota"}
+                      aria-label={(h.area || h.city) + tr(" állapota")}
                       value={lane}
                       onChange={(e) => place(id, e.target.value as Stage)}
                     >
                       {lanes.map((l) => (
-                        <option key={l}>{l}</option>
+                        <option key={l} value={l}>
+                          {tr(l)}
+                        </option>
                       ))}
                     </select>
+                    <HomeNote id={h.id} />
+                    <VisitList home={h} />
                   </article>
                 )
               })}

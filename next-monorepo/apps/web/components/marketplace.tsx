@@ -1,30 +1,53 @@
 "use client"
-
-import { useState, useEffect, useRef } from "react"
-import { useSearchParams } from "next/navigation"
-import { ListingPhoto, SearchScan } from "./tile-field"
-import { useMotionPreference } from "./use-motion-preference"
-import { MotionConfig, motion } from "motion/react"
+import { RentalBrowser, useRentalCatalog } from "./rentals"
+import Pricing from "./pricing-1"
+import dynamic from "next/dynamic"
+import { Join, type Preferences } from "./join"
+import { SearchLandscape } from "./search-landscape"
+import { Navigation } from "./navigation"
+import { useCopy } from "./language"
+import { DealSwitch } from "./lease"
 import {
-  Heart,
+  catalogHome,
+  fitsRental,
+  readRent,
+  parseRent,
+  rentUrl,
+  sharedFilters,
+} from "@/lib/rentals"
+import { FreshControls, Listing } from "./listing"
+import { Board } from "./board"
+import { SharedBoard } from "./shared-board"
+
+import {
+  startTransition,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react"
+import { useSearchParams } from "next/navigation"
+import { SearchScan } from "./tile-field"
+import { useMotionPreference } from "./use-motion-preference"
+import { MotionConfig } from "motion/react"
+import {
+  Bookmark,
+  EyeOff,
+  Undo2,
   HousePlus,
+  Tags,
   UserRound,
   SlidersHorizontal,
   Search,
   Sparkles,
-  ArrowRight,
   ArrowLeft,
-  ChevronLeft,
   ChevronRight,
   X,
-  Expand,
-  DoorOpen,
-  MapPin,
   Map as MapIcon,
   BellPlus,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { homes, price, photo, money, perMeter, type Home } from "@/lib/homes"
+import { price, type Home } from "@/lib/homes"
 import {
   type Filters,
   withKind,
@@ -34,15 +57,18 @@ import {
   fromParams,
   searchUrl,
   searchNotice,
+  rentalQuery,
+  enteredBudget,
 } from "@/lib/search"
-import { useBoard, adoptGuest } from "@/lib/board"
-import { useLocal } from "@/lib/local"
+import { SearchChat } from "./search-chat"
+import { useCatalog, useBoard } from "@/lib/board"
+import { useAccount, useStored } from "@/lib/account-store"
 import { Logo, Orb, DotEmblem } from "./brand"
 import { SearchOptions, type Alert, type SearchMode } from "./filters"
 import Stats from "./stats-2"
 import type { BuyerProfile } from "./profile"
 import { Account, type AccountTab } from "./account"
-import { Seller, adoptSellerDemo } from "./seller"
+import { Seller } from "./seller"
 import { AreaExplorer } from "./area-explorer"
 import { Detail } from "./detail"
 import { useConversation } from "./conversation"
@@ -57,27 +83,98 @@ import {
   type Priority,
 } from "@/lib/lea"
 
-const navigate = (url: string, lea?: string) => {
-  history.pushState({ market: true, lea }, "", url)
-  window.scrollTo({ top: 0, behavior: "instant" })
-}
 type Panel = SearchMode | "compare"
 
-export function Marketplace() {
+const ImportSaves = dynamic(() => import("./import-saves"), { ssr: false })
+
+export function Marketplace({ pricing = false }: { pricing?: boolean }) {
+  const tr = useCopy()
+
+  const t = tr
   const params = useSearchParams()
-  const home = homes.find((h) => h.id === params.get("home"))
-  const isSaved = params.get("view") === "kedvencek"
+  // pushState changes location immediately. Scroll only after Next has
+  // committed the destination, so a scrolled guide never jumps to its top.
+  const scrollTarget = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (scrollTarget.current !== params.toString()) return
+    scrollTarget.current = null
+    window.scrollTo({ top: 0, behavior: "instant" })
+  }, [params])
+
+  function navigate(url: string, lea?: string) {
+    if (location.pathname === "/pricing") {
+      location.assign(url.startsWith("?") ? "/" + url : url)
+      return
+    }
+    history.pushState({ market: true, lea }, "", url)
+    const target = new URLSearchParams(location.search).toString()
+    if (target === params.toString()) {
+      scrollTarget.current = null
+      window.scrollTo({ top: 0, behavior: "instant" })
+    } else scrollTarget.current = target
+  }
+
+  const { all, items: inventory, hidden, hide, restore } = useCatalog()
+  const [rentChat, setRentChat] = useState<
+    import("./conversation").Conversation
+  >({})
+  const previewRent =
+    params.get("view") === "kiado" &&
+    params.has("hero") &&
+    !params.has("listing") &&
+    !params.has("map")
+  const [freshRent, setFreshRent] = useState(previewRent)
+  const renting = params.get("view") === "kiado" && !previewRent
+  const isSaved =
+    params.get("view") === "kedvencek" || (renting && params.has("saved"))
+  const kanban = isSaved && params.has("kanban")
+  const rentMode = renting || params.get("rent") === "1"
   const results = params.get("view") === "kereses"
-  const selling = params.get("view") === "elado"
+  const legacyPro = params.get("join") === "pro"
+  const selling = params.get("view") === "elado" || legacyPro
   const map = params.get("view") === "terkep"
   const landing = !results && !isSaved && !selling && !map
-  const [email, signIn] = useLocal("demo-session", "")
-  const board = useBoard(email, params.has("account") ? undefined : home?.id)
+  const store = useAccount()
+  const email = store.user?.email ?? ""
+  const rentalAds = useRentalCatalog()
+  const rentals = rentalAds.map(catalogHome)
+  const rentalHomes = renting ? rentals : undefined
+  const catalog = rentMode ? rentals : all
+  const home = renting
+    ? rentalHomes?.find((h) => h.id === params.get("listing"))
+    : all.find((h) => h.id === params.get("home"))
+  const rentalMap = map && params.get("rent") === "1"
+  const rentFilters = readRent(params)
+  const board = useBoard(params.has("account") ? undefined : home?.id)
   const { saved, recent } = board.state
+  const saleCount = all.filter((h) => saved.includes(h.id)).length
+  const rentCount = rentals.filter((h) => saved.includes(h.id)).length
+  const savedCount = saleCount + rentCount
+  const browseSaved = () => (rentMode ? navigate(rentUrl()) : search(personal))
+  function savedPage(rent: boolean, columns: boolean) {
+    navigate(
+      (rent ? rentUrl({}, "", true) : "?view=kedvencek") +
+        (columns ? "&kanban=1" : "")
+    )
+  }
   const { toggle } = board
-  const suffix = email ? ":" + email : ""
-  const [alerts, saveAlerts] = useLocal<Alert[]>("alerts:" + email, [])
-  const account = params.has("account")
+  const [alerts, saveAlerts] = useStored<Alert[]>("alerts", [])
+  const account = params.has("account") || (params.has("join") && !legacyPro)
+  const [intent] = useStored<Preferences | null>("intent", null)
+  const [onboarded, complete] = useState(!!intent)
+  const editingIntent = onboarded && params.has("preferences")
+  const joining = account && !!email && (!onboarded || editingIntent)
+  useEffect(() => {
+    if (
+      account &&
+      onboarded &&
+      params.has("welcome") &&
+      params.has("seller") &&
+      !params.has("watch")
+    ) {
+      history.replaceState(null, "", "/?view=elado&welcome=1")
+    }
+  }, [account, onboarded, params])
   const pending = params.get("watch")
   const requested = pending
     ? fromParams(new URLSearchParams(pending))
@@ -85,6 +182,7 @@ export function Marketplace() {
   function goToAccount(f?: Filters, a?: Alert) {
     show(null)
     const next = new URLSearchParams({ account: "1" })
+    if (rentMode && !f) next.set("rent", "1")
     if (selling && !email && !f) next.set("seller", "1")
     if (f) next.set("watch", searchUrl(f))
     if (a) next.set("edit", a.id)
@@ -92,6 +190,7 @@ export function Marketplace() {
   }
   function accountTab(view: AccountTab, selected?: string) {
     const next = new URLSearchParams({ account: "1" })
+    if (rentMode) next.set("rent", "1")
     if (view !== "board") next.set("tab", view)
     if (selected) next.set("preview", selected)
     if (selected) {
@@ -101,16 +200,18 @@ export function Marketplace() {
   }
   const [panel, show] = useState<Panel | null>(null)
   const [draftFilters, edit] = useState<Filters>({})
-  const [remembered, remember] = useLocal<Filters>("criteria" + suffix, {})
-  const [storedProfile, storeProfile] = useLocal<BuyerProfile | null>(
-    "profile" + suffix,
+  const [remembered, remember] = useStored<Filters>("criteria", {})
+  const [storedProfile, storeProfile] = useStored<BuyerProfile | null>(
+    "profile",
     null
   )
   const profile = email ? storedProfile : null
-  const displayName = [profile?.name, email].filter(Boolean).join(" · ")
+  const displayName = [profile?.name ?? intent?.name, email]
+    .filter(Boolean)
+    .join(" · ")
   const personal = profile?.filters ?? remembered
-  const [recentPriority, setPriority] = useLocal<Priority>(
-    "priority" + suffix,
+  const [recentPriority, setPriority] = useStored<Priority>(
+    "priority",
     priorities[0]
   )
   const chat = useConversation()
@@ -176,21 +277,23 @@ export function Marketplace() {
       : personal
   const q = params.get("q") ?? ""
   const tags = labels(filters)
-  const matchesNow = homes.filter((h) =>
+  const matchesNow = (isSaved ? catalog : inventory).filter((h) =>
     isSaved ? saved.includes(h.id) : matches(h, filters)
   )
   if (!fresh)
     matchesNow.sort((a, b) =>
-      editor || isSaved || sort === "suggested"
-        ? Number(matches(b, preferences)) - Number(matches(a, preferences)) ||
-          rank(a, order) - rank(b, order)
-        : sort === "low"
-          ? a.price - b.price
-          : sort === "high"
-            ? b.price - a.price
-            : sort === "size"
-              ? b.size - a.size
-              : 0
+      rentMode
+        ? saved.indexOf(a.id) - saved.indexOf(b.id)
+        : editor || isSaved || sort === "suggested"
+          ? Number(matches(b, preferences)) - Number(matches(a, preferences)) ||
+            rank(a, order) - rank(b, order)
+          : sort === "low"
+            ? a.price - b.price
+            : sort === "high"
+              ? b.price - a.price
+              : sort === "size"
+                ? b.size - a.size
+                : a.details.listedDays - b.details.listedDays
     )
   useEffect(() => {
     const clear = () => {
@@ -219,81 +322,107 @@ export function Marketplace() {
     setPriority(p)
     setSort("suggested")
     show(null)
+    chat.patch({ priority: p })
     history.replaceState({ market: true, lea: chat.id }, "", searchUrl(f))
   }
+  // Commit guide dismissal, conversation changes and the URL together.
+  // Otherwise the old URL briefly renders the unfiltered homepage.
   function search(
     f: Filters,
     text = "",
     selected?: Priority,
     continuing = false
   ) {
-    restart((n) => n + 1)
-    if (editor !== "guide") saveThread(undefined)
-    remember(f)
-    const preference = selected ?? readPriority(text) ?? profile?.priority
-    if (preference) setPriority(preference)
-    setSort("suggested")
-    show(null)
-    startScan(continuing ? 1250 : 1850)
-    const key = chat.begin({
-      ...(continuing ? chat.current : { query: text }),
-      thread:
-        continuing && chat.current.thread
-          ? {
-              ...chat.current.thread,
-              filters: f,
-              beforeEdit: undefined,
-              draft: "",
-            }
-          : editor === "guide"
-            ? draftThread
-            : undefined,
-      priority: preference ?? priority,
+    startTransition(() => {
+      restart((n) => n + 1)
+      if (editor !== "guide") saveThread(undefined)
+      remember(f)
+      const preference = selected ?? readPriority(text) ?? profile?.priority
+      if (preference) setPriority(preference)
+      setSort("suggested")
+      show(null)
+      startScan(continuing ? 1250 : 1850)
+      const key = chat.begin({
+        ...(continuing ? chat.current : { query: text }),
+        thread:
+          continuing && chat.current.thread
+            ? {
+                ...chat.current.thread,
+                filters: f,
+                beforeEdit: undefined,
+                draft: "",
+              }
+            : editor === "guide"
+              ? draftThread
+              : undefined,
+        priority: preference ?? priority,
+      })
+      navigate(searchUrl(f, text), key)
     })
-    navigate(searchUrl(f, text), key)
   }
-  function open(h: Home) {
-    stopScan()
-    show(null)
-    const message = {
-      at: Date.now(),
-      area: h.area,
-      homeId: h.id,
-      reply: story(h, editor ? filters : preferences, order).intro,
-    }
-    if (account) {
-      navigate(
-        "?home=" + h.id,
-        chat.begin({ listings: [{ ...message, after: 0 }] })
+  function open(h: Home, shot?: number) {
+    startTransition(() => {
+      stopScan()
+      show(null)
+      const message = {
+        at: Date.now(),
+        area: h.area,
+        homeId: h.id,
+        reply: story(h, editor ? filters : preferences, order).intro,
+      }
+      if (h.lease) {
+        setRentChat({
+          ...rentChat,
+          listings: [...(rentChat.listings ?? []), { ...message, after: 0 }],
+        })
+        const next = new URLSearchParams(
+          renting ? params.toString() : rentUrl()
+        )
+        next.set("listing", h.id)
+        if (shot) next.set("photo", String(shot))
+        else next.delete("photo")
+        navigate("?" + next)
+        return
+      }
+      if (account) {
+        navigate(
+          "?home=" + h.id,
+          chat.begin({ listings: [{ ...message, after: 0 }] })
+        )
+        return
+      }
+      const guided = editor === "guide" ? draftThread : undefined
+      const key =
+        editor || (landing && !home)
+          ? chat.begin({
+              thread: guided,
+              priority: order,
+              listings: [{ ...message, after: guided?.turns.length ?? 0 }],
+            })
+          : chat.id
+      if (!editor && (!landing || home)) chat.add(message)
+      if (editor) {
+        setPriority(order)
+        remember(filters)
+        // Preserve the filtered Back destination without scrolling to it.
+        history.pushState({ market: true, lea: key }, "", searchUrl(filters))
+      }
+      const next = new URLSearchParams(
+        editor ? searchUrl(filters) : params.toString()
       )
-      return
-    }
-    const guided = editor === "guide" ? draftThread : undefined
-    const key =
-      editor || (landing && !home)
-        ? chat.begin({
-            thread: guided,
-            priority: order,
-            listings: [{ ...message, after: guided?.turns.length ?? 0 }],
-          })
-        : chat.id
-    if (!editor && (!landing || home)) chat.add(message)
-    if (editor) {
-      setPriority(order)
-      remember(filters)
-      navigate(searchUrl(filters), key)
-    }
-    const next = new URLSearchParams(
-      editor ? searchUrl(filters) : params.toString()
-    )
-    next.set("home", h.id)
-    navigate("?" + next, key)
+      next.set("home", h.id)
+      if (shot) next.set("photo", String(shot))
+      else next.delete("photo")
+      navigate("?" + next, key)
+    })
   }
   function back() {
     if (history.state?.market) history.back()
     else {
       const next = new URLSearchParams(params.toString())
       next.delete("home")
+      next.delete("listing")
+      next.delete("photo")
       navigate("/?" + next)
     }
   }
@@ -301,7 +430,7 @@ export function Marketplace() {
     stopScan()
     if (home || account || isSaved) {
       show(null)
-      navigate(searchUrl(f) + "&lea=1", chat.begin())
+      navigate(searchUrl(f), chat.begin({ guided: true, expanded: true }))
       return
     }
     if (mode === "guide") saveThread(undefined)
@@ -310,23 +439,47 @@ export function Marketplace() {
     show(mode)
   }
   const close = () => show(null)
+  const latest = (freshRent ? rentals : inventory)
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(!!b.featured) - Number(!!a.featured) ||
+        a.details.listedDays - b.details.listedDays
+    )
   const visible = fresh
-    ? [...homes.slice(offset), ...homes.slice(0, offset)].slice(0, 4)
+    ? [...latest.slice(offset), ...latest.slice(0, offset)].slice(0, 4)
     : matchesNow
-  const suggestion = results && !matchesNow.length ? relax(filters) : undefined
+  const suggestion =
+    results && !matchesNow.length ? relax(filters, inventory) : undefined
   const Title = landing ? "h2" : "h1"
+  const detailFilters = home?.lease ? sharedFilters(rentFilters) : preferences
   const companion = home && (
     <Lea
       h={home}
-      filters={preferences}
-      priority={priority}
-      items={isSaved ? matchesNow : results ? matchesNow : homes}
+      filters={detailFilters}
+      priority={home.lease ? priorities[0] : priority}
+      items={rentalHomes ?? (isSaved || results ? matchesNow : inventory)}
       recent={recent}
       saved={saved}
       open={open}
-      session={chat.current}
-      add={chat.add}
-      search={(f) => search(f, "", priority, true)}
+      session={home.lease ? rentChat : chat.current}
+      add={
+        home.lease
+          ? (m) =>
+              setRentChat((prev) => ({
+                ...prev,
+                listings: [
+                  ...(prev.listings ?? []),
+                  { ...m, at: Date.now(), after: 0 },
+                ],
+              }))
+          : chat.add
+      }
+      search={(f) =>
+        home.lease
+          ? navigate(rentUrl({ ...rentFilters, ...sharedFilters(f) }))
+          : search(f, "", priority, true)
+      }
       compare={(a, b) => {
         select([a, b])
         show("compare")
@@ -338,7 +491,7 @@ export function Marketplace() {
       <header className="top">
         <div className="shell">
           <button
-            aria-label="ingatlan1 főoldal"
+            aria-label={tr("ingatlan1 főoldal")}
             onClick={() => {
               show(null)
               navigate("/")
@@ -346,11 +499,90 @@ export function Marketplace() {
           >
             <Logo />
           </button>
-          <nav aria-label="Főmenü">
+          <Navigation
+            saved={
+              <button
+                className="navlink saved-link"
+                title={tr("Mentések")}
+                aria-current={
+                  isSaved || (renting && params.has("saved"))
+                    ? "page"
+                    : undefined
+                }
+                aria-label={
+                  savedCount ? tr("Mentések ") + savedCount : tr("Mentések")
+                }
+                onClick={() => {
+                  show(null)
+                  navigate(
+                    rentMode || (!saleCount && rentCount)
+                      ? rentUrl({}, "", true)
+                      : "?view=kedvencek",
+                    chat.begin()
+                  )
+                }}
+              >
+                <Bookmark
+                  fill={
+                    isSaved || (renting && params.has("saved"))
+                      ? "currentColor"
+                      : "none"
+                  }
+                />
+                <span>{tr("Mentések")}</span>{" "}
+                {savedCount > 0 && <b>{savedCount}</b>}
+              </button>
+            }
+            account={
+              email ? (
+                <Button
+                  className="action login signed-in"
+                  title={displayName + tr(" · Fiókom")}
+                  aria-current={account ? "page" : undefined}
+                  onClick={() => goToAccount()}
+                >
+                  <UserRound />
+                  <span className="account-name">
+                    <span className="sr-only">
+                      {tr("Fiókom", "My account")}{" "}
+                    </span>
+                    {profile?.name && <strong>{profile.name}</strong>}
+                    <span>{email}</span>
+                  </span>
+                  <span className="account-short">
+                    {tr("Fiókom", "Account")}
+                  </span>
+                </Button>
+              ) : (
+                <Button
+                  className="action login"
+                  aria-current={account ? "page" : undefined}
+                  aria-label={
+                    account
+                      ? tr("Bejelentkezés – ugrás az űrlaphoz")
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (!account) return goToAccount()
+                    if (params.has("join") || params.has("signup")) {
+                      const next = new URLSearchParams(params.toString())
+                      next.delete("signup")
+                      next.delete("join")
+                      next.set("account", "1")
+                      navigate("?" + next)
+                    } else document.getElementById("email")?.focus()
+                  }}
+                >
+                  <UserRound />
+                  {tr("Bejelentkezés")}
+                </Button>
+              )
+            }
+          >
             <button
               className="navlink seller-link"
-              aria-label="Eladóknak"
-              title="Eladói felület"
+              aria-label={tr("Eladóknak")}
+              title={tr("Eladói felület")}
               aria-current={selling ? "page" : undefined}
               onClick={() => {
                 show(null)
@@ -358,99 +590,158 @@ export function Marketplace() {
               }}
             >
               <HousePlus />
-              <span>Eladóknak</span>
+              <span>{tr("Eladóknak")}</span>
             </button>
             <button
-              className="navlink"
-              aria-label="Térkép"
-              title="Térkép"
+              className="navlink map-link"
+              aria-label={tr("Térkép")}
+              title={tr("Térkép")}
               aria-current={map ? "page" : undefined}
               onClick={() => {
                 show(null)
                 if (map) window.scrollTo(0, 0)
-                else navigate("?view=terkep")
+                else if (renting) {
+                  const next = new URLSearchParams(rentUrl(rentFilters))
+                  next.set("view", "terkep")
+                  next.set("rent", "1")
+                  if (home?.lease) {
+                    if (home.district)
+                      next.set("place", home.district + " kerület")
+                  }
+                  navigate("?" + next)
+                } else navigate("?view=terkep")
               }}
             >
               <MapIcon />
-              <span>Térkép</span>
+              <span>{tr("Térkép")}</span>
             </button>
 
             <button
               className="navlink search-nav"
-              aria-label="Keresés"
-              title="Keresés"
-              aria-current={results || (home && !isSaved) ? "page" : undefined}
+              aria-label={tr("Keresés")}
+              title={tr("Keresés")}
+              aria-current={
+                (renting && !params.has("hero") && !params.has("saved")) ||
+                results ||
+                (home && !isSaved)
+                  ? "page"
+                  : undefined
+              }
               onClick={() => {
-                if (results && !home) window.scrollTo(0, 0)
+                if (
+                  renting &&
+                  !params.has("hero") &&
+                  !params.has("listing") &&
+                  !params.has("saved") &&
+                  !params.has("map")
+                )
+                  window.scrollTo(0, 0)
+                else if (renting || rentalMap)
+                  navigate(rentUrl(rentalMap ? rentFilters : {}))
+                else if (results && !home) window.scrollTo(0, 0)
                 else search(personal)
               }}
             >
               <Search />
-              <span>Keresés</span>
+              <span>{tr("Keresés")}</span>
             </button>
-            <button
-              className="navlink"
-              title="Kedvencek"
-              aria-current={isSaved ? "page" : undefined}
-              aria-label={
-                saved.length ? "Kedvencek " + saved.length : "Kedvencek"
-              }
-              onClick={() => {
-                show(null)
-                navigate("?view=kedvencek", chat.begin())
-              }}
+            <a
+              href="/pricing"
+              aria-current={pricing ? "page" : undefined}
+              className="navlink prices-link"
+              aria-label={t("Árak", "Pricing")}
             >
-              <Heart fill={isSaved ? "currentColor" : "none"} />
-              <span>Kedvencek</span> {saved.length > 0 && <b>{saved.length}</b>}
-            </button>
-            {email ? (
-              <Button
-                className="action login signed-in"
-                title={displayName + " · Fiókom"}
-                aria-current={account ? "page" : undefined}
-                onClick={() => goToAccount()}
-              >
-                <UserRound />
-                <span>
-                  {profile?.name && <strong>{profile.name}</strong>}
-                  <span>{email}</span>
-                  <span className="sr-only">Fiókom</span>
-                </span>
-              </Button>
-            ) : (
-              <Button
-                className="action login"
-                aria-current={account ? "page" : undefined}
-                aria-label={
-                  account ? "Bejelentkezés – ugrás az űrlaphoz" : undefined
-                }
-                onClick={() =>
-                  account
-                    ? document.getElementById("email")?.focus()
-                    : goToAccount()
-                }
-              >
-                <UserRound />
-                Bejelentkezés
-              </Button>
-            )}
-          </nav>
+              <Tags />
+              <span>{t("Árak", "Pricing")}</span>
+            </a>
+          </Navigation>
         </div>
       </header>
-      {map ? (
+      {email && (account || params.has("welcome")) && !pricing && (
+        <ImportSaves
+          key={params.get("tab") ?? "board"}
+          profile={params.get("tab") === "profile"}
+        />
+      )}
+      {pricing ? (
+        <Pricing />
+      ) : joining ? (
+        <Join
+          key={params.toString()}
+          initial={editingIntent && intent ? intent : undefined}
+          profile={profile}
+          seller={params.has("seller") || params.get("join") === "seller"}
+          renting={rentMode}
+          filters={requested ?? (rentMode ? rentFilters : fromParams(params))}
+          back={() => (editingIntent ? accountTab("profile") : navigate("/"))}
+          finish={(destination) => {
+            if (editingIntent) return accountTab("profile")
+            complete(true)
+            chat.clear()
+            setRentChat({})
+            if (requested) goToAccount(requested)
+            else navigate(destination)
+          }}
+        />
+      ) : home && !map && !selling && !account ? (
+        <Detail
+          key={home.id}
+          h={home}
+          items={rentalHomes}
+          watch={
+            home.lease ? undefined : () => goToAccount({ follow: home.id })
+          }
+          shot={Number(params.get("photo"))}
+          open={open}
+          filters={detailFilters}
+          back={back}
+          favorite={saved.includes(home.id)}
+          toggle={() => toggle(home.id)}
+          companion={companion}
+        />
+      ) : renting && !isSaved ? (
+        <RentalBrowser
+          ads={rentalAds}
+          key={params.toString()}
+          go={navigate}
+          saved={saved}
+          toggle={toggle}
+          session={rentChat}
+          updateSession={setRentChat}
+        />
+      ) : map ? (
         <main className="shell map-page">
-          <h1>Környékek és árak</h1>
           <AreaExplorer
-            initialLayer={params.get("layer")}
-            initialScope={
-              params.get("scope") === "hungary" ? "hungary" : "budapest"
+            key={conversation}
+            rentals={
+              rentalMap
+                ? rentalAds.filter((a) =>
+                    fitsRental(a, {
+                      ...rentFilters,
+                      trip: undefined,
+                      place: undefined,
+                    })
+                  )
+                : undefined
             }
-            filters={{ place: params.get("place") || undefined }}
-            onSelect={(place) => search({ place: place || undefined })}
+            initialLayer={params.get("layer")}
+            initialCompare={params.get("compareAreas") === "1"}
+            initialZone={params.get(params.get("scope") === "hungary" ? "municipality" : "neighborhood")}
+            initialScope={
+              params.get("scope") === "hungary" ? "hungary" : undefined
+            }
+            filters={fromParams(params)}
+            onSelect={(place, trip) =>
+              rentalMap
+                ? navigate(
+                    rentUrl({ ...rentFilters, trip, place: place || undefined })
+                  )
+                : search({ trip, place: place || undefined })
+            }
           />
         </main>
       ) : selling ? (
-        <Seller key={email} email={email} navigate={navigate} />
+        <Seller key={email} navigate={navigate} />
       ) : account ? (
         <Account
           seller={params.has("seller") && !requested}
@@ -473,6 +764,16 @@ export function Marketplace() {
           }}
           selected={params.get("preview")}
           board={board}
+          homes={catalog}
+          rent={rentMode}
+          switchMode={(rent) =>
+            navigate("?account=1" + (rent ? "&rent=1" : ""))
+          }
+          browse={browseSaved}
+          compare={(a, b) => {
+            select([a, b])
+            show("compare")
+          }}
           filters={personal}
           priority={priority}
           open={open}
@@ -486,75 +787,82 @@ export function Marketplace() {
               ? history.back()
               : navigate(email ? "?account=1" : "/")
           }
-          logout={() => {
-            chat.clear()
-            signIn("")
-            saveThread(undefined)
-            navigate("/")
-          }}
-          finish={(address, register) => {
-            if (signIn(address)) {
-              chat.clear()
-              adoptGuest(address)
-              if (params.has("seller") && !requested) {
-                adoptSellerDemo(address)
-                navigate("?view=elado")
-              } else if (register && !requested) accountTab("profile")
-              saveThread(undefined)
-              window.scrollTo(0, 0)
-            }
-          }}
-        />
-      ) : home ? (
-        <Detail
-          key={home.id}
-          h={home}
-          back={back}
-          favorite={saved.includes(home.id)}
-          toggle={() => toggle(home.id)}
-          companion={companion}
+          logout={() => void store.logout()}
         />
       ) : (
         <main className={landing ? "landing-page" : "browse-page shell"}>
           {!landing && (
             <BrowseLea
               key={(isSaved ? "saved" : "results") + conversation}
-              expanded={chat.current.expanded ?? params.has("lea")}
+              expanded={chat.current.expanded ?? false}
               onExpand={(expanded) => chat.patch({ expanded })}
-              filters={isSaved ? personal : filters}
+              filters={renting ? {} : isSaved ? personal : filters}
               priority={order}
               favorites={isSaved ? matchesNow : undefined}
               open={open}
               guide={(f, p) => {
+                if (renting) return navigate(rentUrl() + "&guide=1")
                 setPriority(p)
                 setup("guide", f)
               }}
             >
-              <Guide
-                key={editor ?? "chat"}
-                sidebar
-                profile={profile}
-                session={editor ? undefined : chat.current}
-                add={editor ? undefined : chat.add}
-                resume={editor ? undefined : chat.current.thread}
-                remember={
-                  editor ? undefined : (thread) => chat.patch({ thread })
-                }
+              <SearchChat
+                onRent={(q) => {
+                  show(null)
+                  navigate(rentUrl(parseRent(q), q))
+                }}
+                session={chat.current}
+                add={chat.add}
+                guided={!!chat.current.guided}
+                guide={(guided) => chat.patch({ guided })}
+                items={inventory}
                 filters={filters}
                 priority={order}
                 change={(f, p) => {
                   if (editor) {
                     edit(f)
                     prefer(p)
-                  } else refineResults(f, p)
+                    return
+                  }
+                  if (chat.current.thread)
+                    chat.patch({
+                      thread: {
+                        ...chat.current.thread,
+                        filters: f,
+                        priority: p,
+                        beforeEdit: undefined,
+                      },
+                    })
+                  refineResults(f, p)
                 }}
-                open={open}
-              />
+              >
+                <Guide
+                  key={editor ?? "chat"}
+                  sidebar
+                  profile={profile}
+                  session={editor ? undefined : chat.current}
+                  add={editor ? undefined : chat.add}
+                  resume={editor ? undefined : chat.current.thread}
+                  remember={
+                    editor ? undefined : (thread) => chat.patch({ thread })
+                  }
+                  filters={filters}
+                  priority={order}
+                  change={(f, p) => {
+                    if (editor) {
+                      edit(f)
+                      prefer(p)
+                    } else refineResults(f, p)
+                  }}
+                  open={open}
+                />
+              </SearchChat>
             </BrowseLea>
           )}
           <div className="browse-content">
             {!isSaved && (
               <SearchBox
+                navigate={navigate}
                 key={params.toString()}
                 profile={profile}
                 landing={landing}
@@ -575,7 +883,12 @@ export function Marketplace() {
               />
             )}
             {loading ? (
-              <SearchScan key={chat.id} filters={filters} skip={stopScan} />
+              <SearchScan
+                query={chat.current.query || q}
+                key={chat.id}
+                filters={filters}
+                skip={stopScan}
+              />
             ) : (
               <section
                 className={
@@ -585,18 +898,41 @@ export function Marketplace() {
                 }
               >
                 {isSaved && (
-                  <button
-                    className="back inline"
-                    onClick={() => {
-                      show(null)
-                      navigate("/")
-                    }}
-                  >
-                    <ArrowLeft />
-                    Főoldal
-                  </button>
+                  <div className="saved-toolbar">
+                    <DealSwitch
+                      rent={renting}
+                      change={(rent) => savedPage(rent, kanban)}
+                    />
+                    <div
+                      className="deal-switch"
+                      role="group"
+                      aria-label={tr("Mentések nézete")}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={!kanban}
+                        onClick={() => savedPage(renting, false)}
+                      >
+                        {tr("Lista")}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={kanban}
+                        onClick={() => savedPage(renting, true)}
+                      >
+                        Kanban
+                      </button>
+                    </div>
+                    <button
+                      className="inline"
+                      onClick={() =>
+                        navigate(renting ? "?view=kiado&hero=1" : "/")
+                      }
+                    >
+                      <ArrowLeft /> {tr("Főoldal")}
+                    </button>
+                  </div>
                 )}
-
                 {results && !editor && (
                   <div className="pills tags">
                     {tags.map(([k, label]) => (
@@ -622,7 +958,7 @@ export function Marketplace() {
                     ))}
                     {tags.length > 0 && (
                       <button className="textlink" onClick={() => search({})}>
-                        Törlés
+                        {tr("Törlés")}
                       </button>
                     )}
                     {q && (
@@ -635,67 +971,91 @@ export function Marketplace() {
                     )}
                   </div>
                 )}
+                {results && !editor && hidden.length > 0 && (
+                  <details className="hidden-list">
+                    <summary>
+                      <EyeOff size={15} /> {tr("Elrejtett hirdetések (")}
+                      {hidden.length}) <ChevronRight size={14} />
+                    </summary>
+                    {hidden.map((h) => (
+                      <div key={h.id}>
+                        <span>
+                          {h.area} · {price(h.price)}
+                        </span>
+                        <button
+                          className="inline"
+                          type="button"
+                          onClick={() => restore(h.id)}
+                        >
+                          <Undo2 size={14} /> {tr("Visszaállítás")}
+                        </button>
+                      </div>
+                    ))}
+                    {hidden.length > 1 && (
+                      <button
+                        className="inline"
+                        type="button"
+                        onClick={() => restore()}
+                      >
+                        {tr("Összes visszaállítása")}
+                      </button>
+                    )}
+                  </details>
+                )}
                 <div className="section-head">
-                  <Title>
-                    {fresh
-                      ? "Friss hirdetések"
-                      : isSaved
-                        ? "Kedvencek"
-                        : matchesNow.length + " találat"}
-                  </Title>
+                  <div className="inventory-title">
+                    <Title>
+                      {fresh
+                        ? tr("Friss hirdetések")
+                        : isSaved
+                          ? tr("Mentések")
+                          : matchesNow.length + tr(" találat")}
+                    </Title>
+                    {fresh && (
+                      <DealSwitch
+                        rent={freshRent}
+                        change={(rent) => {
+                          setFreshRent(rent)
+                          setOffset(0)
+                        }}
+                      />
+                    )}
+                  </div>
                   {fresh ? (
-                    <div className="controls">
-                      <button
-                        className="all inline"
-                        onClick={() => {
-                          startScan()
-                          navigate("?view=kereses&all=1", chat.begin())
-                        }}
-                      >
-                        Összes<span> megtekintése</span>
-                        <ArrowRight />
-                      </button>
-                      <button
-                        className="circle prev"
-                        aria-label="Előző hirdetések"
-                        onClick={() => {
-                          setOffset((offset + homes.length - 1) % homes.length)
-                        }}
-                      >
-                        <ChevronLeft />
-                      </button>
-                      <button
-                        className="circle"
-                        aria-label="Következő hirdetések"
-                        onClick={() => {
-                          setOffset((offset + 1) % homes.length)
-                        }}
-                      >
-                        <ChevronRight />
-                      </button>
-                    </div>
+                    <FreshControls
+                      count={latest.length}
+                      offset={offset}
+                      setOffset={setOffset}
+                      all={() => {
+                        if (freshRent) return navigate(rentUrl())
+                        startScan()
+                        navigate("?view=kereses&all=1", chat.begin())
+                      }}
+                    />
                   ) : editor ? null : results ? (
                     <div className="controls">
                       <select
-                        aria-label="Rendezés"
+                        aria-label={tr("Rendezés")}
                         className="sort"
                         value={sort}
                         onChange={(e) => {
                           setSort(e.target.value)
                         }}
                       >
-                        <option value="suggested">Ajánlott</option>
-                        <option value="latest">Legfrissebb</option>
-                        <option value="low">Ár szerint növekvő</option>
-                        <option value="high">Ár szerint csökkenő</option>
-                        <option value="size">Legnagyobb</option>
+                        <option value="suggested">{tr("Ajánlott")}</option>
+                        <option value="latest">{tr("Legfrissebb")}</option>
+                        <option value="low">{tr("Ár szerint növekvő")}</option>
+                        <option value="high">
+                          {tr("Ár szerint csökkenő")}
+                        </option>
+                        <option value="size">{tr("Legnagyobb")}</option>
                       </select>
                       <Button
                         className="action"
                         onClick={() => goToAccount(filters)}
                       >
                         <BellPlus />
-                        Figyelő beállítása
+                        {tr("Figyelő beállítása")}
                       </Button>
                     </div>
                   ) : matchesNow.length >= 2 ? (
@@ -706,61 +1066,100 @@ export function Marketplace() {
                         show("compare")
                       }}
                     >
-                      Összehasonlítás
+                      {tr("Összehasonlítás")}
                     </Button>
                   ) : null}
                 </div>
-                {visible.length ? (
-                  <div className="listing-grid">
-                    {visible.map((h) => (
-                      <Listing
-                        landing={landing}
-                        key={h.id}
-                        h={h}
-                        favorite={saved.includes(h.id)}
-                        toggle={() => toggle(h.id)}
-                        open={() => open(h)}
-                      />
-                    ))}
-                    {!fresh && <Stats items={matchesNow} open={open} />}
-                  </div>
+                {kanban ? (
+                  <Board
+                    key={String(renting)}
+                    homes={catalog}
+                    board={board.state}
+                    move={board.move}
+                    open={open}
+                    browse={browseSaved}
+                  />
                 ) : (
-                  <div className="empty">
-                    <Orb />
-                    <h2>
-                      {isSaved
-                        ? "Még nincs kedvenc ingatlanod"
-                        : "Nincs ilyen mintahirdetés"}
-                    </h2>
-                    <p>
-                      {isSaved
-                        ? "A szív ikonra kattintva ide mentheted a hirdetéseket."
-                        : editor
-                          ? "Próbálj tágabb keresési feltételeket."
-                          : "Módosítsd a szűrőket, vagy állíts be figyelőt az új találatokra."}
-                    </p>
-                    {suggestion && !editor && (
-                      <button
-                        className="chip"
-                        onClick={() => search(suggestion.next)}
-                      >
-                        {suggestion.label} <X size={14} /> {suggestion.count}{" "}
-                        találat
-                      </button>
+                  <>
+                    {isSaved && (
+                      <SharedBoard
+                        key={String(renting)}
+                        homes={catalog}
+                        ids={matchesNow.map((h) => h.id)}
+                        open={open}
+                      />
                     )}
-                    {!editor && (
-                      <Button
-                        className="action"
-                        onClick={() =>
-                          isSaved ? search(personal) : setup("filters", filters)
-                        }
-                      >
-                        {isSaved
-                          ? "Hirdetések böngészése"
-                          : "Szűrők módosítása"}
-                      </Button>
+                    {visible.length ? (
+                      <div className="listing-grid">
+                        {visible.map((h) => (
+                          <Listing
+                            landing={landing}
+                            trip={filters.trip}
+                            quiet={filters.quiet}
+                            withinBudget={results && enteredBudget(h, filters)}
+                            hide={
+                              results && !editor ? () => hide(h.id) : undefined
+                            }
+                            key={h.id}
+                            h={h}
+                            favorite={saved.includes(h.id)}
+                            toggle={() => toggle(h.id)}
+                            open={() => open(h)}
+                          />
+                        ))}
+                        {!fresh && <Stats items={matchesNow} open={open} />}
+                      </div>
+                    ) : !isSaved && !inventory.length ? (
+                      <div className="empty">
+                        <h2>{tr("Minden hirdetést elrejtettél")}</h2>
+                        <Button className="action" onClick={() => restore()}>
+                          {tr("Összes visszaállítása")}
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="empty">
+                        <Orb />
+                        <h2>
+                          {isSaved
+                            ? tr("Még nincs mentett ingatlanod")
+                            : tr("Nincs ilyen mintahirdetés")}
+                        </h2>
+                        <p>
+                          {isSaved
+                            ? "A szív ikonra kattintva ide mentheted a hirdetéseket."
+                            : editor
+                              ? tr("Próbálj tágabb keresési feltételeket.")
+                              : tr(
+                                  "Módosítsd a szűrőket, vagy állíts be figyelőt az új találatokra.",
+                                  "Change your filters or set up an alert for new matches."
+                                )}
+                        </p>
+                        {suggestion && !editor && (
+                          <button
+                            className="chip"
+                            onClick={() => search(suggestion.next)}
+                          >
+                            {suggestion.label} <X size={14} />{" "}
+                            {suggestion.count} {tr("találat")}
+                          </button>
+                        )}
+                        {!editor && (
+                          <Button
+                            className="action"
+                            onClick={() =>
+                              isSaved
+                                ? browseSaved()
+                                : setup("filters", filters)
+                            }
+                          >
+                            {isSaved
+                              ? tr("Hirdetések böngészése")
+                              : tr("Szűrők módosítása")}
+                          </Button>
+                        )}
+                      </div>
                     )}
-                  </div>
+                  </>
                 )}
               </section>
             )}
@@ -768,12 +1167,15 @@ export function Marketplace() {
         </main>
       )}
       <footer className="shell">
-        ingatlan1 · Interaktív demó, mintaadatokkal
+        {tr("ingatlan1 · Interaktív demó, mintaadatokkal")}
       </footer>
       {panel === "compare" && selection && (
         <Comparison
           initial={selection}
-          filters={preferences}
+          homes={selection[0].lease ? rentals : all}
+          filters={
+            selection[0].lease ? sharedFilters(rentFilters) : preferences
+          }
           priority={priority}
           open={open}
           close={close}
@@ -784,6 +1186,7 @@ export function Marketplace() {
 }
 
 type SearchProps = {
+  navigate: (url: string) => void
   profile: BuyerProfile | null
   loading: boolean
   landing: boolean
@@ -802,6 +1205,7 @@ type SearchProps = {
   search: (f: Filters, q?: string, p?: Priority, continuing?: boolean) => void
 }
 function SearchBox({
+  navigate,
   profile,
   landing,
   loading,
@@ -819,6 +1223,9 @@ function SearchBox({
   setup,
   search,
 }: SearchProps) {
+  const tr = useCopy()
+
+  const motion = useSearchParams().get("motion") === "1"
   const [query, setQuery] = useState(q)
   const [draftQuery, setDraftQuery] = useState<string>()
   const text = editor ? (draftQuery ?? query) : query
@@ -877,11 +1284,22 @@ function SearchBox({
     const agrees = (Object.keys(parsed) as (keyof Filters)[]).every(
       (key) => parsed[key] === draft[key]
     )
-    setDraftQuery(undefined)
-    search(draft, agrees ? text.trim() : "", priority, !landing)
+    startTransition(() => {
+      setDraftQuery(undefined)
+      search(draft, agrees ? text.trim() : "", priority, !landing)
+    })
   }
   const tags = labels(current)
+  function rent(filters = false) {
+    startTransition(() => {
+      cancel()
+      navigate(
+        rentUrl(parseRent(text), text.trim()) + (filters ? "&filters=1" : "")
+      )
+    })
+  }
   const submit = () => {
+    if (rentalQuery(text)) return rent()
     if (editor)
       composer.current
         ?.querySelector<HTMLFormElement>("#search-options")
@@ -890,12 +1308,22 @@ function SearchBox({
   }
   return (
     <section className={landing ? "hero" : "compact"}>
+      {landing && <SearchLandscape />}
       <div className="composer-wrap">
         {landing && (
           <>
-            <DotEmblem />
-            <h1>Hol szeretnél élni?</h1>
+            {motion && <DotEmblem />}
+            <h1>{tr("Hol keresel ingatlant?")}</h1>
           </>
+        )}
+        {!landing && (
+          <DealSwitch
+            rent={false}
+            change={() => {
+              cancel()
+              navigate(rentUrl(sharedFilters(current)))
+            }}
+          />
         )}
         <div
           ref={composer}
@@ -935,11 +1363,11 @@ function SearchBox({
                 }}
               >
                 <textarea
-                  aria-label="Ingatlan keresése"
+                  aria-label={tr("Ingatlan keresése")}
                   placeholder={
                     q || !tags.length
-                      ? "Írd le, milyen otthont keresel..."
-                      : "Pontosítsd a keresést..."
+                      ? tr("Írd le, milyen otthont keresel...")
+                      : tr("Pontosítsd a keresést...")
                   }
                   value={text}
                   rows={2}
@@ -960,7 +1388,7 @@ function SearchBox({
                   <button
                     className="erase"
                     type="button"
-                    aria-label="Szöveg törlése"
+                    aria-label={tr("Szöveg törlése")}
                     onClick={() => updateText("")}
                   >
                     <X size={18} />
@@ -973,30 +1401,34 @@ function SearchBox({
                     aria-expanded={editor === "filters"}
                     aria-controls={expanded ? "search-options" : undefined}
                     onClick={() =>
-                      editor === "filters"
-                        ? dismiss()
-                        : setup("filters", current)
+                      rentalQuery(text)
+                        ? rent(true)
+                        : editor === "filters"
+                          ? dismiss()
+                          : setup("filters", current)
                     }
                   >
                     <SlidersHorizontal />
-                    Szűrők{tags.length > 0 && " (" + tags.length + ")"}
+                    {tr("Szűrők")}
+                    {tags.length > 0 && " (" + tags.length + ")"}
                   </button>
                   {landing && (
                     <button
                       ref={guideButton}
                       className="guide inline"
-                      aria-label="Segíts választani"
+                      aria-label={tr("Segíts választani")}
                       type="button"
                       aria-expanded={false}
                       aria-controls={expanded ? "search-options" : undefined}
                       onClick={() => {
+                        if (rentalQuery(text)) return rent(true)
                         setup("guide", current)
                         prefer(readPriority(text) ?? priority)
                       }}
                     >
                       <Sparkles />
-                      <span>Segíts választani</span>
-                      <span className="short-guide">Segíts</span>
+                      <span>{tr("Segíts választani")}</span>
+                      <span className="short-guide">{tr("Segíts")}</span>
                     </button>
                   )}
                   {expanded ? (
@@ -1005,13 +1437,13 @@ function SearchBox({
                       className="cancel-search inline"
                       onClick={dismiss}
                     >
-                      Mégse
+                      {tr("Mégse")}
                       <X />
                     </button>
                   ) : (
                     <Button className="action search" type="submit">
                       {loading ? <Orb size={18} loading /> : <Search />}
-                      Keresés
+                      {tr("Keresés")}
                     </Button>
                   )}
                 </div>
@@ -1026,7 +1458,7 @@ function SearchBox({
             </>
           )}
         </div>
-        {landing && !editor && text.trim() && (
+        {landing && !editor && text.trim() && !rentalQuery(text) && (
           <div className="suggestions">
             {tags.length ? (
               tags.map(([k, v]) => (
@@ -1050,100 +1482,5 @@ function SearchBox({
         )}
       </div>
     </section>
-  )
-}
-
-function Listing({
-  landing,
-  h,
-  favorite,
-  open,
-  toggle,
-}: {
-  landing: boolean
-  h: Home
-  favorite: boolean
-  open: () => void
-  toggle: () => void
-}) {
-  const Heading = landing ? "h3" : "h2"
-  const [index, move] = useState(0)
-  return (
-    <motion.article
-      initial={{ y: 4 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.26 }}
-      className="listing"
-    >
-      <div className="cover">
-        <ListingPhoto
-          key={index}
-          src={photo(h.photos[index]!)}
-          alt={h.area + " – " + h.kind}
-          fill
-          sizes="(max-width:620px) 90vw,(max-width:1000px) 46vw, 25vw"
-          unoptimized
-        />
-        <button
-          className="heart"
-          aria-label={
-            favorite ? "Eltávolítás a kedvencekből" : "Kedvencekhez adás"
-          }
-          aria-pressed={favorite}
-          onClick={toggle}
-        >
-          <Heart fill={favorite ? "currentColor" : "none"} />
-        </button>
-        {h.photos.length > 1 && (
-          <>
-            <button
-              className="flip left"
-              aria-label="Előző kép"
-              onClick={() =>
-                move((index + h.photos.length - 1) % h.photos.length)
-              }
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="flip right"
-              aria-label="Következő kép"
-              onClick={() => move((index + 1) % h.photos.length)}
-            >
-              <ChevronRight />
-            </button>
-            <div className="dots">
-              {h.photos.map((id, i) => (
-                <i key={id} data-active={index === i} />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-      <div className="price-line">
-        <Heading>
-          <button onClick={open} aria-label={h.area + ", " + price(h.price)}>
-            {price(h.price)}
-          </button>
-        </Heading>
-        <span>{money(perMeter(h))}/m²</span>
-      </div>
-      <p className="location">
-        <MapPin />
-        {h.city}
-        {h.district ? " " + h.district + " kerület" : ""}, {h.area}
-      </p>
-      <div className="facts">
-        <span>
-          <Expand />
-          {h.size} m²
-        </span>
-        <span>
-          <DoorOpen />
-          {h.rooms} szoba
-        </span>
-        <span>{h.kind}</span>
-      </div>
-    </motion.article>
   )
 }

@@ -35,7 +35,7 @@
 }
 .booking-body {
   border: 1px solid var(--rule);
-  border-radius: 22px;
+  border-radius: var(--surface-radius);
   background: #fff;
   box-shadow: 0 6px 26px #20104204;
   scroll-margin: 88px;
@@ -96,7 +96,7 @@
 .booking-kinds button[aria-pressed="true"] {
   background: var(--lea-wash);
   color: var(--lea-ink);
-  border-color: #b8a5f2;
+  border-color: var(--ink);
 }
 .booking-kinds button[aria-pressed="true"] small {
   color: inherit;
@@ -149,7 +149,7 @@
   font-weight: 400;
 }
 .booking button:enabled:hover:not([aria-pressed="true"], [type="submit"]) {
-  background: #f1eefc;
+  background: var(--lea-tint);
   color: var(--lea-ink);
 }
 .month-grid button[aria-pressed="true"] {
@@ -168,7 +168,10 @@
   height: 4px;
 }
 .month-grid button[data-event="true"]:after {
-  background: #9964ff;
+  background: var(--lea-chart);
+}
+.month-grid button[data-event="true"][aria-pressed="true"]:after {
+  background: var(--lea-selected);
 }
 .booking-slots {
   padding: 20px 0 0 var(--cal-pad);
@@ -336,7 +339,7 @@
   border-radius: 8px;
 }
 .agenda-entry a:hover {
-  background: #f1eefc;
+  background: var(--lea-tint);
 }
 
 .contact-block {
@@ -352,7 +355,7 @@
 .contact-number {
   border: 1px solid var(--lea-line);
   background: var(--lea-wash);
-  border-radius: 16px;
+  border-radius: var(--surface-radius);
   margin-top: 12px;
   padding: 14px;
   display: grid;

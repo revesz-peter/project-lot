@@ -1,3 +1,5 @@
+import { useCopy } from "./language"
+import { useCatalog } from "@/lib/board"
 import { LeaInput } from "./lea-input"
 import { useRef, useState } from "react"
 import {
@@ -15,6 +17,7 @@ import { motion } from "motion/react"
 import { ChoiceCard, HomeFeatures, Progress, SpaceFields } from "./onboarding"
 import {
   ConversationLog,
+  messageHistory,
   type Conversation,
   type ListingMessage,
 } from "./conversation"
@@ -30,7 +33,7 @@ import {
 } from "@/lib/guide"
 import { listingAnswer } from "@/lib/listing-answer"
 import { labels, normalize, matches, type Filters } from "@/lib/search"
-import { homes, perMeter, money, type Home } from "@/lib/homes"
+import { perMeter, money, type Home } from "@/lib/homes"
 import { monthly, priorities, type Priority } from "@/lib/lea"
 
 import type { BuyerProfile } from "./profile"
@@ -139,6 +142,8 @@ export function Guide({
   add,
   remember,
 }: Props) {
+  const tr = useCopy()
+
   const prior =
     resume &&
     signature(resume.filters) === signature(filters) &&
@@ -166,7 +171,8 @@ export function Guide({
     })
     change(next, priority)
   }
-  const prompt = promptFor(current)
+  const { items: homes } = useCatalog()
+  const prompt = promptFor(current, homes)
   const step = guideSteps.findIndex((topic) => topic === prompt.topic)
   const grouped = prompt.topic === "space" || prompt.topic === "features"
   const title = [
@@ -226,7 +232,14 @@ export function Guide({
       priority: choice.restart ? priorities[0] : (choice.priority ?? priority),
     })
   }
-  const lastHome = homes.find((h) => h.id === session?.listings?.at(-1)?.homeId)
+  const lastHome = homes.find(
+    (h) =>
+      h.id ===
+      session?.listings
+        ?.slice()
+        .reverse()
+        .find((m) => m.homeId)?.homeId
+  )
   function submitAnswer(text: string) {
     // A follow-up about a home should not silently add a search filter.
     if (
@@ -240,7 +253,7 @@ export function Guide({
       const previous = session?.listings
         ?.slice()
         .reverse()
-        .find((m) => m.homeId !== lastHome.id)
+        .find((m) => m.homeId && m.homeId !== lastHome.id)
       const other = homes.find((h) => h.id === previous?.homeId)
       add({
         homeId: lastHome.id,
@@ -279,7 +292,7 @@ export function Guide({
     <section
       id={sidebar ? "lea-helper" : "search-options"}
       className="guide-chat"
-      aria-label="Beszélgetés Leával"
+      aria-label={tr("Beszélgetés Leával")}
     >
       {!sidebar && (
         <header>
@@ -288,13 +301,13 @@ export function Guide({
             Lea
           </h2>
           <button type="button" className="inline" onClick={manual}>
-            <SlidersHorizontal /> Szűrők
+            <SlidersHorizontal /> {tr("Szűrők")}
             {tags.length > 0 ? " (" + tags.length + ")" : ""}
           </button>
           <button
             type="button"
             className="circle"
-            aria-label="Beszélgetés bezárása"
+            aria-label={tr("Beszélgetés bezárása")}
             onClick={cancel}
           >
             <X />
@@ -323,7 +336,7 @@ export function Guide({
               className="guide-log"
               tabIndex={0}
               role="log"
-              aria-label="Korábbi válaszok"
+              aria-label={tr("Korábbi válaszok")}
             >
               {history.map(({ message, answer }, i) => (
                 <div className="past-turn" key={i}>
@@ -338,7 +351,11 @@ export function Guide({
           key={askedAt}
           at={askedAt}
           reserve
-          label={count ? "Találatok összevetése" : "Más lehetőségeket keresek…"}
+          label={
+            count
+              ? tr("Találatok összevetése")
+              : tr("Más lehetőségeket keresek…")
+          }
         >
           <motion.div
             key={prompt.topic}
@@ -368,7 +385,7 @@ export function Guide({
                 >
                   <UserRound size={17} />
                   <span>
-                    <b>A profilom alapján</b>
+                    <b>{tr("A profilom alapján")}</b>
                     <small>{signature(profile.filters)}</small>
                   </span>
                   <ChevronRight size={16} />
@@ -389,12 +406,12 @@ export function Guide({
                   <span role="status">
                     {count
                       ? sidebar
-                        ? count + " jelenlegi találat"
-                        : "A kérdés kihagyható."
+                        ? count + tr(" jelenlegi találat")
+                        : tr("A kérdés kihagyható.")
                       : "Nincs találat. Lea javasolhat más feltételt."}
                   </span>
                   <Button className="action" type="button" onClick={advance}>
-                    {!count ? "Javaslatok" : "Tovább"} <ArrowRight />
+                    {!count ? tr("Javaslatok") : tr("Tovább")} <ArrowRight />
                   </Button>
                 </div>
               </>
@@ -402,14 +419,14 @@ export function Guide({
               <div
                 className="replies setup-choices"
                 role="group"
-                aria-label="Válaszlehetőségek"
+                aria-label={tr("Válaszlehetőségek")}
               >
                 {prompt.pick && (
                   <button
                     className="chip pick"
                     onClick={() => open(prompt.pick!)}
                   >
-                    {prompt.pick.area} megnyitása <ArrowUpRight />
+                    {prompt.pick.area} {tr("megnyitása")} <ArrowUpRight />
                   </button>
                 )}
                 {prompt.choices.map((c) => (
@@ -431,14 +448,17 @@ export function Guide({
         )}
       </div>
       <LeaInput
+        history={
+          session ? messageHistory(session) : history.map((t) => t.answer)
+        }
         reply
         value={input}
         send={submitAnswer}
         placeholder={
           lastHome
-            ? "Kérdés vagy új feltétel…"
+            ? tr("Kérdés vagy új feltétel…")
             : sidebar
-              ? "Saját válasz…"
+              ? tr("Saját válasz…")
               : prompt.hint
         }
         onChange={(draft) => {
@@ -459,22 +479,22 @@ export function Guide({
             type="button"
             className="inline"
             onClick={undo}
-            aria-label="Vissza – utolsó válasz visszavonása"
+            aria-label={tr("Vissza – utolsó válasz visszavonása")}
           >
             <Undo2 />
-            Vissza
+            {tr("Vissza")}
           </button>
         )}
-        <span className="sample-note">Mintaadatok</span>
+        <span className="sample-note">{tr("Mintaadatok")}</span>
         {!sidebar && tags.length > 0 && (
           <button
             type="button"
             className="inline"
             onClick={alert}
-            aria-label="Figyelő beállítása"
+            aria-label={tr("Figyelő beállítása")}
           >
             <BellPlus />
-            <span>Figyelő</span>
+            <span>{tr("Figyelő")}</span>
           </button>
         )}
         {!sidebar && (
@@ -483,7 +503,9 @@ export function Guide({
             variant={grouped ? "outline" : "default"}
             onClick={apply}
           >
-            <span aria-live="polite">{count} találat</span>
+            <span aria-live="polite">
+              {count} {tr("találat")}
+            </span>
           </Button>
         )}
       </div>

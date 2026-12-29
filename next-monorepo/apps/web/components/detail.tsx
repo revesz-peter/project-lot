@@ -1,3 +1,8 @@
+import { useCopy } from "./language"
+import { SimilarPhotos } from "./similar-photos"
+import { AreaFacts, VisitList } from "./visit-tools"
+import type { Filters } from "@/lib/search"
+import { HomeNote } from "./home-note"
 import { FloorPlan } from "./floor-plan"
 import { useRef, useState } from "react"
 import Image from "next/image"
@@ -6,7 +11,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Modal } from "@workspace/ui/components/dialog"
 import {
   ArrowLeft,
-  Heart,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Mail,
@@ -15,23 +20,55 @@ import {
   Check,
   Copy,
 } from "lucide-react"
-import { price, photo, money, perMeter, address, type Home } from "@/lib/homes"
+import { useStored } from "@/lib/account-store"
+import {
+  homePrice,
+  homePhoto,
+  money,
+  depositAmount,
+  perMeter,
+  address,
+  type Home,
+} from "@/lib/homes"
 import { PropertyInfo } from "./property-info"
 import type { ReactNode } from "react"
 
 type Props = {
+  items?: Home[]
+  watch?: () => void
+  shot: number
+  open: (home: Home, id: number) => void
+  filters: Filters
   h: Home
   favorite: boolean
   back: () => void
   companion: ReactNode
   toggle: () => void
 }
-export function Detail({ h, favorite, back, toggle, companion }: Props) {
-  const [index, move] = useState(0)
+export function Detail({
+  h,
+  watch,
+  items,
+  shot,
+  open,
+  filters,
+  favorite,
+  back,
+  toggle,
+  companion,
+}: Props) {
+  const tr = useCopy()
+
+  const [index, move] = useState(Math.max(0, h.photos.indexOf(shot)))
   const [panel, set] = useState<"contact" | "callback" | "sent" | null>(null)
   const [phone, reveal] = useState(false)
   const [plan, showPlan] = useState(false)
-  const hasPlan = h.id === "lagymanyos" || h.id === "kelenfold"
+  const hasPlan = !!(h.layout || h.floorPlan)
+  const [request, storeRequest] = useStored("rent-request:" + h.id, "")
+  const [failed, fail] = useState(false)
+  const link = h.lease
+    ? "?view=kiado&listing=" + encodeURIComponent(h.id)
+    : "?home=" + h.id
   const [copied, copy] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const multi = h.photos.length > 1
@@ -39,24 +76,35 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
     showPlan(false)
     move((current) => (current + h.photos.length + by) % h.photos.length)
   }
-  const src = photo(h.photos[index]!)
+  const src = homePhoto(h, index)
   const stats = [
     ["Alapterület", h.size + " m²"],
     ["Szobák", h.rooms],
-    ["Négyzetméterár", money(perMeter(h))],
-    ...(h.kind === "Lakás"
+    [h.lease ? "Lakbér / m²" : "Négyzetméterár", money(perMeter(h))],
+    ...(h.lease
       ? [
-          ["Galéria", h.gallery ? "Van" : "Nincs"],
-          ["Emelet", h.floor + ". emelet"],
-          ["Lift", h.lift ? "Van" : "Nincs"],
-          ["Erkély", h.balcony ? h.balcony + " m²" : "Nincs"],
+          ["Kaució", money(depositAmount(h))],
+          ["Minimum időtartam", h.lease.months + " hónap"],
+          ["Költözhető", h.details.available],
+          ["Bútorozottság", h.lease.furnished],
+          ["Kisállat", h.lease.pets ? "Hozható" : "Nem hozható"],
         ]
-      : [
-          ["Földszinti hálószoba", h.groundBedroom ? "Van" : "Nincs"],
-          ["Kert", h.gardenSize + " m²"],
-          ["Telek", h.plot + " m²"],
-          ["Garázs", h.garage + " beálló"],
-        ]),
+      : []),
+    ...(h.custom
+      ? []
+      : h.kind === "Lakás"
+        ? [
+            ["Galéria", h.gallery ? "Van" : "Nincs"],
+            ["Emelet", h.floor === 0 ? "Földszint" : h.floor + ". emelet"],
+            ["Lift", h.lift ? "Van" : "Nincs"],
+            ["Erkély", h.balcony ? h.balcony + " m²" : "Nincs"],
+          ]
+        : [
+            ["Földszinti hálószoba", h.groundBedroom ? "Van" : "Nincs"],
+            ["Kert", h.gardenSize + " m²"],
+            ["Telek", h.plot + " m²"],
+            ["Garázs", h.garage + " beálló"],
+          ]),
     ["Hirdető", h.seller],
   ]
   const controls = (
@@ -65,14 +113,14 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
         <>
           <button
             className="flip left"
-            aria-label="Előző kép"
+            aria-label={tr("Előző kép")}
             onClick={() => step(-1)}
           >
             <ChevronLeft />
           </button>
           <button
             className="flip right"
-            aria-label="Következő kép"
+            aria-label={tr("Következő kép")}
             onClick={() => step(1)}
           >
             <ChevronRight />
@@ -91,7 +139,7 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
           <div className="actions detail-toolbar">
             <button className="inline" onClick={back}>
               <ArrowLeft />
-              Vissza
+              {tr("Vissza")}
             </button>
             <div className="controls">
               <button
@@ -99,40 +147,45 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(
-                      location.origin + location.pathname + "?home=" + h.id
+                      location.origin + location.pathname + link
                     )
                     copy(true)
                   } catch {
                     window.prompt(
                       "Hivatkozás másolása",
-                      location.origin + location.pathname + "?home=" + h.id
+                      location.origin + location.pathname + link
                     )
                   }
                 }}
               >
                 {copied ? <Check /> : <Copy />}
-                {copied ? "Másolva" : "Link másolása"}
+                {copied ? tr("Másolva") : tr("Link másolása")}
               </button>
               <button className="chip" onClick={toggle} aria-pressed={favorite}>
-                <Heart fill={favorite ? "currentColor" : "none"} />
-                {favorite ? "Mentve" : "Mentés"}
+                <Bookmark fill={favorite ? "currentColor" : "none"} />
+                {favorite ? tr("Mentve") : tr("Mentés")}
               </button>
             </div>
           </div>
           <div className="detail-overview">
             <section
               className="photo-strip"
-              aria-label="Ingatlanfotók"
+              aria-label={tr("Ingatlanfotók")}
               onKeyDown={(event) => {
-                if (!multi || !["ArrowLeft", "ArrowRight"].includes(event.key))
+                if (
+                  plan ||
+                  !multi ||
+                  !["ArrowLeft", "ArrowRight"].includes(event.key)
+                )
                   return
                 event.preventDefault()
                 step(event.key === "ArrowLeft" ? -1 : 1)
               }}
             >
               <div
-                className="gallery"
+                className={plan && h.layout ? "gallery plan-active" : "gallery"}
                 onTouchStart={(e) => {
+                  if (plan) return
                   const start = e.touches[0]
                   touch.current =
                     start && e.touches.length === 1
@@ -140,9 +193,10 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                       : null
                 }}
                 onTouchEnd={(e) => {
+                  if (plan) return
                   const end = e.changedTouches[0],
                     start = touch.current
-                  if (!multi || !start || !end) return
+                  if (plan || !multi || !start || !end) return
                   const dx = end.clientX - start.x
                   if (
                     Math.abs(dx) > 45 &&
@@ -152,8 +206,23 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                   touch.current = null
                 }}
               >
-                {plan ? (
-                  <FloorPlan home={h} />
+                {plan && h.floorPlan ? (
+                  <Image
+                    fill
+                    unoptimized
+                    src={h.floorPlan}
+                    alt={tr("Alaprajz")}
+                    style={{ objectFit: "contain" }}
+                  />
+                ) : plan ? (
+                  <FloorPlan
+                    home={h}
+                    photoIndex={index}
+                    view={(i) => {
+                      move(i)
+                      showPlan(false)
+                    }}
+                  />
                 ) : (
                   <>
                     <ListingPhoto
@@ -183,7 +252,7 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                         move(i)
                       }}
                     >
-                      <Image unoptimized fill src={photo(id)} alt="" />
+                      <Image unoptimized fill src={homePhoto(h, i)} alt="" />
                     </button>
                   ))}
                   {hasPlan && (
@@ -193,19 +262,46 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                       onClick={() => showPlan(!plan)}
                     >
                       <PanelsTopLeft size={17} />
-                      Alaprajz
+                      {tr("Alaprajz")}
                     </button>
                   )}
                 </div>
+              )}
+              {!plan && h.photos[index]! > 0 && (
+                <SimilarPhotos
+                  items={items}
+                  home={h}
+                  id={h.photos[index]!}
+                  plan={() => showPlan(true)}
+                  open={open}
+                />
               )}
             </section>
             <div>
               <div className="detail-heading">
                 <div>
-                  <h1>{price(h.price)}</h1>
+                  {h.soon && (
+                    <span className="budget-match">
+                      {tr("Hamarosan · előhirdetés")}
+                    </span>
+                  )}
+                  <h1>{tr(homePrice(h))}</h1>
                   <p>{address(h)}</p>
+                  {!h.custom && (
+                    <small className="sample-notice">
+                      {tr(
+                        "Mintahirdetés · illusztrációs fotók",
+                        "Sample listing · illustrative photos"
+                      )}
+                    </small>
+                  )}
                 </div>
                 <div className="contact-block">
+                  {h.soon && watch && (
+                    <button className="chip early-notice" onClick={watch}>
+                      {tr("Értesítést kérek az indulásról")}
+                    </button>
+                  )}
                   <div className="booking-actions">
                     <Button
                       className="action"
@@ -213,12 +309,14 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                       onClick={() => reveal(!phone)}
                     >
                       <Phone />
-                      {phone ? "Telefonszám elrejtése" : "Telefonszám mutatása"}
+                      {phone
+                        ? tr("Telefonszám elrejtése")
+                        : tr("Telefonszám mutatása")}
                     </Button>
                     <Button
                       variant="outline"
-                      aria-label="Üzenet írása"
-                      title="Üzenet írása"
+                      aria-label={tr("Üzenet írása")}
+                      title={tr("Üzenet írása")}
                       onClick={() => set("contact")}
                     >
                       <Mail />
@@ -227,30 +325,36 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
                   {phone && (
                     <div className="contact-number">
                       <b>+36 30 ••• •• ••</b>
-                      <span>Demó · nem hívható</span>
+                      <span>{tr("Demó · nem hívható")}</span>
                       <button
                         className="inline"
                         onClick={() => set("callback")}
                       >
-                        Visszahívást kérek
+                        {tr("Visszahívást kérek")}
                       </button>
                     </div>
                   )}
                   <p className="contact-hint">
-                    A megtekintést telefonon egyeztetheted a hirdetővel.
+                    {tr(
+                      "A megtekintést telefonon egyeztetheted a hirdetővel.",
+                      "Call the advertiser to arrange a viewing."
+                    )}
                   </p>
                 </div>
               </div>
               <dl>
                 {stats.map(([name, value]) => (
                   <div key={name}>
-                    <dt>{name}</dt>
-                    <dd>{value}</dd>
+                    <dt>{tr(String(name))}</dt>
+                    <dd>{tr(String(value))}</dd>
                   </div>
                 ))}
               </dl>
             </div>
           </div>
+          {favorite && <HomeNote key={h.id} id={h.id} />}
+          <AreaFacts home={h} trip={filters.trip} />
+          <VisitList home={h} filters={filters} />
           <PropertyInfo home={h} />
         </div>
         {companion}
@@ -258,7 +362,9 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
       {(panel === "contact" || panel === "callback") && (
         <Modal
           title={
-            panel === "callback" ? "Visszahívás kérése" : "Kapcsolatfelvétel"
+            panel === "callback"
+              ? tr("Visszahívás kérése")
+              : tr("Kapcsolatfelvétel")
           }
           onClose={() => set(null)}
         >
@@ -266,15 +372,24 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
             className="stack"
             onSubmit={(e) => {
               e.preventDefault()
+              if (
+                h.lease &&
+                !storeRequest(
+                  String(new FormData(e.currentTarget).get("message")).trim()
+                )
+              ) {
+                fail(true)
+                return
+              }
               set("sent")
             }}
           >
             <p>
-              {h.seller} · {h.area} · {price(h.price)}
+              {h.seller} · {h.area} · {tr(homePrice(h))}
             </p>
             {panel === "callback" ? (
               <label>
-                Telefonszámod
+                {tr("Telefonszámod")}
                 <input
                   required
                   type="tel"
@@ -287,35 +402,47 @@ export function Detail({ h, favorite, back, toggle, companion }: Props) {
               </label>
             ) : (
               <label>
-                E-mail-címed
+                {tr("E-mail-címed")}
                 <input type="email" placeholder="pelda@email.hu" required />
               </label>
             )}
             <label>
-              Üzenet
+              {tr("Üzenet")}
               <textarea
+                name="message"
+                maxLength={700}
                 required
                 rows={4}
                 defaultValue={
                   panel === "callback"
                     ? "Jó napot kívánok! Kérem, hívjon vissza, hogy egyeztessünk a megtekintésről."
-                    : "Jó napot kívánok! Érdekelne az ingatlan. Mikor tudnám megnézni?"
+                    : request ||
+                      "Jó napot kívánok! Érdekelne az ingatlan. Mikor tudnám megnézni?"
                 }
               />
             </label>
-            <p className="note">Ez egy próba, az üzenetet nem továbbítjuk.</p>
+            <p className="note">
+              {h.lease
+                ? "Csak az üzenet szövegét mentjük. A demó nem küld üzenetet."
+                : "Ez egy próba, az üzenetet nem továbbítjuk."}
+            </p>
+            {failed && <p role="alert">{tr("Nem sikerült a mentés.")}</p>}
             <Button className="action" type="submit">
-              Küldés kipróbálása
+              {h.lease ? tr("Érdeklődés mentése") : tr("Küldés kipróbálása")}
             </Button>
           </form>
         </Modal>
       )}
       {panel === "sent" && (
-        <Modal title="Sikeres próba" onClose={() => set(null)}>
+        <Modal title={tr("Sikeres próba")} onClose={() => set(null)}>
           <div className="stack">
-            <p>Az üzenetet nem mentettük el és nem küldtük el a hirdetőnek.</p>
+            <p>
+              {h.lease
+                ? "Az érdeklődést mentettük."
+                : "Az üzenetet nem mentettük el és nem küldtük el a hirdetőnek."}
+            </p>
             <Button className="action" onClick={() => set(null)}>
-              Rendben
+              {tr("Rendben")}
             </Button>
           </div>
         </Modal>

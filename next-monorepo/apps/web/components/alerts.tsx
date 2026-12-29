@@ -1,3 +1,6 @@
+import { useCopy } from "./language"
+import { TravelFields } from "./travel"
+import { useCatalog } from "@/lib/board"
 import { useState, useRef } from "react"
 import { motion } from "motion/react"
 import Image from "next/image"
@@ -12,10 +15,11 @@ import {
   Trash2,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { homes, photo, price, type Home } from "@/lib/homes"
+import { priceDrop, photo, price, type Home } from "@/lib/homes"
 import {
   withKind,
   labels,
+  enteredBudget,
   matches,
   kinds,
   places,
@@ -50,19 +54,22 @@ const steps = [
 ] as const
 
 function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
+  const tr = useCopy()
+
+  const { items: homes } = useCatalog()
   const items = homes.filter((h) => matches(h, alert.filters))
   return (
     <section className="digest">
       <h3>
-        <Mail size={16} /> E-mail-előnézet
+        <Mail size={16} /> {tr("E-mail-előnézet")}
       </h3>
       <p>
-        {alert.email} · {alert.paused ? "Szünetel" : alert.frequency}
+        {alert.email} · {alert.paused ? tr("Szünetel") : alert.frequency}
       </p>
       <strong>
         {items.length
-          ? items.length + " otthon a keresésed alapján"
-          : "Jelenleg nincs találat"}
+          ? items.length + tr(" otthon a keresésed alapján")
+          : tr("Jelenleg nincs találat")}
       </strong>
       {items.map((h) => {
         const content = (
@@ -75,10 +82,25 @@ function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
               height={42}
             />
             <span>
+              {h.soon
+                ? tr("Hamarosan · ")
+                : alert.filters.follow
+                  ? "Elindult · "
+                  : ""}
               {h.area}
               <small>
-                {price(h.price)} · {h.size} m² · {h.rooms} szoba
+                {price(h.price)} · {h.size} m² · {h.rooms} {tr("szoba")}
               </small>
+              {priceDrop(h) > 0 && (
+                <small className="cut-text">
+                  {enteredBudget(h, alert.filters)
+                    ? tr("Most már belefér a keretedbe")
+                    : tr("Árcsökkenés")}{" "}
+                  · −{price(priceDrop(h))}
+                  {h.details.changedDays &&
+                    " · " + h.details.changedDays + tr(" napja")}
+                </small>
+              )}
             </span>
           </>
         )
@@ -107,11 +129,19 @@ export function Onboarding({
   save: (a: Alert) => void
   cancel: () => void
 }) {
-  const [step, go] = useState(0)
+  const tr = useCopy()
+
+  const [step, go] = useState(initial.filters.follow ? 4 : 0)
   const [f, set] = useState(initial.filters)
   const [frequency, choose] = useState(initial.frequency)
-  const [title, subtitle] = steps[step]!
+  const [title, subtitle] = f.follow
+    ? [
+        "Értesítés az értékesítés indulásáról",
+        "A figyelő ezt az ingatlant követi. A demóban csak előnézet készül.",
+      ]
+    : steps[step]!
   const heading = useRef<HTMLHeadingElement>(null)
+  const { items: homes } = useCatalog()
   const count = homes.filter((h) => matches(h, f)).length
   const invalid =
     (f.min ?? 0) > (f.max ?? Infinity) ||
@@ -151,7 +181,7 @@ export function Onboarding({
           type="number"
           step={key === "min" || key === "max" ? "any" : 1}
           min="0"
-          placeholder="Nincs megadva"
+          placeholder={tr("Nincs megadva")}
           value={f[key] ?? ""}
           onChange={(e) =>
             set({
@@ -174,12 +204,16 @@ export function Onboarding({
       }}
     >
       <div className="actions">
-        <span>Hirdetésfigyelő · {step + 1} / 5</span>
+        <span>
+          {f.follow
+            ? tr("Előhirdetés követése")
+            : tr("Hirdetésfigyelő · ") + (step + 1) + " / 5"}
+        </span>
         <button type="button" className="inline" onClick={cancel}>
-          Mégse
+          {tr("Mégse")}
         </button>
       </div>
-      <Progress step={step} total={steps.length} />
+      {!f.follow && <Progress step={step} total={steps.length} />}
       <motion.div
         key={step}
         initial={{ opacity: 0, x: 14 }}
@@ -211,7 +245,7 @@ export function Onboarding({
               ))}
             </div>
             <label>
-              Település vagy városrész
+              {tr("Település vagy városrész")}
               <select
                 value={
                   selectedDistricts(f.place).length
@@ -222,7 +256,7 @@ export function Onboarding({
                   set({ ...f, place: e.target.value || undefined })
                 }
               >
-                <option value="">Bárhol</option>
+                <option value="">{tr("Bárhol")}</option>
                 {f.place &&
                   !selectedDistricts(f.place).length &&
                   !places.includes(f.place) && <option>{f.place}</option>}
@@ -276,8 +310,12 @@ export function Onboarding({
         {step === 3 && (
           <>
             <HomeFeatures filters={f} change={set} />
+            <TravelFields
+              value={f.trip}
+              change={(trip) => set({ ...f, trip })}
+            />
             <label>
-              Hirdető
+              {tr("Hirdető")}
               <select
                 value={f.seller ?? ""}
                 onChange={(e) =>
@@ -287,9 +325,11 @@ export function Onboarding({
                   })
                 }
               >
-                <option value="">Összes</option>
-                <option>Magánszemély</option>
-                <option>Ingatlanközvetítő</option>
+                <option value="">{tr("Összes")}</option>
+                <option value="Magánszemély">{tr("Magánszemély")}</option>
+                <option value="Ingatlanközvetítő">
+                  {tr("Ingatlanközvetítő")}
+                </option>
               </select>
             </label>
           </>
@@ -299,7 +339,9 @@ export function Onboarding({
             <div className="setup-choices">
               {card(
                 "Naponta",
-                "Az új hirdetések egy reggeli levélben.",
+                f.follow
+                  ? "Az indulást követő reggelen."
+                  : "Az új hirdetések egy reggeli levélben.",
                 frequency === "Naponta",
                 () => choose("Naponta")
               )}
@@ -315,19 +357,21 @@ export function Onboarding({
         )}
       </motion.div>
       <div className="watch-summary" aria-live="polite">
-        <strong>{count} jelenlegi találat</strong>
+        <strong>
+          {count} {tr("jelenlegi találat")}
+        </strong>
         <p>{summary(f)}</p>
         {!count && <p>Új találatra így is beállíthatsz figyelőt.</p>}
       </div>
       <div className="actions">
-        {step > 0 ? (
+        {step > 0 && !f.follow ? (
           <button
             type="button"
             className="inline"
             onClick={() => move(step - 1)}
           >
             <ArrowLeft />
-            Vissza
+            {tr("Vissza")}
           </button>
         ) : (
           <span />
@@ -337,7 +381,7 @@ export function Onboarding({
           className="action"
           disabled={step === 2 && invalid}
         >
-          {step === 4 ? "Figyelő mentése" : "Tovább"}
+          {step === 4 ? tr("Figyelő mentése") : tr("Tovább")}
           <ArrowRight />
         </Button>
       </div>
@@ -362,20 +406,26 @@ export function Watchlist({
   selected: string | null
   filters: Filters
 }) {
+  const tr = useCopy()
+
+  const { items: homes } = useCatalog()
   const [preview, toggle] = useState(selected)
   const [deleting, confirm] = useState<string>()
   return (
     <section className="watchlist stack">
       <div className="actions">
-        <h2>Hirdetésfigyelők ({alerts.length})</h2>
+        <h2>
+          {tr("Hirdetésfigyelők (")}
+          {alerts.length})
+        </h2>
         <Button className="action" onClick={() => configure(filters)}>
           <BellPlus />
-          Új figyelő
+          {tr("Új figyelő")}
         </Button>
       </div>
       {!alerts.length && (
         <div className="watch-empty">
-          <h3>Milyen otthont keresel?</h3>
+          <h3>{tr("Milyen otthont keresel?")}</h3>
           <p>
             Öt rövid lépésben megadhatod, milyen hirdetésekről szeretnél
             értesítést kapni.
@@ -394,11 +444,11 @@ export function Watchlist({
               {summary(a.filters)}
               <ArrowRight />
             </button>
-            <span>{a.paused ? "Szünetel" : a.frequency}</span>
+            <span>{a.paused ? tr("Szünetel") : a.frequency}</span>
           </div>
           <p className="note">
             {a.email} · {homes.filter((h) => matches(h, a.filters)).length}{" "}
-            találat
+            {tr("találat")}
           </p>
           <div className="controls">
             <button
@@ -407,11 +457,11 @@ export function Watchlist({
               onClick={() => toggle(preview === a.id ? null : a.id)}
             >
               <Mail />
-              Előnézet
+              {tr("Előnézet")}
             </button>
             <button className="inline" onClick={() => configure(a.filters, a)}>
               <Pencil />
-              Szerkesztés
+              {tr("Szerkesztés")}
             </button>
             <button
               className="inline"
@@ -424,11 +474,11 @@ export function Watchlist({
               }
             >
               {a.paused ? <Play /> : <Pause />}
-              {a.paused ? "Folytatás" : "Szünet"}
+              {a.paused ? tr("Folytatás") : tr("Szünet")}
             </button>
             <button
               className="circle"
-              aria-label="Figyelő törlése"
+              aria-label={tr("Figyelő törlése")}
               onClick={() => confirm(a.id)}
             >
               <Trash2 />
@@ -436,9 +486,9 @@ export function Watchlist({
           </div>
           {deleting === a.id && (
             <div className="controls">
-              Törlöd a figyelőt?
+              {tr("Törlöd a figyelőt?")}
               <button className="textlink" onClick={() => confirm(undefined)}>
-                Mégse
+                {tr("Mégse")}
               </button>
               <button
                 className="textlink"
@@ -447,7 +497,7 @@ export function Watchlist({
                   confirm(undefined)
                 }}
               >
-                Törlés
+                {tr("Törlés")}
               </button>
             </div>
           )}
@@ -455,8 +505,10 @@ export function Watchlist({
         </article>
       ))}
       <p className="note">
-        Demó. Az értesítések beállításai ebben a böngészőben maradnak. Nem
-        küldünk valódi leveleket.
+        {tr(
+          "A figyelőket elmentjük, de még nem küldünk e-mailt.",
+          "Alerts are saved. Email delivery is not yet available."
+        )}
       </p>
     </section>
   )

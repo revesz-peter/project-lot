@@ -1,5 +1,8 @@
+import { featuredIds, type Ad } from "./seller"
+import { homes } from "./homes"
+import { catalogHome } from "./rentals"
 import { useEffect } from "react"
-import { readLocal, storeLocal, useLocal } from "./local"
+import { useStored, useAccount } from "./account-store"
 
 export const lanes = ["Mentve", "Egyeztetés", "Bejárás"] as const
 export type Stage = (typeof lanes)[number]
@@ -9,51 +12,15 @@ export type BoardState = {
   steps: Record<string, Stage>
 }
 const empty: BoardState = { recent: [], saved: [], steps: {} }
-const key = (email: string) => "board:" + email
 const unique = (ids: string[]) => [...new Set(ids)]
-
-function readBoard(email: string) {
-  return readLocal(
-    key(email),
-    email ? empty : { ...empty, saved: readLocal<string[]>("favorites", []) }
-  )
-}
-export function adoptGuest(email: string) {
-  const guest = readBoard("")
-  const personal = readBoard(email)
-  if (guest.saved.length || guest.recent.length) {
-    const saved = unique([...guest.saved, ...personal.saved])
-    if (
-      storeLocal(key(email), {
-        ...personal,
-        saved,
-        recent: unique([...guest.recent, ...personal.recent]),
-      })
-    )
-      storeLocal(key(""), empty)
-  }
-  for (const name of ["criteria", "priority"]) {
-    const value = readLocal(name, null)
-    if (value !== null && storeLocal(name + ":" + email, value))
-      localStorage.removeItem("ingatlan1:" + name)
-  }
-}
-
-export function useBoard(email: string, id?: string) {
-  const [legacy] = useLocal<string[]>("favorites", [])
-  const [state, save] = useLocal<BoardState>(
-    key(email),
-    email ? empty : { ...empty, saved: legacy }
-  )
+export function useBoard(id?: string) {
+  const store = useAccount()
+  const [state, save] = useStored<BoardState>("board", empty)
   useEffect(() => {
-    if (!id) return
-    const board = readBoard(email)
-    if (board.recent[0] !== id)
-      storeLocal(key(email), {
-        ...board,
-        recent: unique([id, ...board.recent]),
-      })
-  }, [email, id])
+    const board = (store.values.get("board") as BoardState | undefined) ?? empty
+    if (id && board.recent[0] !== id)
+      save({ ...board, recent: unique([id, ...board.recent]) })
+  }, [id, store, save])
   function move(id: string, stage: Stage) {
     return save({
       ...state,
@@ -68,4 +35,37 @@ export function useBoard(email: string, id?: string) {
     return save({ ...state, saved: state.saved.filter((x) => x !== id), steps })
   }
   return { state, move, toggle, save }
+}
+
+export function useCatalog() {
+  const [hidden, save] = useStored<string[]>("hidden", [])
+  const [seller] = useStored<{ ads: Ad[]; office?: { plan: number } }>(
+    "seller-v1",
+    {
+      ads: [],
+    }
+  )
+  const featured = featuredIds(seller.ads, seller.office?.plan)
+  const seeded = homes
+    .filter((h) => !seller.ads.some((a) => a.id === h.id && a.lease))
+    .map((h) => {
+      const ad = seller.ads.find((a) => a.id === h.id && a.seed !== undefined)
+      if (!ad) return h
+      return { ...h, soon: !!ad.soon, featured: featured.has(h.id) }
+    })
+  const published = seller.ads
+    .filter((a) => a.seed === undefined && !a.lease && a.id && a.photos.length)
+    .map((a) => catalogHome({ ...a, featured: featured.has(a.id) }))
+  const all = [...published, ...seeded]
+  return {
+    all,
+    items: all.filter(
+      (h) =>
+        !hidden.includes(h.id) &&
+        !seller.ads.some((a) => a.id === h.id && a.paused)
+    ),
+    hidden: hidden.flatMap((id) => all.filter((h) => h.id === id)),
+    hide: (id: string) => save(unique([id, ...hidden])),
+    restore: (id?: string) => save(id ? hidden.filter((x) => x !== id) : []),
+  }
 }

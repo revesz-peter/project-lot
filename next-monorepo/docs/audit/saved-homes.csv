@@ -1,0 +1,145 @@
+Screen,Width,Heading,Horizontal overflow px,Broken images,axe rule failures
+account,320,Saját táblám,0,0,untested
+account,390,Saját táblám,0,0,0
+account,768,Saját táblám,0,0,untested
+account,1440,Saját táblám,0,0,0
+ads,320,Eladói felület,0,0,untested
+ads,390,Eladói felület,0,0,0
+ads,768,Eladói felület,0,0,untested
+ads,1440,Eladói felület,0,0,0
+alerts,320,Hirdetésfigyelők,0,0,untested
+alerts,390,Hirdetésfigyelők,0,0,0
+alerts,768,Hirdetésfigyelők,0,0,untested
+alerts,1440,Hirdetésfigyelők,0,0,0
+board,320,Mentések,0,0,untested
+board,390,Mentések,0,0,0
+board,768,Mentések,0,0,untested
+board,1440,Mentések,0,0,0
+compare,320,Mentések,0,0,untested
+compare,390,Mentések,0,0,0
+compare,768,Mentések,0,0,untested
+compare,1440,Mentések,0,0,0
+county,320,Környékek és árak,0,0,untested
+county,390,Környékek és árak,0,0,0
+county,768,Környékek és árak,0,0,untested
+county,1440,Környékek és árak,0,0,0
+detail,320,"84,9 M Ft",0,0,untested
+detail,390,"84,9 M Ft",0,0,0
+detail,768,"84,9 M Ft",0,0,untested
+detail,1440,"84,9 M Ft",0,0,0
+edit,320,Hirdetés szerkesztése,0,0,untested
+edit,390,Hirdetés szerkesztése,0,0,0
+edit,768,Hirdetés szerkesztése,0,0,untested
+edit,1440,Hirdetés szerkesztése,0,0,0
+empty,320,0 találat,0,0,untested
+empty,390,0 találat,0,0,0
+empty,768,0 találat,0,0,untested
+empty,1440,0 találat,0,0,0
+filters,320,10 találat,0,0,untested
+filters,390,10 találat,0,0,0
+filters,768,10 találat,0,0,untested
+filters,1440,10 találat,0,0,0
+home,320,Hol keresel ingatlant?,0,0,untested
+home,390,Hol keresel ingatlant?,0,0,0
+home,768,Hol keresel ingatlant?,0,0,untested
+home,1440,Hol keresel ingatlant?,0,0,0
+leads,320,Eladói felület,0,0,untested
+leads,390,Eladói felület,0,0,0
+leads,768,Eladói felület,0,0,untested
+leads,1440,Eladói felület,0,0,0
+login,320,Bejelentkezés,0,0,untested
+login,390,Bejelentkezés,0,0,0
+login,768,Bejelentkezés,0,0,untested
+login,1440,Bejelentkezés,0,0,0
+map,320,Környékek és árak,0,0,untested
+map,390,Környékek és árak,0,0,0
+map,768,Környékek és árak,0,0,untested
+map,1440,Környékek és árak,0,0,0
+pair,320,Mentések,0,0,untested
+pair,390,Mentések,0,0,0
+pair,768,Mentések,0,0,untested
+pair,1440,Mentések,0,0,0
+plan,320,"84,9 M Ft",0,0,untested
+plan,390,"84,9 M Ft",0,0,0
+plan,768,"84,9 M Ft",0,0,untested
+plan,1440,"84,9 M Ft",0,0,0
+plans,320,Eladói felület,0,0,untested
+plans,390,Eladói felület,0,0,0
+plans,768,Eladói felület,0,0,untested
+plans,1440,Eladói felület,0,0,0
+profile,320,Profilom,0,0,untested
+profile,390,Profilom,0,0,0
+profile,768,Profilom,0,0,untested
+profile,1440,Profilom,0,0,0
+promote,320,Eladói felület,0,0,untested
+promote,390,Eladói felület,0,0,0
+promote,768,Eladói felület,0,0,untested
+promote,1440,Eladói felület,0,0,0
+rentAccount,320,Saját táblám,0,0,untested
+rentAccount,390,Saját táblám,0,0,0
+rentAccount,768,Saját táblám,0,0,untested
+rentAccount,1440,Saját táblám,0,0,0
+rentBoard,320,Mentések,0,0,untested
+rentBoard,390,Mentések,0,0,0
+rentBoard,768,Mentések,0,0,untested
+rentBoard,1440,Mentések,0,0,0
+rentCompare,320,Mentések,0,0,untested
+rentCompare,390,Mentések,0,0,0
+rentCompare,768,Mentések,0,0,untested
+rentCompare,1440,Mentések,0,0,0
+rentCounty,320,Környékek és árak,0,0,untested
+rentCounty,390,Környékek és árak,0,0,0
+rentCounty,768,Környékek és árak,0,0,untested
+rentCounty,1440,Környékek és árak,0,0,0
+rentDetail,320,245 000 Ft/hó,0,0,untested
+rentDetail,390,245 000 Ft/hó,0,0,0
+rentDetail,768,245 000 Ft/hó,0,0,untested
+rentDetail,1440,245 000 Ft/hó,0,0,0
+rentEdit,320,Új hirdetés,0,0,untested
+rentEdit,390,Új hirdetés,0,0,0
+rentEdit,768,Új hirdetés,0,0,untested
+rentEdit,1440,Új hirdetés,0,0,0
+rentEmpty,320,0 találat,0,0,untested
+rentEmpty,390,0 találat,0,0,0
+rentEmpty,768,0 találat,0,0,untested
+rentEmpty,1440,0 találat,0,0,0
+rentFilters,320,8 találat,0,0,untested
+rentFilters,390,8 találat,0,0,0
+rentFilters,768,8 találat,0,0,untested
+rentFilters,1440,8 találat,0,0,0
+rentHome,320,Hol keresel ingatlant?,0,0,untested
+rentHome,390,Hol keresel ingatlant?,0,0,0
+rentHome,768,Hol keresel ingatlant?,0,0,untested
+rentHome,1440,Hol keresel ingatlant?,0,0,0
+rentMap,320,Környékek és árak,0,0,untested
+rentMap,390,Környékek és árak,0,0,0
+rentMap,768,Környékek és árak,0,0,untested
+rentMap,1440,Környékek és árak,0,0,0
+rentPair,320,Mentések,0,0,untested
+rentPair,390,Mentések,0,0,0
+rentPair,768,Mentések,0,0,untested
+rentPair,1440,Mentések,0,0,0
+rentPlan,320,245 000 Ft/hó,0,0,untested
+rentPlan,390,245 000 Ft/hó,0,0,0
+rentPlan,768,245 000 Ft/hó,0,0,untested
+rentPlan,1440,245 000 Ft/hó,0,0,0
+rentSaved,320,Mentések,0,0,untested
+rentSaved,390,Mentések,0,0,0
+rentSaved,768,Mentések,0,0,untested
+rentSaved,1440,Mentések,0,0,0
+rentSearch,320,8 találat,0,0,untested
+rentSearch,390,8 találat,0,0,0
+rentSearch,768,8 találat,0,0,untested
+rentSearch,1440,8 találat,0,0,0
+saved,320,Mentések,0,0,untested
+saved,390,Mentések,0,0,0
+saved,768,Mentések,0,0,untested
+saved,1440,Mentések,0,0,0
+search,320,10 találat,0,0,untested
+search,390,10 találat,0,0,0
+search,768,10 találat,0,0,untested
+search,1440,10 találat,0,0,0
+seller,320,Eladói felület,0,0,untested
+seller,390,Eladói felület,0,0,0
+seller,768,Eladói felület,0,0,untested
+seller,1440,Eladói felület,0,0,0

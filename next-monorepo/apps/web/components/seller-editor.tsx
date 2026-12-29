@@ -1,3 +1,9 @@
+import { useCopy } from "./language"
+import { LeaseFields, RentCosts, DealSwitch } from "./lease"
+import { defaultLease } from "@/lib/rentals"
+import { asking } from "@/lib/seller"
+import { homes } from "@/lib/homes"
+import { DemandPreview } from "./demand-preview"
 import { SellerPaste } from "./seller-paste"
 import { useState } from "react"
 import Image from "next/image"
@@ -11,9 +17,9 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { photo, price, money } from "@/lib/homes"
+import { photo, money } from "@/lib/homes"
 import { kinds } from "@/lib/search"
-import { features, title, summary, description, type Ad } from "@/lib/seller"
+import { features, title, description, type Ad } from "@/lib/seller"
 
 export function Thumb({ ad }: { ad: Ad }) {
   return ad.photos[0] ? (
@@ -48,7 +54,10 @@ export function SellerEditor({
   saveDraft: (ad: Ad) => void
   cancel: () => void
 }) {
+  const tr = useCopy()
+
   const [ad, update] = useState(initial)
+  const [prior, setPrior] = useState<Pick<Ad, "cost" | "lease" | "baseline">>()
   const [step, choose] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState("")
@@ -82,14 +91,39 @@ export function SellerEditor({
             onClick={() => move(i)}
             key={s}
           >
-            {i + 1}. {s}
+            {i + 1}. {tr(s)}
           </button>
         ))}
       </div>
       {step === 0 ? (
         <section className="sales-panel sales-flow">
-          <h2>Milyen ingatlant kínálsz?</h2>
-          <SellerPaste ad={ad} apply={change} />
+          <h2>{tr("Milyen ingatlant kínálsz?")}</h2>
+          <DealSwitch
+            rent={!!ad.lease}
+            change={(rent) => {
+              setPrior({
+                cost: ad.cost,
+                lease: ad.lease,
+                baseline: ad.baseline,
+              })
+              const h = homes[ad.seed ?? -1]
+              change(
+                prior ?? {
+                  cost: "",
+                  baseline: undefined,
+                  lease: rent
+                    ? {
+                        ...defaultLease,
+                        common: h?.common ?? 0,
+                        utilities: h?.utilities ?? 0,
+                        district: h?.district,
+                      }
+                    : undefined,
+                }
+              )
+            }}
+          />
+          {!ad.lease && <SellerPaste ad={ad} apply={change} />}
           <div className="pills">
             {kinds.map((k) => (
               <button
@@ -99,46 +133,53 @@ export function SellerEditor({
                 aria-pressed={ad.kind === k}
                 onClick={() => change({ kind: k })}
               >
-                {k}
+                {tr(k)}
               </button>
             ))}
           </div>
           <div className="sales-pair">
             <label>
-              Település
+              {tr("Település")}
               <input
                 required
                 pattern=".*\S.*"
                 maxLength={70}
                 value={ad.city}
                 placeholder="Budapest"
-                onChange={(e) => change({ city: e.target.value })}
+                onChange={(e) =>
+                  change({
+                    city: e.target.value,
+                    lease: ad.lease
+                      ? { ...ad.lease, district: undefined }
+                      : undefined,
+                  })
+                }
               />
             </label>
             <label>
-              Városrész vagy kerület
+              {tr("Városrész vagy kerület")}
               <input
                 maxLength={70}
-                placeholder="XI. kerület"
+                placeholder={tr("XI. kerület", "District XI")}
                 value={ad.area}
                 onChange={(e) => change({ area: e.target.value })}
               />
             </label>
             <label>
-              Irányár (M Ft)
+              {ad.lease ? tr("Bérleti díj (Ft/hó)") : tr("Irányár (M Ft)")}
               <input
                 required
                 type="number"
-                step=".1"
-                min=".1"
-                max="99999"
-                placeholder="84,9"
+                step={ad.lease ? 1 : 0.1}
+                min={ad.lease ? 1 : 0.1}
+                max={ad.lease ? 100000000 : 99999}
+                placeholder={ad.lease ? "335000" : "104,9"}
                 value={ad.cost}
                 onChange={(e) => change({ cost: e.target.value })}
               />
             </label>
             <label>
-              Alapterület (m²)
+              {tr("Alapterület (m²)")}
               <input
                 required
                 type="number"
@@ -150,7 +191,7 @@ export function SellerEditor({
               />
             </label>
             <label>
-              Szobák száma
+              {tr("Szobák száma")}
               <input
                 required
                 type="number"
@@ -163,20 +204,29 @@ export function SellerEditor({
               />
             </label>
             <label>
-              Hirdető
+              {tr("Hirdető")}
               <select
                 value={ad.seller}
                 onChange={(e) =>
                   change({ seller: e.target.value as Ad["seller"] })
                 }
               >
-                <option>Magánszemély</option>
-                <option>Ingatlanközvetítő</option>
+                <option value="Magánszemély">{tr("Magánszemély")}</option>
+                <option value="Ingatlanközvetítő">
+                  {tr("Ingatlanközvetítő")}
+                </option>
               </select>
             </label>
           </div>
+          {ad.lease && (
+            <LeaseFields
+              city={ad.city}
+              value={ad.lease}
+              change={(lease) => change({ lease })}
+            />
+          )}
           <fieldset>
-            <legend>Jellemzők</legend>
+            <legend>{tr("Jellemzők")}</legend>
             <div className="pills">
               {features.map((f) => (
                 <button
@@ -186,7 +236,7 @@ export function SellerEditor({
                   aria-pressed={ad.features.includes(f)}
                   onClick={() => change({ features: toggle(ad.features, f) })}
                 >
-                  {f}
+                  {tr(f)}
                 </button>
               ))}
             </div>
@@ -194,7 +244,7 @@ export function SellerEditor({
         </section>
       ) : step === 1 ? (
         <section className="sales-panel sales-flow">
-          <h2>Mutasd meg az otthonod</h2>
+          <h2>{tr("Mutasd meg az otthonod")}</h2>
           <p>
             Tölts fel legfeljebb 8 fotót, vagy válassz a mintaképekből. Az első
             lesz a borítókép.
@@ -205,7 +255,7 @@ export function SellerEditor({
                 <div key={src}>
                   <button
                     type="button"
-                    aria-label="Legyen borítókép"
+                    aria-label={tr("Legyen borítókép")}
                     aria-pressed={i === 0}
                     onClick={() =>
                       change({
@@ -224,7 +274,7 @@ export function SellerEditor({
                   <button
                     type="button"
                     className="sales-remove"
-                    aria-label="Fotó törlése"
+                    aria-label={tr("Fotó törlése")}
                     onClick={() => change({ photos: toggle(ad.photos, src) })}
                   >
                     <X size={14} />
@@ -235,7 +285,7 @@ export function SellerEditor({
           )}
           <input
             type="file"
-            aria-label="Fotók feltöltése"
+            aria-label={tr("Fotók feltöltése")}
             disabled={busy || ad.photos.length >= 8}
             multiple
             accept="image/jpeg,image/png,image/webp"
@@ -265,14 +315,14 @@ export function SellerEditor({
               }
             }}
           />
-          {busy && <TileStatus label="Fotók előkészítése…" />}
+          {busy && <TileStatus label={tr("Fotók előkészítése…")} />}
           {error && <p role="alert">{error}</p>}
           <div className="sales-photos">
             {[1, 8, 3, 16, 11, 12].map(photo).map((src, i) => (
               <button
                 type="button"
                 key={src}
-                aria-label={"Mintakép " + (i + 1)}
+                aria-label={tr("Mintakép ") + (i + 1)}
                 disabled={
                   busy || (!ad.photos.includes(src) && ad.photos.length >= 8)
                 }
@@ -286,7 +336,7 @@ export function SellerEditor({
           </div>
           <div className="sales-plan">
             <label>
-              Alaprajz (opcionális)
+              {tr("Alaprajz (opcionális)")}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -314,7 +364,7 @@ export function SellerEditor({
               <>
                 <Image
                   src={ad.floorPlan}
-                  alt="Feltöltött alaprajz"
+                  alt={tr("Feltöltött alaprajz")}
                   width={400}
                   height={300}
                   unoptimized
@@ -325,18 +375,21 @@ export function SellerEditor({
                   className="chip"
                   onClick={() => change({ floorPlan: undefined })}
                 >
-                  Alaprajz törlése
+                  {tr("Alaprajz törlése")}
                 </button>
               </>
             )}
           </div>
           <label>
-            Leírás
+            {tr("Leírás")}
             <textarea
               maxLength={4000}
               rows={5}
               value={ad.description}
-              placeholder="Milyen itt élni? Mit érdemes tudni a környékről?"
+              placeholder={tr(
+                "Milyen itt élni? Mit érdemes tudni a környékről?",
+                "What is it like to live here? What should people know about the area?"
+              )}
               onChange={(e) => change({ description: e.target.value })}
             />
           </label>
@@ -345,10 +398,10 @@ export function SellerEditor({
             type="button"
             onClick={() => preview(tryText ? undefined : Date.now())}
           >
-            <Sparkles /> Lea szövegjavaslata · {money(1990)}
+            <Sparkles /> {tr("Lea szövegjavaslata ·")} {money(1990)}
           </button>
           {tryText && (
-            <LeaPause at={tryText} label="Leírás összeállítása…">
+            <LeaPause at={tryText} label={tr("Leírás összeállítása…")}>
               <div className="sales-callout">
                 <p>{description(ad)}</p>
                 <button
@@ -360,7 +413,7 @@ export function SellerEditor({
                     optimize(true)
                   }}
                 >
-                  Szöveg használata a demóban
+                  {tr("Szöveg használata a demóban")}
                 </button>
               </div>
             </LeaPause>
@@ -397,25 +450,60 @@ export function SellerEditor({
                     width={100}
                     height={75}
                     src={src}
-                    alt={"Fotó " + (i + 1)}
+                    alt={tr("Fotó ") + (i + 1)}
                   />
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <h2>{price(+ad.cost)}</h2>
+            <div
+              className="sales-buttons publication-status"
+              role="group"
+              aria-label={tr("Megjelenés")}
+            >
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={!ad.soon}
+                onClick={() => change({ soon: false })}
+              >
+                {ad.lease ? tr("Kiadó") : tr("Eladó")}
+              </button>
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={!!ad.soon}
+                onClick={() => change({ soon: true })}
+              >
+                {tr("Hamarosan")}
+              </button>
+            </div>
+            {ad.soon && (
+              <p>
+                Előhirdetésként mérheted fel a keresletet. A Hirdetéseim alatt
+                indíthatod a hirdetést.
+              </p>
+            )}
+            <h2 className="review-price">{asking(ad)}</h2>
             <h3>{title(ad)}</h3>
-            <p>{summary(ad)}</p>
+            <p>
+              {ad.kind} · {ad.size} m² · {ad.rooms} {tr("szoba")}
+            </p>
             <p>{ad.features.join(" · ")}</p>
             <p>{ad.description}</p>
             <p>{ad.seller}</p>
+            {ad.lease ? (
+              <RentCosts ad={ad} lease={ad.lease} />
+            ) : (
+              <DemandPreview ad={ad} draft />
+            )}
             {ad.floorPlan && (
               <div className="sales-plan">
-                <h3>Alaprajz</h3>
+                <h3>{tr("Alaprajz")}</h3>
                 <Image
                   src={ad.floorPlan}
-                  alt="Alaprajz"
+                  alt={tr("Alaprajz")}
                   width={480}
                   height={360}
                   unoptimized
@@ -431,7 +519,7 @@ export function SellerEditor({
           className="inline"
           onClick={() => (step ? move(step - 1) : cancel())}
         >
-          <ArrowLeft /> {step ? "Vissza" : "Mégse"}
+          <ArrowLeft /> {step ? tr("Vissza") : tr("Mégse")}
         </button>
         <div className="sales-buttons">
           {!ad.id && (
@@ -441,7 +529,7 @@ export function SellerEditor({
               className="chip"
               onClick={() => saveDraft(ad)}
             >
-              Piszkozat mentése
+              {tr("Piszkozat mentése")}
             </button>
           )}
           <Button
@@ -452,18 +540,19 @@ export function SellerEditor({
           >
             {step === 2
               ? ad.id
-                ? "Módosítások mentése"
-                : "Közzététel a demóban"
+                ? tr("Módosítások mentése")
+                : ad.soon
+                  ? tr("Előhirdetés mentése")
+                  : tr("Közzététel a demóban")
               : step === 1
-                ? "Előnézet"
-                : "Tovább"}
+                ? tr("Előnézet")
+                : tr("Tovább")}
             <ArrowRight />
           </Button>
         </div>
       </div>
       <p className="note">
-        A hirdetés és a fotók csak ebben a böngészőben maradnak. Az alapfeladás
-        ingyenes.
+        A hirdetés és a fotók nem nyilvánosak. Az alapfeladás ingyenes.
       </p>
     </form>
   )

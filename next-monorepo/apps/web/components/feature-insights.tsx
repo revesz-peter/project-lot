@@ -1,3 +1,4 @@
+import { useCopy } from "./language"
 import { useState, type ReactNode } from "react"
 import Image from "next/image"
 import { Check, Dot, Mail } from "lucide-react"
@@ -68,6 +69,8 @@ function Choices({
 }
 
 export function MarketDemand() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(1)
   const prices = [target, asking, asking + 5]
   const amount = prices[choice]!
@@ -116,13 +119,13 @@ export function MarketDemand() {
         ))}
       </div>
       <div className="story-key">
-        <span>Belefér a keretbe</span>
-        <span>Keret felett</span>
+        <span>{tr("Belefér a keretbe")}</span>
+        <span>{tr("Keret felett")}</span>
       </div>
       <div className="story-interact">
-        <span>Próbálj ki más árat</span>
+        <span>{tr("Próbálj ki más árat")}</span>
         <Choices
-          label="Irányár"
+          label={tr("Irányár")}
           selected={choice}
           choose={choose}
           labels={prices.map(price)}
@@ -175,6 +178,8 @@ const results = metrics.map((name, i) => {
   return { name, recent, count, prev }
 })
 export function Performance() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(0)
   const { recent, count, prev, name } = results[choice]!
   const scale = Math.max(...recent)
@@ -191,7 +196,7 @@ export function Performance() {
         </>
       }
     >
-      <div className="story-metrics" role="group" aria-label="Mutató">
+      <div className="story-metrics" role="group" aria-label={tr("Mutató")}>
         {results.map((r, i) => (
           <button
             key={r.name}
@@ -207,7 +212,7 @@ export function Performance() {
       <div
         className="story-histogram"
         role="img"
-        aria-label={name + " naponta, összesen " + count}
+        aria-label={name + tr(" naponta, összesen ") + count}
       >
         {recent.map((n, i) => (
           <i
@@ -218,8 +223,8 @@ export function Performance() {
         ))}
       </div>
       <div className="story-axis">
-        <span>30 napja</span>
-        <span>Ma</span>
+        <span>{tr("30 napja")}</span>
+        <span>{tr("Ma")}</span>
       </div>
       <p className="story-context">
         <b>+{Math.round(100 * (count / prev - 1))}%</b> az előző 30 naphoz
@@ -230,6 +235,8 @@ export function Performance() {
 }
 
 export function CompareHomes() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(0)
   const values = saved.map((h) => (choice ? h.price : monthly(h)))
   const low = Math.min(...values)
@@ -247,7 +254,7 @@ export function CompareHomes() {
       }
     >
       <Choices
-        label="Összehasonlítás"
+        label={tr("Összehasonlítás")}
         labels={["Havi fenntartás", "Vételár"]}
         choose={choose}
         selected={choice}
@@ -279,6 +286,8 @@ export function CompareHomes() {
 }
 
 export function SearchWatch() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(1)
   const prices = [70, 85, 115]
   const nearby = homes.filter((h) =>
@@ -306,16 +315,16 @@ export function SearchWatch() {
       }
     >
       <div className="story-interact">
-        <span>Árhatár</span>
+        <span>{tr("Árhatár")}</span>
         <Choices
-          label="Árhatár"
+          label={tr("Árhatár")}
           labels={prices.map(price)}
           selected={choice}
           choose={choose}
         />
       </div>
       <div className="story-watch">
-        <b>{found.length}</b> megfelelő lakás
+        <b>{found.length}</b> {tr("megfelelő lakás")}
       </div>
       <div className="story-homes">
         {nearby.map((h) => (
@@ -333,13 +342,13 @@ export function SearchWatch() {
                 <b>{price(h.price)}</b>
               </div>
               <small>
-                {h.size} m² · {h.rooms} szoba
+                {h.size} m² · {h.rooms} {tr("szoba")}
               </small>
             </div>
             {found.includes(h) ? (
-              <Check size={18} aria-label="Megfelel" />
+              <Check size={18} aria-label={tr("Megfelel")} />
             ) : (
-              <Dot size={18} aria-label="Keret felett" />
+              <Dot size={18} aria-label={tr("Keret felett")} />
             )}
           </div>
         ))}
@@ -349,6 +358,8 @@ export function SearchWatch() {
 }
 
 export function PriceAdvice() {
+  const tr = useCopy()
+
   const median = Math.round((comparable * Number(ad.size)) / 1e5) / 10
   const [goal, choose] = useState(0)
   const cost = goal ? target : median
@@ -372,7 +383,7 @@ export function PriceAdvice() {
       }
     >
       <Choices
-        label="Eladási cél"
+        label={tr("Eladási cél")}
         labels={["Környék árai", "Több érdeklődő"]}
         selected={goal}
         choose={choose}
@@ -451,6 +462,8 @@ export function AlertMail() {
 }
 
 export function DistrictExample() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(0)
   const options = market.filter((row) =>
     ["XI. kerület", "XIII. kerület", "XIV. kerület"].includes(row.name)
@@ -468,7 +481,7 @@ export function DistrictExample() {
       }
     >
       <Choices
-        label="Budapesti kerület"
+        label={tr("Budapesti kerület")}
         labels={options.map((item) => item.name)}
         selected={choice}
         choose={choose}
@@ -501,7 +514,7 @@ export function DistrictExample() {
         <div aria-live="polite">
           <b>{size} m²</b>
           <span>{money(selected.price * 1000)}/m²</span>
-          <span>{valueLabel("growth", selected.growth)} egy év alatt</span>
+          <span>{valueLabel("growth", selected.growth)} 12 hét alatt</span>
         </div>
       </div>
     </Insight>
@@ -509,6 +522,8 @@ export function DistrictExample() {
 }
 
 export function BoardExample() {
+  const tr = useCopy()
+
   const [steps, setSteps] = useState<Stage[]>([...lanes])
   const visiting = steps.filter((s) => s === "Bejárás").length
   return (
@@ -544,7 +559,7 @@ export function BoardExample() {
               </small>
             </div>
             <select
-              aria-label={h.area + " állapota"}
+              aria-label={h.area + tr(" állapota")}
               value={steps[i]}
               onChange={(event) => {
                 const stage = event.target.value as Stage
@@ -563,6 +578,8 @@ export function BoardExample() {
 }
 
 export function ListingExample() {
+  const tr = useCopy()
+
   const [choice, choose] = useState(1)
   const home = saved[0]!
   return (
@@ -575,7 +592,7 @@ export function ListingExample() {
       }
     >
       <Choices
-        label="Hirdetés nézete"
+        label={tr("Hirdetés nézete")}
         labels={["Fotó", "Alaprajz"]}
         selected={choice}
         choose={choose}

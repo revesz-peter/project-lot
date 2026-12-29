@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { useTransactionPrep } from "./transaction-prep"
+import { useCopy } from "./language"
+import { MonthlyComparison } from "./monthly-comparison"
+import { useCatalog } from "@/lib/board"
+import { useMessageRecall } from "./lea-input"
+import { startTransition, useRef, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { LeaPanel } from "./lea-panel"
 import { LeaPause } from "./tile-field"
@@ -17,7 +23,16 @@ import {
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Modal } from "@workspace/ui/components/dialog"
-import { type Home, homes, price, photo, money, perMeter } from "@/lib/homes"
+import {
+  address,
+  homePrice,
+  depositAmount,
+  rentAmount,
+  type Home,
+  homePhoto,
+  money,
+  perMeter,
+} from "@/lib/homes"
 import { listingAnswer } from "@/lib/listing-answer"
 import { type Filters, labels, matches } from "@/lib/search"
 import {
@@ -34,20 +49,37 @@ import {
 } from "@/lib/lea"
 import {
   ConversationLog,
+  messageHistory,
   type ListingMessage,
   type Conversation,
 } from "./conversation"
 import { Orb } from "./brand"
 
+function englishComparison(a: Home, b: Home) {
+  const change = (delta: number) =>
+    delta === 0
+      ? "the same"
+      : money(Math.abs(delta)) + (delta < 0 ? " less" : " more")
+  const monthly = change(cost(a) - cost(b))
+  const place = a.area || a.city
+  if (a.lease && b.lease) {
+    const upfront = (h: Home) => rentAmount(h) + depositAmount(h)
+    return `${place} costs ${monthly} per month. The first rent payment and deposit together cost ${change(upfront(a) - upfront(b))}.`
+  }
+  return `${place} costs ${change(Math.round((a.price - b.price) * 1e6))} to buy. Utilities and building charges cost ${monthly} per month.`
+}
+
 export function LeaHeader({
   expanded,
   onToggle,
-  label = "Segíts választani",
+  label = "Kérdezz Leától",
 }: {
   expanded: boolean
   onToggle: (open: boolean) => void
   label?: string
 }) {
+  const tr = useCopy()
+
   return (
     <header className="lea-header actions">
       <h2>
@@ -60,7 +92,7 @@ export function LeaHeader({
         type="button"
         onClick={() => onToggle(!expanded)}
       >
-        {expanded ? "Bezárás" : label}
+        {expanded ? tr("Bezárás") : tr(label)}
         <ChevronDown />
       </button>
     </header>
@@ -80,7 +112,30 @@ type Props = Context & {
   saved: string[]
   recent: string[]
   search: (filters: Filters) => void
-  compare: (h: Home, other: Home) => void
+  compare?: (h: Home, other: Home) => void
+}
+
+function englishStory(h: Home, tr: ReturnType<typeof useCopy>) {
+  if (h.lease) {
+    return {
+      intro: `Rent is ${money(rentAmount(h))}. With utilities and building charges, expect about ${money(cost(h))} per month.`,
+      strength: `${tr(h.lease.furnished)} ${tr(h.kind).toLowerCase()}. ${h.lease.pets ? "Pets are welcome. " : ""}Available ${tr(h.details.available).toLowerCase()}.`,
+      caution: `Budget ${money(rentAmount(h) + depositAmount(h))} for the first month and deposit. The minimum stay is ${h.lease.months} months. Check the notice period.`,
+    }
+  }
+  const { diff } = market(h)
+  const intro =
+    Number.isFinite(diff) && diff !== 0
+      ? `The price per m² is ${Math.abs(diff)}% ${diff > 0 ? "above" : "below"} the average for similar sample listings.`
+      : `The asking price is ${money(perMeter(h))} per m².`
+  return {
+    intro,
+    strength:
+      `${h.rooms} ${h.rooms === 1 ? "room" : "rooms"} across ${h.size} m².` +
+      (h.balcony ? ` There’s a ${h.balcony} m² balcony.` : "") +
+      (h.metro ? ` The metro is a ${h.metro}-minute walk away.` : ""),
+    caution: `Utilities and building charges total ${money(cost(h))} a month. Ask for recent bills, including a winter month.`,
+  }
 }
 
 function Reading({
@@ -94,7 +149,11 @@ function Reading({
   priority: Priority
   preview?: boolean
 }) {
-  const { intro, strength, caution } = story(h, filters, priority)
+  const tr = useCopy()
+
+  const { i18n } = useTranslation()
+  const { intro, strength, caution } =
+    i18n.language === "en" ? englishStory(h, tr) : story(h, filters, priority)
   const total = intro.length + strength.length + caution.length
   const [position, finish] = useTyping(total, 3800)
   const done = position >= total
@@ -118,20 +177,20 @@ function Reading({
       <div>
         <CircleCheck />
         <p>
-          <b>Ami mellette szól</b>
+          <b>{tr("Ami mellette szól")}</b>
           {line(strength, intro.length)}
         </p>
       </div>
       <div>
         <CircleAlert />
         <p>
-          <b>Amire figyelnék</b>
+          <b>{tr("Amire figyelnék")}</b>
           {line(caution, intro.length + strength.length)}
         </p>
       </div>
       {!done && (
         <button className="skip" onClick={finish}>
-          Teljes szöveg
+          {tr("Teljes szöveg")}
         </button>
       )}
     </div>
@@ -151,6 +210,8 @@ export function Lea({
   saved,
   recent,
 }: Props) {
+  const tr = useCopy()
+
   const [expanded, expand] = useState(false)
   const [opened] = useState(() => {
     const latest = session.listings?.at(-1)
@@ -176,12 +237,26 @@ export function Lea({
     }
   }
   const [dismissed, dismiss] = useState(false)
-  const prompt = !dismissed ? sharedPreference(saved, filters) : undefined
+  const { items: inventory } = useCatalog()
+  const prompt =
+    !h.lease && !dismissed
+      ? sharedPreference(saved, filters, inventory)
+      : undefined
   const brief = labels(filters)
-  const other = baseline(h, items, saved, recent, filters, priority)
+  const other = baseline(
+    h,
+    items,
+    saved,
+    recent,
+    filters,
+    priority,
+    h.lease ? items : inventory
+  )
   function action(fn: () => void) {
-    expand(false)
-    fn()
+    startTransition(() => {
+      expand(false)
+      fn()
+    })
   }
   function content() {
     return (
@@ -190,9 +265,9 @@ export function Lea({
         <div className="reading-body" ref={reading}>
           <ConversationLog session={session} currentHome={h.id} />
           <p className="chat-home">
-            {h.area} · {price(h.price)}
+            {h.area || h.city} · {tr(homePrice(h))}
           </p>
-          <LeaPause at={opened} label="Ár és környék összevetése" reserve>
+          <LeaPause at={opened} label={tr("Ár és környék összevetése")} reserve>
             <Reading h={h} filters={filters} priority={priority} />
           </LeaPause>
           <div className="lea-data">
@@ -200,47 +275,65 @@ export function Lea({
               <details className="check-list">
                 <summary>
                   {criteria(h, filters).filter((c) => c.met).length} /{" "}
-                  {brief.length} feltétel teljesül
+                  {brief.length} {tr("feltétel teljesül")}
                 </summary>
                 <Criteria h={h} filters={filters} />
               </details>
             )}
-            <MarketFacts h={h} open={(x) => action(() => open(x))} />
+            <MarketFacts
+              items={h.lease ? items : undefined}
+              h={h}
+              open={(x) => action(() => open(x))}
+            />
             <div className="monthly-line line">
-              <span>Havi kiadás</span>
+              <span>{tr("Havi kiadás")}</span>
               <strong>{money(cost(h))}</strong>
             </div>
+            {h.lease && (
+              <div className="monthly-line line">
+                <span>{tr("Első lakbér és kaució")}</span>
+                <strong>{money(rentAmount(h) + depositAmount(h))}</strong>
+              </div>
+            )}
           </div>
-          <div className="versus">
-            <button
-              className="other-home"
-              onClick={() => action(() => open(other.home))}
-            >
-              <Image
-                unoptimized
-                width={56}
-                height={42}
-                alt=""
-                src={photo(other.home.photos[0]!)}
-              />
-              <span>
-                <small>{other.source}</small>
-                <strong>
-                  {other.home.area} · {price(other.home.price)}
-                </strong>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-            <p>{tradeoff(h, other.home, filters, priority)}</p>
-            <Button
-              className="compare-action action"
-              variant="outline"
-              onClick={() => action(() => compare(h, other.home))}
-            >
-              <ArrowLeftRight />
-              Összehasonlítás
-            </Button>
-          </div>
+          {other && compare && (
+            <div className="versus">
+              <button
+                className="other-home"
+                onClick={() => action(() => open(other.home))}
+              >
+                <Image
+                  unoptimized
+                  width={56}
+                  height={42}
+                  alt=""
+                  src={homePhoto(other.home, 0)}
+                />
+                <span>
+                  <small>{other.source}</small>
+                  <strong>
+                    {other.home.area || other.home.city} ·{" "}
+                    {tr(homePrice(other.home))}
+                  </strong>
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              <p>
+                {tr(
+                  tradeoff(h, other.home, filters, priority),
+                  englishComparison(h, other.home)
+                )}
+              </p>
+              <Button
+                className="compare-action action"
+                variant="outline"
+                onClick={() => action(() => compare(h, other.home))}
+              >
+                <ArrowLeftRight />
+                {tr("Összehasonlítás")}
+              </Button>
+            </div>
+          )}
           {prompt && (
             <div className="pattern">
               <p>{prompt.question}</p>
@@ -249,10 +342,10 @@ export function Lea({
                   className="chip"
                   onClick={() => action(() => search(prompt.next))}
                 >
-                  Igen, {prompt.count} találat
+                  {tr("Igen,")} {prompt.count} {tr("találat")}
                 </button>
                 <button className="textlink" onClick={() => dismiss(true)}>
-                  Most nem
+                  {tr("Most nem")}
                 </button>
               </div>
             </div>
@@ -267,7 +360,7 @@ export function Lea({
           }}
           search={(f) => action(() => search(f))}
           h={h}
-          other={other.home}
+          other={other?.home}
           priority={priority}
           filters={filters}
         />
@@ -308,25 +401,45 @@ export function Lea({
 }
 
 function Criteria({ h, filters }: { h: Home; filters: Filters }) {
+  const tr = useCopy()
+
   return (
     <ul>
       {criteria(h, filters).map((c) => (
         <li key={c.key}>
           {c.met ? <Check /> : c.unknown ? <Minus /> : <X />}
           {c.label}
-          <span>{c.met ? "Igen" : c.unknown ? "Nincs adat" : "Nem"}</span>
+          <span>
+            {c.met ? tr("Igen") : c.unknown ? tr("Nincs adat") : tr("Nem")}
+          </span>
         </li>
       ))}
     </ul>
   )
 }
 
-function MarketFacts({ h, open }: { h: Home; open: Context["open"] }) {
-  const { peers, avg } = market(h)
+function MarketFacts({
+  h,
+  open,
+  items,
+}: {
+  h: Home
+  items?: Home[]
+  open: Context["open"]
+}) {
+  const tr = useCopy()
+
+  const { items: inventory } = useCatalog()
+  const { peers, avg } = market(h, items)
+  if (!peers.length) return null
   const unit = perMeter(h)
   return (
     <details className="market-info">
-      <summary>Négyzetméterárak a mintában</summary>
+      <summary>
+        {h.lease
+          ? tr("Havi lakbér négyzetméterenként")
+          : tr("Négyzetméterárak a mintában")}
+      </summary>
       {(
         [
           ["Ez az ingatlan", unit],
@@ -335,7 +448,7 @@ function MarketFacts({ h, open }: { h: Home; open: Context["open"] }) {
       ).map(([label, n]) => (
         <div className="stat" key={label}>
           <div className="line">
-            {label}
+            {tr(label)}
             <b>{money(n)}/m²</b>
           </div>
           <div>
@@ -344,14 +457,16 @@ function MarketFacts({ h, open }: { h: Home; open: Context["open"] }) {
         </div>
       ))}
       <p className="note mt-3">
-        {peers.length} másik {h.kind.toLowerCase()} a mintában
+        {peers.length} {tr("másik")} {h.kind.toLowerCase()} {tr("a mintában")}
       </p>
-      {peers.map((p) => (
-        <button key={p.id} className="line" onClick={() => open(p)}>
-          {p.area}
-          <b>{money(perMeter(p))}/m²</b>
-        </button>
-      ))}
+      {peers
+        .filter((p) => (items ?? inventory).some((item) => item.id === p.id))
+        .map((p) => (
+          <button key={p.id} className="line" onClick={() => open(p)}>
+            {p.area}
+            <b>{money(perMeter(p))}/m²</b>
+          </button>
+        ))}
     </details>
   )
 }
@@ -369,21 +484,33 @@ function Questions({
   session: Conversation
   add: Props["add"]
   h: Home
-  other: Home
+  other?: Home
   filters: Filters
   priority: Priority
 }) {
+  const tr = useCopy()
+
   const [question, ask] = useState("")
+  const prep = useTransactionPrep({
+    id: h.id,
+    label: address(h),
+    asking: homePrice(h),
+    rent: !!h.lease,
+  })
+  const recall = useMessageRecall(messageHistory(session), question, ask)
   const latest = session.listings?.at(-1)
   const last = latest?.homeId === h.id ? (latest.question ?? "") : ""
-  const proposal = refine(last, h, filters)
+  const { items: inventory } = useCatalog()
+  const proposal = !h.lease && refine(last, h, filters, inventory)
   function answer(text: string) {
-    const proposed = refine(text, h, filters)
-    const previousHome = homes.find((item) => item.id === previous?.homeId)
+    recall.reset()
+    if (prep.handle(text)) return
+    const proposed = !h.lease && refine(text, h, filters, inventory)
+    const previousHome = inventory.find((item) => item.id === previous?.homeId)
     const reply = listingAnswer(
       text,
       h,
-      previousHome ?? other,
+      h.lease ? undefined : (previousHome ?? other),
       filters,
       priority
     )
@@ -405,10 +532,10 @@ function Questions({
   const previous = session.listings
     ?.slice()
     .reverse()
-    .find((m) => m.homeId !== h.id)
+    .find((m) => m.homeId && m.homeId !== h.id)
   const suggested =
     previous?.question &&
-    !refine(previous.question, h, filters) &&
+    !refine(previous.question, h, filters, inventory) &&
     previous.question.length < 45
       ? previous.question
       : h.kind === "Lakás"
@@ -416,17 +543,38 @@ function Questions({
         : "Van garázs?"
   return (
     <div className="qa">
-      {proposal && (
-        <button className="chip" onClick={() => search(proposal.next)}>
-          Keresés megnyitása <ArrowRight size={14} />
+      {prep.dialog}
+      {!h.lease && (
+        <button
+          type="button"
+          className="chip"
+          onClick={() => prep.open("offer")}
+        >
+          {tr("Vételi ajánlat", "Written offer")}
         </button>
       )}
-      {[
-        last === suggested ? "Milyen a fűtés?" : suggested,
-        refine("Mutass olcsóbbat", h, filters)?.count && !proposal
-          ? "Mutass olcsóbbat"
-          : "Mire kérdezzek rá?",
-      ]
+      {proposal && (
+        <button className="chip" onClick={() => search(proposal.next)}>
+          {tr("Keresés megnyitása")} <ArrowRight size={14} />
+        </button>
+      )}
+      {(h.lease
+        ? [
+            "Mennyi a kaució?",
+            h.layout ? "Milyen az alaprajz?" : "Hozhatok kisállatot?",
+            "Mikor költözhetek?",
+          ]
+        : [
+            last === suggested ? "Milyen a fűtés?" : suggested,
+            ...(h.layout && last !== "Milyen az alaprajz?"
+              ? ["Milyen az alaprajz?"]
+              : []),
+            refine("Mutass olcsóbbat", h, filters, inventory)?.count &&
+            !proposal
+              ? "Mutass olcsóbbat"
+              : "Mire kérdezzek rá?",
+          ]
+      )
         .filter((s, i, all) => all.indexOf(s) === i)
         .map((s) => (
           <button
@@ -448,16 +596,20 @@ function Questions({
         }}
       >
         <input
-          aria-label="Kérdés Leának"
-          placeholder="Kérdezz Leától..."
-          maxLength={170}
+          aria-label={tr("Kérdés Leának")}
+          placeholder={tr("Kérdezz Leától...")}
+          maxLength={500}
           value={question}
-          onChange={(e) => ask(e.target.value)}
+          onKeyDown={recall.onKeyDown}
+          onChange={(e) => {
+            recall.reset()
+            ask(e.target.value)
+          }}
         />
         <button
           type="submit"
           className="circle"
-          aria-label="Kérdés küldése"
+          aria-label={tr("Kérdés küldése")}
           disabled={!question.trim()}
         >
           <ArrowUp />
@@ -468,30 +620,57 @@ function Questions({
 }
 
 export function Comparison({
+  homes,
   initial,
   filters,
   priority,
   close,
   open,
 }: {
+  homes: Home[]
   initial: [Home, Home]
   filters: Filters
   priority: Priority
   close: () => void
   open: Context["open"]
 }) {
+  const tr = useCopy()
+
   const [[a, b], choose] = useState(initial)
-  const rows: [string, (h: Home) => ReactNode][] = [
-    ["Irányár", (h) => price(h.price)],
+  const display = (v: ReactNode) => (typeof v === "string" ? tr(v) : v)
+  type Row = [string, (h: Home) => ReactNode]
+  const terms: Row[] = a.lease
+    ? [
+        [
+          "Kaució",
+          (h) => money(depositAmount(h)) + " (" + h.lease!.deposit + " hó)",
+        ],
+        [
+          "Első lakbér és kaució",
+          (h) => money(rentAmount(h) + depositAmount(h)),
+        ],
+        ["Minimum időtartam", (h) => h.lease!.months + " hónap"],
+        ["Bútorozottság", (h) => h.lease!.furnished],
+        ["Kisállat", (h) => (h.lease!.pets ? "Hozható" : "Nem hozható")],
+        ["Közös költség", (h) => money(h.common)],
+        ["Becsült rezsi", (h) => money(h.utilities)],
+      ]
+    : []
+  const rows: Row[] = [
+    [a.lease ? "Lakbér" : "Irányár", homePrice],
+    ...terms,
     ["Havi kiadás", (h) => money(cost(h))],
     ["Alapterület", (h) => h.size + " m²"],
     ["Szobák", (h) => h.rooms],
-    ["Négyzetméterár", (h) => money(perMeter(h)) + "/m²"],
-    ["Állapot", (h) => h.details.condition],
-    ["Építés éve", (h) => String(h.details.built)],
-    ["Fűtés", (h) => h.details.heating],
-    ["Energetika", (h) => h.details.energy],
-    ["Parkolás", (h) => h.details.parking],
+    [
+      a.lease ? "Lakbér/m²" : "Négyzetméterár",
+      (h) => money(perMeter(h)) + "/m²",
+    ],
+    ["Állapot", (h) => h.details.condition || "—"],
+    ["Építés éve", (h) => h.details.built || "—"],
+    ["Fűtés", (h) => h.details.heating || "—"],
+    ["Energetika", (h) => h.details.energy || "—"],
+    ["Parkolás", (h) => h.details.parking || "—"],
     ["Költözhető", (h) => h.details.available],
     ["Erkély", (h) => (h.balcony ? h.balcony + " m²" : "—")],
     ["Lift", (h) => (h.lift === undefined ? "—" : h.lift ? "Van" : "Nincs")],
@@ -511,7 +690,7 @@ export function Comparison({
   ]
   const checks = labels(filters)
   return (
-    <Modal title="Összehasonlítás" wide onClose={close}>
+    <Modal title={tr("Összehasonlítás")} wide onClose={close}>
       <div className="compare">
         <div className="duo">
           {[a, b].map((h, i) => (
@@ -521,12 +700,14 @@ export function Comparison({
                   width={432}
                   height={324}
                   unoptimized
-                  src={photo(h.photos[0]!)}
-                  alt={h.area + " megnyitása"}
+                  src={homePhoto(h, 0)}
+                  alt={(h.area || h.city) + tr(" megnyitása")}
                 />
               </button>
               <select
-                aria-label={i === 0 ? "Első ingatlan" : "Második ingatlan"}
+                aria-label={
+                  i === 0 ? tr("Első ingatlan") : tr("Második ingatlan")
+                }
                 value={h.id}
                 onChange={(e) => {
                   const pick = homes.find((x) => x.id === e.target.value)!
@@ -537,9 +718,9 @@ export function Comparison({
                   <option
                     key={x.id}
                     value={x.id}
-                    disabled={x === (i === 0 ? b : a)}
+                    disabled={x.id === (i === 0 ? b : a).id}
                   >
-                    {x.area}
+                    {x.area || x.city}
                   </option>
                 ))}
               </select>
@@ -550,16 +731,19 @@ export function Comparison({
           <Orb size={34} />
           <div>
             <b>
-              Lea · {a.area} és {b.area}
+              Lea · {a.area || a.city} {tr("és")} {b.area || b.city}
             </b>
-            <p>{tradeoff(a, b, filters, priority)}</p>
+            <p>
+              {tr(tradeoff(a, b, filters, priority), englishComparison(a, b))}
+            </p>
           </div>
         </div>
+        <MonthlyComparison a={a} b={b} />
         {checks.length > 0 && (
           <div className="match-rows">
             {checks.map(([key, label]) => (
               <div className="metric" key={key}>
-                <span>{label}</span>
+                <span>{tr(label)}</span>
                 {[a, b].map((h) => {
                   const c = criteria(h, filters).find((x) => x.key === key)!
                   return (
@@ -567,14 +751,14 @@ export function Comparison({
                       {c.met ? (
                         <>
                           <Check />
-                          Igen
+                          {tr("Igen")}
                         </>
                       ) : c.unknown ? (
                         "Nincs adat"
                       ) : (
                         <>
                           <X />
-                          Nem
+                          {tr("Nem")}
                         </>
                       )}
                     </b>
@@ -588,14 +772,25 @@ export function Comparison({
           .filter(([, value]) => value(a) !== "—" || value(b) !== "—")
           .map(([label, value]) => (
             <div className="metric" key={label}>
-              <span>{label}</span>
-              <b>{value(a)}</b>
-              <b>{value(b)}</b>
+              <span>{tr(label)}</span>
+              <b>{display(value(a))}</b>
+              <b>{display(value(b))}</b>
             </div>
           ))}
         <p className="note mt-3">
-          A havi kiadás a rezsit és a közös költséget tartalmazza. A vonal
-          hiányzó vagy nem alkalmazható adatot jelöl.
+          {a.lease
+            ? tr(
+                "A havi kiadás a lakbért, a rezsit és a közös költséget tartalmazza.",
+                "Monthly costs include rent, utilities and building charges."
+              )
+            : tr(
+                "A havi kiadás a rezsit és a közös költséget tartalmazza.",
+                "Monthly costs include utilities and building charges."
+              )}{" "}
+          {tr(
+            "A vonal hiányzó vagy nem alkalmazható adatot jelöl.",
+            "A dash means unavailable or not applicable."
+          )}
         </p>
         <div className="duo mt-4">
           {[a, b].map((h) => (
@@ -605,7 +800,7 @@ export function Comparison({
               key={h.id}
               onClick={() => open(h)}
             >
-              {h.area}
+              {h.area || h.city}
               <ArrowRight />
             </Button>
           ))}
@@ -634,13 +829,90 @@ export function BrowseLea({
   favorites?: Home[]
   children: ReactNode
 }) {
+  const tr = useCopy()
+
+  const top = favorites?.[0]
+  const other = favorites?.[1]
+  return (
+    <BrowsePanel expanded={expanded} onExpand={onExpand}>
+      {favorites ? (
+        <div className="saved-insight stack">
+          {context && <p>{context}</p>}
+          {top ? (
+            <>
+              <p>
+                {matches(top, filters)
+                  ? tr("Az igényeid alapján ezzel kezdeném.")
+                  : "Egyik mentett otthon sem felel meg minden feltételnek. Nézzük meg, mi hiányzik."}
+              </p>
+              <button
+                type="button"
+                className="other-home"
+                onClick={() => open(top)}
+              >
+                <Image
+                  unoptimized
+                  src={homePhoto(top, 0)}
+                  alt=""
+                  width={56}
+                  height={42}
+                />
+                <span>
+                  <strong>
+                    {top.area || top.city} · {tr(homePrice(top))}
+                  </strong>
+                  <small>
+                    {top.size} m² · {top.rooms} {tr("szoba")}
+                  </small>
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              <p>{verdict(top, filters, priority)}</p>
+              {other && (
+                <p>
+                  Összevetettem a másik mentett otthonoddal is ({other.area}
+                  ).{" "}
+                  {tr(
+                    tradeoff(top, other, filters, priority),
+                    englishComparison(top, other)
+                  )}
+                </p>
+              )}
+            </>
+          ) : (
+            <p>
+              Ha elmentesz pár otthont a szívvel, itt összevetem az árukat, a
+              méretüket és a havi kiadásokat.
+            </p>
+          )}
+          <button
+            type="button"
+            className="inline"
+            onClick={() => guide(filters, priority)}
+          >
+            {tr("Keressünk együtt")} <ArrowRight />
+          </button>
+        </div>
+      ) : (
+        children
+      )}
+    </BrowsePanel>
+  )
+}
+export function BrowsePanel({
+  expanded,
+  onExpand,
+  children,
+}: {
+  expanded: boolean
+  onExpand?: (visible: boolean) => void
+  children: ReactNode
+}) {
   const [visible, setVisible] = useState(expanded)
   function toggle(value: boolean) {
     setVisible(value)
     onExpand?.(value)
   }
-  const top = favorites?.[0]
-  const other = favorites?.[1]
   return (
     <LeaPanel>
       <div
@@ -653,65 +925,7 @@ export function BrowseLea({
         }}
       >
         <LeaHeader expanded={visible} onToggle={toggle} />
-        <div className="lea-body">
-          {favorites ? (
-            <div className="saved-insight stack">
-              {context && <p>{context}</p>}
-              {top ? (
-                <>
-                  <p>
-                    {matches(top, filters)
-                      ? "Az igényeid alapján ezzel kezdeném."
-                      : "Egyik mentett otthon sem felel meg minden feltételnek. Nézzük meg, mi hiányzik."}
-                  </p>
-                  <button
-                    type="button"
-                    className="other-home"
-                    onClick={() => open(top)}
-                  >
-                    <Image
-                      unoptimized
-                      src={photo(top.photos[0]!)}
-                      alt=""
-                      width={56}
-                      height={42}
-                    />
-                    <span>
-                      <strong>
-                        {top.area} · {price(top.price)}
-                      </strong>
-                      <small>
-                        {top.size} m² · {top.rooms} szoba
-                      </small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                  <p>{verdict(top, filters, priority)}</p>
-                  {other && (
-                    <p>
-                      Összehasonlítottam a másik kedvenceddel is ({other.area}).{" "}
-                      {tradeoff(top, other, filters, priority)}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p>
-                  Ha elmentesz pár otthont a szívvel, itt összevetem az árukat,
-                  a méretüket és a havi kiadásokat.
-                </p>
-              )}
-              <button
-                type="button"
-                className="inline"
-                onClick={() => guide(filters, priority)}
-              >
-                Keressünk együtt <ArrowRight />
-              </button>
-            </div>
-          ) : (
-            children
-          )}
-        </div>
+        <div className="lea-body">{children}</div>
       </div>
     </LeaPanel>
   )
