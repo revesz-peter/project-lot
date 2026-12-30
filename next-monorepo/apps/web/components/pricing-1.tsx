@@ -51,8 +51,8 @@ export default function Pricing() {
             "What can I include for free?"
           ),
           t(
-            "Adj meg árat és leírást, tölts fel fotókat és alaprajzot. Az érdeklődők üzeneteit egy helyen kezelheted.",
-            "Add your price, description, photos and a floor plan. Manage all your enquiries in one place."
+            "Fotók, alaprajz, üzenetek és időpontok. Azt is látod, hány regisztrált kereső igényeihez illik az otthonod, és el is küldheted nekik.",
+            "Photos, a floor plan, messages and viewings. You also see how many registered searches your home fits and can send it to them."
           ),
         ],
         [

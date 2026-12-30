@@ -17,42 +17,93 @@ import { TravelFields } from "./travel"
 import { Orb } from "./brand"
 import type { Filters } from "@/lib/search"
 
-function checklist(h: Home) {
+// Completed items are stored by their Hungarian text. Translate for display only.
+function checklist(h: Home): [string, string][] {
   const d = h.details
   return [
     h.kind === "Lakás"
-      ? "Kérdezd meg, várható-e felújítás vagy rendkívüli befizetés a házban."
-      : "Nézd meg a tető állapotát és a falak alját nedvesedés miatt.",
-    h.gallery
-      ? "Mérd le a galéria alatti és feletti belmagasságot."
-      : h.layout
-        ? "Ellenőrizd a rajzon szereplő méreteket és az ajtók nyitásirányát."
-        : "Kérj méretezett alaprajzot, és ellenőrizd a szobák közötti átjárást.",
-    h.custom
-      ? "Kérj téli számlát, és ellenőrizd a fűtést."
-      : "Kérj téli számlát. A hirdetés szerinti fűtés " +
-        d.heating.toLocaleLowerCase("hu-HU") +
-        ".",
-    h.lift === false
-      ? "Járd végig a lépcsőt. Beférnek a bútorok a fordulóknál?"
-      : h.balcony
-        ? "Próbáld ki az erkélyajtót, nézd meg a burkolatot és a vízelvezetést."
-        : "Ellenőrizd a nyílászárók záródását, a falak állapotát.",
-    h.gardenSize
-      ? "Tisztázd a kert határait és a saját használatú területeket."
-      : "Hallgasd meg a zajt nyitott és csukott ablaknál is.",
-    ...(h.lease
       ? [
-          "Tisztázd a kaució visszafizetését és a felmondási időt.",
-          "Egyezzetek meg a leltárról és a mérőórák átadásáról.",
+          "Kérdezd meg, várható-e felújítás vagy rendkívüli befizetés a házban.",
+          "Ask whether the building expects renovations or extra payments.",
         ]
       : [
-          "Kérj friss tulajdoni lapot" +
-            (h.kind === "Lakás"
-              ? " és társasházi alapító okiratot."
-              : " és térképmásolatot."),
-        ]),
-    "Egyeztesd a költözés idejét. A hirdetés szerint " + d.available + ".",
+          "Nézd meg a tető állapotát és a falak alját nedvesedés miatt.",
+          "Check the roof, and the base of the walls for damp.",
+        ],
+    h.gallery
+      ? [
+          "Mérd le a galéria alatti és feletti belmagasságot.",
+          "Measure the headroom above and below the mezzanine.",
+        ]
+      : h.layout
+        ? [
+            "Ellenőrizd a rajzon szereplő méreteket és az ajtók nyitásirányát.",
+            "Check the plan’s measurements and which way the doors open.",
+          ]
+        : [
+            "Kérj méretezett alaprajzot, és ellenőrizd a szobák közötti átjárást.",
+            "Ask for a floor plan with measurements and check how the rooms connect.",
+          ],
+    h.custom
+      ? [
+          "Kérj téli számlát, és ellenőrizd a fűtést.",
+          "Ask for a winter bill and check the heating.",
+        ]
+      : [
+          "Kérj téli számlát. A hirdetés szerinti fűtés " +
+            d.heating.toLocaleLowerCase("hu-HU") +
+            ".",
+          "Ask for a winter bill and check the heating described in the listing.",
+        ],
+    h.lift === false
+      ? [
+          "Járd végig a lépcsőt. Beférnek a bútorok a fordulóknál?",
+          "Walk up the stairs. Will your furniture fit around the turns?",
+        ]
+      : h.balcony
+        ? [
+            "Próbáld ki az erkélyajtót, nézd meg a burkolatot és a vízelvezetést.",
+            "Try the balcony door and check the flooring and drainage.",
+          ]
+        : [
+            "Ellenőrizd a nyílászárók záródását, a falak állapotát.",
+            "Check that the windows and doors close well, and the state of the walls.",
+          ],
+    h.gardenSize
+      ? [
+          "Tisztázd a kert határait és a saját használatú területeket.",
+          "Clarify the garden boundaries and which areas are private.",
+        ]
+      : [
+          "Hallgasd meg a zajt nyitott és csukott ablaknál is.",
+          "Listen for noise with the windows open and closed.",
+        ],
+    ...((h.lease
+      ? [
+          [
+            "Tisztázd a kaució visszafizetését és a felmondási időt.",
+            "Clarify how the deposit is returned and the notice period.",
+          ],
+          [
+            "Egyezzetek meg a leltárról és a mérőórák átadásáról.",
+            "Agree on the inventory and meter readings.",
+          ],
+        ]
+      : [
+          [
+            "Kérj friss tulajdoni lapot" +
+              (h.kind === "Lakás"
+                ? " és társasházi alapító okiratot."
+                : " és térképmásolatot."),
+            h.kind === "Lakás"
+              ? "Ask for a recent title deed and the building’s founding document."
+              : "Ask for a recent title deed and a cadastral map.",
+          ],
+        ]) as [string, string][]),
+    [
+      "Egyeztesd a költözés idejét. A hirdetés szerint " + d.available + ".",
+      "Agree on a moving date and compare it with the listing.",
+    ],
   ]
 }
 export function VisitList({
@@ -65,7 +116,8 @@ export function VisitList({
   const tr = useCopy()
 
   const [done, save] = useStored<string[]>("visit:" + home.id, [])
-  const list = checklist(home)
+  const items = checklist(home)
+  const list = items.map(([hu]) => hu)
   const [extra, setExtra] = useStored<string[]>("visit-extra:" + home.id, [])
   const [text, write] = useState("")
   const tasks = [...list, ...extra]
@@ -83,7 +135,10 @@ export function VisitList({
         <span>
           Lea · {home.area} ·{" "}
           {filters.metro
-            ? "Mérd le gyalog a metróhoz vezető utat."
+            ? tr(
+                "Mérd le gyalog a metróhoz vezető utat.",
+                "Time the walk to the metro."
+              )
             : filters.quiet
               ? tr("Nézd meg este is a környéket.")
               : tr("A hirdetés alapján ezt nézném meg.")}
@@ -101,7 +156,7 @@ export function VisitList({
                 )
               }
             />
-            <span>{t}</span>
+            <span>{items[i] ? tr(...items[i]) : t}</span>
           </label>
           {i >= list.length && (
             <button
@@ -237,7 +292,7 @@ export function AreaFacts({ home, trip }: { home: Home; trip?: string }) {
       </div>
       <TravelFields value={target} change={(t) => set(t ?? "")} always />
       <p aria-live="polite">
-        {hubs[route.hub]} · {modes[route.mode]} ·{" "}
+        {hubs[route.hub]} · {tr(modes[route.mode] ?? "")} ·{" "}
         <b>
           {!time
             ? tr("Nincs útvonal")

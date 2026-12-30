@@ -278,7 +278,7 @@ export function AppointmentCalendar({
       <div className="booking-body" ref={body}>
         <div className="booking-title">
           <h3>
-            {summary}
+            {tr(summary)}
             {!time && name ? " · " + name : ""}
           </h3>
           {editing ? (
@@ -304,7 +304,7 @@ export function AppointmentCalendar({
                 }}
               >
                 <Icon size={18} />
-                <span>{label}</span>
+                <span>{tr(label)}</span>
                 <small>
                   {duration} {tr("perc")}
                 </small>
@@ -518,7 +518,12 @@ export function AppointmentCalendar({
           </div>
         </div>
       </div>
-      <small>Demó · Nem küldünk meghívót vagy videólinket.</small>
+      <small>
+        {tr(
+          "Demó · Nem küldünk meghívót vagy videólinket.",
+          "Demo · No invitation or video link is sent."
+        )}
+      </small>
     </section>
   )
 }

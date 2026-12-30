@@ -1109,3 +1109,16 @@
     gap: 2px;
   }
 }
+.preview-matches q {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.preview-paper img {
+  border-radius: var(--surface-radius);
+  object-fit: cover;
+  flex: none;
+}

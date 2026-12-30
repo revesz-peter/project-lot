@@ -1123,6 +1123,11 @@
   border-top: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }
+.publication:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
 .publication p {
   white-space: pre-line;
   font-size: 14px;

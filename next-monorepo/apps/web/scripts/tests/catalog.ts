@@ -15,6 +15,9 @@ import {
   weeks,
 } from "../../lib/district-market"
 import { countyForTown, districtNames, parse, matches } from "../../lib/search"
+import { sellerAdvice, sellerAnswer } from "../../lib/seller-answer"
+import { viewSeries, type Report } from "../../lib/reach"
+import { blank } from "../../lib/seller"
 import {
   catalogHome,
   rentalExamples,
@@ -309,3 +312,85 @@ assert.match(
 console.log(
   "PASS Lea HU/EN location, budget, follow-up, reset, rental terms and unknown cost checks"
 )
+
+// Everyday phrases must keep every condition the site can filter.
+const phrases: [string, ReturnType<typeof parse>][] = [
+  ["két szoba Budán, 85 millióig", { place: "Buda", max: 85, rooms: 2 }],
+  [
+    "2 szobás lakás a 11. kerületben 70 és 90 millió között",
+    { place: "XI. kerület", kind: "Lakás", min: 70, max: 90, rooms: 2 },
+  ],
+  [
+    "flat in district 13 between 60 and 80 million",
+    { place: "XIII. kerület", kind: "Lakás", min: 60, max: 80 },
+  ],
+  [
+    "nagy családi ház garázzsal és kerttel a Balatonnál",
+    { place: "Balaton", kind: "Ház", garage: true, garden: true },
+  ],
+  [
+    "lakás 90-ig a XIII.-ban",
+    { place: "XIII. kerület", kind: "Lakás", max: 90 },
+  ],
+  ["1 milliárd alatt villa", { kind: "Ház", max: 1000, strict: true }],
+  ["másfél szobás lakás", { kind: "Lakás", rooms: 1.5 }],
+  ["2 és fél szoba", { rooms: 2.5 }],
+  [
+    "3 bedroom house under 150 million",
+    { kind: "Ház", rooms: 3, max: 150, strict: true },
+  ],
+  ["60 m²-ig", { maxSize: 60 }],
+  ["85 000 000-ig", { max: 85 }],
+  ["85 000 000 Ft", { max: 85 }],
+  ["lakás a villamos közelében", { kind: "Lakás" }],
+]
+for (const [text, expected] of phrases)
+  assert.deepEqual(parse(text), expected, text)
+const dog = parseRent("flat to rent under 250k with a dog")
+assert.equal(dog.pets, true)
+assert.equal(dog.rentMax, 250000)
+const range = parseRent("albérlet 200 és 300 ezer között")
+assert.equal(range.rentMin, 200000)
+assert.equal(range.rentMax, 300000)
+
+const ad = { ...blank, id: "x", city: "Budapest", cost: "80", photos: ["a"] }
+const figures: Report = {
+  views: { "2026-12-30": 4, "2026-12-01": 2, "2026-11-30": 7 },
+  today: "2026-12-30",
+  saves: 3,
+  enquiries: 2,
+  visits: 1,
+  buyers: 15,
+  reachable: null,
+  soon: 5,
+  prices: [
+    { amount: 76000000, buyers: 25 },
+    { amount: 80000000, buyers: 15 },
+    { amount: 84000000, buyers: null },
+  ],
+  sent: false,
+  delivered: null,
+}
+assert.deepEqual(
+  [viewSeries(figures).total, viewSeries(figures).previous],
+  [6, 7]
+)
+assert.match(
+  sellerAnswer("Hányan keresnek ilyet?", ad, figures),
+  /15 regisztrált/
+)
+assert.match(sellerAnswer("Jó az ár?", ad, figures), /76 M Ft áron 25\+/)
+assert.match(
+  sellerAnswer("Is the price right?", ad, figures, true),
+  /76 M Ft: 25\+/
+)
+assert.match(sellerAnswer("Hányan látták?", ad, figures), /6 látogató/)
+assert.match(sellerAnswer("Elküldhetem nekik?", ad, figures), /5-nél kevesebb/)
+assert.match(
+  sellerAnswer("How many people want this?", ad, figures, true),
+  /at least 15/
+)
+assert.match(sellerAnswer("Mennyi lesz az infláció?", ad, figures), /nem tudom/)
+assert.match(sellerAnswer("Jó az ár?", ad, null), /közzé/)
+assert.equal(sellerAdvice(ad).length, 4)
+console.log("PASS everyday search phrases and seller answers from real counts")

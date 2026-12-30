@@ -11,13 +11,14 @@ import {
   ListChecks,
   Bookmark,
   Sparkles,
+  Send,
   Bike,
   Car,
   TramFront,
 } from "lucide-react"
 import { useCopy } from "./language"
 import { homes, homePhoto, money, price } from "@/lib/homes"
-import { matches } from "@/lib/search"
+import { matches, parse } from "@/lib/search"
 import { market } from "@/lib/district-market"
 import regions from "@/lib/regions.json"
 import { layout } from "@/lib/layouts"
@@ -84,23 +85,46 @@ function Preview({
   )
 }
 
+function SentHome() {
+  const t = useCopy()
+  return (
+    <div className="preview-paper">
+      <Image
+        unoptimized
+        src={homePhoto(home, 0)}
+        width={76}
+        height={57}
+        alt={home.area}
+      />
+      <div>
+        <b>{t("Illik a keresésedhez", "Matches your search")}</b>
+        <small>
+          {home.area} · {home.size} m² · {price(home.price)}
+        </small>
+      </div>
+    </div>
+  )
+}
+
 export const groups = {
   landlord: [
     "demand",
+    "send",
+    "stats",
     "appointments",
+    "copy",
     "preferences",
     "agreement",
-    "stats",
-    "copy",
     "rooms",
   ],
   seeker: [
-    "monthly",
     "search",
-    "offer",
-    "district",
+    "received",
+    "monthly",
     "board",
+    "district",
     "rooms",
+    "offer",
     "trip",
     "noise",
   ],
@@ -108,7 +132,18 @@ export const groups = {
 
 export function FeatureGallery({ group }: { group: keyof typeof groups }) {
   const t = useCopy()
-  const budgets = [70, 85, 120]
+  const phrases = [
+    t(
+      "Két szobás lakás Budán, 110 millióig",
+      "Flat in Buda with 2 rooms up to 110 million"
+    ),
+    t(
+      "Erkélyes lakás lifttel, 90 millió alatt",
+      "Flat with a balcony and lift under 90 million"
+    ),
+    t("Kertes ház garázzsal", "House with a garden and garage"),
+  ]
+  const audience = Math.floor(forecast.subscribers(Number(ad.cost)) / 5) * 5
   const trial = [home.price - 5, home.price, home.price + 5]
   const offers = [99, 101, 103]
   const rooms = [t("Nappali", "Living room"), t("Háló", "Bedroom")]
@@ -273,19 +308,27 @@ export function FeatureGallery({ group }: { group: keyof typeof groups }) {
     search: (
       <Preview
         key="search"
-        title={t("Mi fér bele a keretedbe?", "What’s within your budget?")}
+        title={t(
+          "Mondd el a saját szavaiddal",
+          "Just say it in your own words"
+        )}
         href="/?view=kereses&all=1"
         description={t(
-          "Módosítsd az árhatárt, és nézd meg, hány otthon fér bele a keretedbe.",
-          "Try a different budget to see how many homes are within reach."
+          "Nem kell szűrőket állítgatnod. Lea a mondatodból keres, és utána is hozzátehetsz vagy elvehetsz egy feltételt.",
+          "No filters to set. Lea searches from your sentence, and you can add or drop a condition afterwards."
         )}
-        labels={budgets.map(price)}
-        initial={1}
+        labels={[
+          t("Buda", "Buda"),
+          t("Erkély", "Balcony"),
+          t("Kert", "Garden"),
+        ]}
       >
         {(i) => {
-          const results = homes.filter((h) => matches(h, { max: budgets[i]! }))
+          const phrase = phrases[i]!
+          const results = homes.filter((h) => matches(h, parse(phrase)))
           return (
             <div className="preview-matches">
+              <q>{phrase}</q>
               <div key={i}>
                 {results.slice(0, 3).map((h) => (
                   <Image
@@ -305,6 +348,72 @@ export function FeatureGallery({ group }: { group: keyof typeof groups }) {
             </div>
           )
         }}
+      </Preview>
+    ),
+    received: (
+      <Preview
+        key="received"
+        title={t("Az otthonok is megtalálnak", "Let homes come to you")}
+        href="/?account=1&signup=1"
+        description={t(
+          "Ha kéred, a hirdetők elküldik, ami illik hozzád. Ők csak a létszámot látják, te döntöd el, kinek írsz.",
+          "Ask for matching homes and advertisers can send them. They see only a total. You choose who to message."
+        )}
+        labels={[
+          t("Te ezt látod", "You see"),
+          t("A hirdető ezt látja", "They see"),
+        ]}
+      >
+        {(i) =>
+          i === 0 ? (
+            <SentHome key={i} />
+          ) : (
+            <div key={i} className="preview-reach">
+              <strong>
+                {audience}+ {t("kereső", "people")}
+              </strong>
+              <small>
+                {t("Név és elérhetőség nélkül", "No names or contact details")}
+              </small>
+            </div>
+          )
+        }
+      </Preview>
+    ),
+    send: (
+      <Preview
+        key="send"
+        title={t("Küldd el nekik egy gombbal", "Send it to them in one tap")}
+        href="/?view=elado"
+        description={t(
+          "A hirdetésed azokhoz jut el, akik ilyet keresnek és kértek ajánlatot. Az oldalon kapják meg, és egyből írhatnak neked.",
+          "Your listing reaches people who want a home like it and asked for matches. They get it on the site and can message you straight away."
+        )}
+        labels={[
+          t("Te ezt látod", "You see"),
+          t("A kereső ezt kapja", "They get"),
+        ]}
+      >
+        {(i) =>
+          i === 0 ? (
+            <div key={i} className="preview-paper">
+              <Send size={20} />
+              <div>
+                <b>
+                  {t("Elküldve", "Sent")} · {audience}+ {t("kereső", "people")}
+                </b>
+                <small>
+                  {t(
+                    "Akik kértek hozzájuk illő otthont",
+                    "Everyone who asked for matching homes"
+                  )}
+                </small>
+              </div>
+            </div>
+          ) : (
+            <SentHome key={i} />
+          )
+        }
       </Preview>
     ),
     district: (
@@ -528,8 +637,8 @@ export function FeatureGallery({ group }: { group: keyof typeof groups }) {
       <Preview
         key="stats"
         title={t(
-          "Hányan írtak a hirdetésedre?",
-          "How many views led to enquiries?"
+          "Kit érdekel a hirdetésed?",
+          "Who’s interested in your listing?"
         )}
         href="/?view=elado"
         description={t(

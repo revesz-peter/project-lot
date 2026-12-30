@@ -3,6 +3,7 @@ import { cache } from "react"
 import { cookies } from "next/headers"
 import { Pool, type PoolClient } from "pg"
 import { auth } from "@/lib/auth"
+import { reachReady } from "./reach-db"
 import { validKey, type Identity, type Item } from "./account-data"
 
 const url = new URL(process.env.DATABASE_URL!)
@@ -110,6 +111,7 @@ function validate(item: Item) {
         typeof v.time === "string" &&
         typeof v.intent === "string" &&
         typeof v.consent === "boolean" &&
+        (v.contact === undefined || typeof v.contact === "boolean") &&
         (v.budget === null || (typeof v.budget === "number" && v.budget > 0)) &&
         (v.rooms === null || typeof v.rooms === "number")
       : key === "board"
@@ -165,7 +167,8 @@ function validate(item: Item) {
 
 // The snapshot retains UI-specific fields and ordering. The relational tables
 // stay queryable for demand, saved homes and ratings in the same transaction.
-async function project(db: PoolClient, id: string, items: Item[]) {
+async function project(db: PoolClient, user: Identity, items: Item[]) {
+  const { id } = user
   const changed = (key: string) => items.find((i) => i.key === key)?.value
   const intent = changed("intent")
   if (object(intent)) {
@@ -176,6 +179,13 @@ async function project(db: PoolClient, id: string, items: Item[]) {
             Number(intent.budget) *
               (["buy", "sell"].includes(String(intent.intent)) ? 1e6 : 1)
           )
+    // Clear the buyer-only choice first, in case the account now sells or lets.
+    const reach = await reachReady(db)
+    if (reach)
+      await db.query(
+        "UPDATE public.lot_intents SET contact_consent=false,contact_email=NULL WHERE owner_id=$1 AND contact_consent",
+        [id]
+      )
     await db.query(
       `INSERT INTO public.lot_intents (owner_id,intent,place,kind,budget_huf,rooms,timeline,demand_consent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
    ON CONFLICT(owner_id) DO UPDATE SET intent=excluded.intent,place=excluded.place,kind=excluded.kind,budget_huf=excluded.budget_huf,rooms=excluded.rooms,timeline=excluded.timeline,demand_consent=excluded.demand_consent`,
@@ -190,6 +200,15 @@ async function project(db: PoolClient, id: string, items: Item[]) {
         intent.consent,
       ]
     )
+    if (reach) {
+      const contact =
+        intent.contact === true &&
+        ["buy", "rent"].includes(String(intent.intent))
+      await db.query(
+        "UPDATE public.lot_intents SET contact_consent=$2,contact_email=$3 WHERE owner_id=$1",
+        [id, contact, contact && user.verified ? user.email : null]
+      )
+    }
   }
   const seller = changed("seller-v1")
   if (!changed("board") && !changed("pair") && !seller) return
@@ -267,7 +286,7 @@ export async function writeAccount(user: Identity, items: Item[]) {
       [user.id, JSON.stringify(items)]
     )
     if (rows.length !== items.length) throw new Conflict()
-    await project(db, user.id, items)
+    await project(db, user, items)
     return rows
   })
 }

@@ -1,4 +1,5 @@
 import { Inbox, PublishControls } from "./publication"
+import { OwnLea, SellerReach, useReport } from "./reach"
 import { useTransactionPrep } from "./transaction-prep"
 import { useCopy } from "./language"
 import { defaultLease } from "@/lib/rentals"
@@ -76,7 +77,7 @@ function SellerLea({
   const [open, expand] = useState(false)
   const [message, setMessage] = useState("")
   const log = useRef<HTMLDivElement>(null)
-  if (ad.seed === undefined || tab === "create")
+  if (tab === "create")
     return (
       <LeaPanel seller>
         <div className="lea-card" data-open={open}>
@@ -88,15 +89,10 @@ function SellerLea({
           <div className="lea-body">
             <div className="sales-chat">
               <p>
-                {tab === "leads"
-                  ? tr(
-                      "Az érdeklődők ellenőrzött e-mail-címére válaszolhatsz.",
-                      "Reply to enquiries using the verified email address shown."
-                    )
-                  : tr(
-                      "A közzétételhez saját fotó, leírás és pontos település szükséges. Budapesten add meg a kerületet is. A mentés után a Hirdetéseim alatt teheted nyilvánossá a hirdetést.",
-                      "Add your own photo, a description and the town. For Budapest include a district. Save privately, then publish from My listings."
-                    )}
+                {tr(
+                  "A közzétételhez saját fotó, leírás és pontos település szükséges. Budapesten add meg a kerületet is. A mentés után a Hirdetéseim alatt teheted nyilvánossá a hirdetést.",
+                  "Add your own photo, a description and the town. For Budapest include a district. Save privately, then publish from My listings."
+                )}
               </p>
             </div>
           </div>
@@ -376,6 +372,7 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
   const ad = ads.find((a) => a.id === params.get("ad")) ?? ads[0]!
   const [request] = useStored("rent-request:" + ad.id, "")
   const inquiries = useInquiries(storage, ad)
+  const reach = useReport(ad)
   const legacyPro =
     params.get("join") === "pro" || params.get("tab") === "promote"
   const page = (legacyPro ? "plans" : params.get("tab")) as Section
@@ -411,19 +408,23 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
   }
   return (
     <main className="shell browse-page seller">
-      <SellerLea
-        key={ad.id}
-        ad={ad}
-        tab={tab}
-        fresh={inquiries.rows.filter((r) => r.data.stage === "Új").length}
-        turns={conversations[ad.id] ?? []}
-        ask={(turn) =>
-          chat({
-            ...conversations,
-            [ad.id]: [...(conversations[ad.id] ?? []), turn],
-          })
-        }
-      />
+      {ad.seed === undefined && tab !== "create" ? (
+        <OwnLea key={ad.id} ad={ad} reach={reach} />
+      ) : (
+        <SellerLea
+          key={ad.id}
+          ad={ad}
+          tab={tab}
+          fresh={inquiries.rows.filter((r) => r.data.stage === "Új").length}
+          turns={conversations[ad.id] ?? []}
+          ask={(turn) =>
+            chat({
+              ...conversations,
+              [ad.id]: [...(conversations[ad.id] ?? []), turn],
+            })
+          }
+        />
+      )}
       <div className="sales-main">
         <div className="sales-line sales-title">
           <h1>
@@ -471,7 +472,12 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                   </h2>
                   <p>{summary(ad, tr)}</p>
                   {ad.seed !== undefined && (
-                    <small>{tr("Mintahirdetés · példaadatok", "Sample listing · illustrative data")}</small>
+                    <small>
+                      {tr(
+                        "Mintahirdetés · példaadatok",
+                        "Sample listing · illustrative data"
+                      )}
+                    </small>
                   )}
                   {(ad.paused || featured.has(ad.id)) && (
                     <small>{ad.paused ? tr("Szünetel") : tr("Kiemelt")}</small>
@@ -499,6 +505,9 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                 </button>
               </div>
             </div>
+          )}
+          {tab === "overview" && ad.seed === undefined && (
+            <SellerReach key={reach.id} ad={ad} reach={reach} />
           )}
           {tab === "overview" && ad.seed === undefined && (
             <section className="sales-panel">

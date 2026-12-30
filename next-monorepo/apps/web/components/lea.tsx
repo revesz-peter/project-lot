@@ -322,7 +322,7 @@ export function Lea({
                   src={homePhoto(other.home, 0)}
                 />
                 <span>
-                  <small>{other.source}</small>
+                  <small>{tr(other.source)}</small>
                   <strong>
                     {other.home.area || other.home.city} ·{" "}
                     {tr(homePrice(other.home))}
@@ -469,7 +469,8 @@ function MarketFacts({
         </div>
       ))}
       <p className="note mt-3">
-        {peers.length} {tr("másik")} {h.kind.toLowerCase()} {tr("a mintában")}
+        {peers.length} {tr("másik")} {tr(h.kind).toLowerCase()}{" "}
+        {tr("a mintában")}
       </p>
       {peers
         .filter((p) => (items ?? inventory).some((item) => item.id === p.id))
@@ -533,11 +534,11 @@ function Questions({
       question: text,
       reply: proposed
         ? (proposed.count
-            ? proposed.count + " találat"
-            : "Jelenleg nincs találat") +
+            ? proposed.count + tr(" találat")
+            : tr("Jelenleg nincs találat", "No matches right now")) +
           " · " +
           labels(proposed.next)
-            .map(([, s]) => s)
+            .map(([, s]) => tr(s))
             .join(" · ")
         : reply,
     })
@@ -594,9 +595,9 @@ function Questions({
             type="button"
             className="chip"
             key={s}
-            onClick={() => answer(s)}
+            onClick={() => answer(tr(s))}
           >
-            {s}
+            {tr(s)}
           </button>
         ))}
       <form

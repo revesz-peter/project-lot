@@ -61,15 +61,17 @@ export function Profile({
         <h3>{tr("Mit keresek?")}</h3>
         <p>{summary(profile.filters)}</p>
         <h3>{tr("Mi a legfontosabb?")}</h3>
-        <p>{profile.priority}</p>
+        <p>{tr(profile.priority)}</p>
         <p className="profile-explanation" role="status">
           {saved && (
             <>
               <Check size={16} /> {tr("Profil mentve.")}{" "}
             </>
           )}
-          Lea ezeket a szempontokat használja az összehasonlításhoz. Az új
-          keresések nem írják át a profilodat.
+          {tr(
+            "Lea ezeket a szempontokat használja az összehasonlításhoz. Az új keresések nem írják át a profilodat.",
+            "Lea uses these to compare homes. New searches don’t change your profile."
+          )}
         </p>
         <div className="controls">
           <Button className="action" onClick={() => search(profile.filters)}>
@@ -99,8 +101,10 @@ export function Profile({
           : tr("Keresési profil létrehozása")}
       </h2>
       <p className="note">
-        Lea ezek alapján értékeli az otthonokat. E-mailes figyelőt külön
-        állíthatsz be.
+        {tr(
+          "Lea ezek alapján értékeli az otthonokat. Figyelőt külön állíthatsz be.",
+          "Lea uses these to assess homes. You can set up alerts separately."
+        )}
       </p>
       <label>
         {tr("Hogyan szólíthat Lea? (opcionális)")}
@@ -128,15 +132,23 @@ export function Profile({
           onChange={(e) => choose(e.target.value as Priority)}
         >
           {priorities.map((p) => (
-            <option key={p}>{p}</option>
+            <option key={p} value={p}>
+              {tr(p)}
+            </option>
           ))}
         </select>
       </label>
       {invalid ? (
-        <p role="alert">A felső határ nem lehet kisebb az alsónál.</p>
+        <p role="alert">
+          {tr(
+            "A felső határ nem lehet kisebb az alsónál.",
+            "The upper limit can’t be below the lower one."
+          )}
+        </p>
       ) : (
         <p className="note" role="status">
-          {count} jelenlegi találat · {summary(filters)}
+          {count} {tr("jelenlegi találat", "current matches")} ·{" "}
+          {summary(filters)}
         </p>
       )}
       <div className="actions">

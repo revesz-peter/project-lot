@@ -128,8 +128,10 @@ function Activity({ ad, now }: { ad: Ad; now: number }) {
       </div>
       {ad.seed === undefined ? (
         <div className="sales-empty">
-          A hirdetésed elkészült. Az első megtekintés után itt láthatod a
-          forgalmat.
+          {tr(
+            "A hirdetésed elkészült. Az első megtekintés után itt láthatod a forgalmat.",
+            "Your listing is ready. Views will appear here."
+          )}
         </div>
       ) : (
         <>
@@ -330,8 +332,12 @@ export function SellerStats({
             }}
           />
           <p>
-            {amount(buyers(cost))} lehetséges vevő ezen az áron. A csúszka csak
-            becslést mutat.
+            {tr(
+              amount(buyers(cost)) +
+                " lehetséges vevő ezen az áron. A csúszka csak becslést mutat.",
+              amount(buyers(cost)) +
+                " possible buyers at this price. The slider shows an estimate."
+            )}
           </p>
           <div className="sales-rule">
             {confirm ? (
@@ -343,13 +349,13 @@ export function SellerStats({
                     review(false)
                   }}
                 >
-                  {tr("Mentés")} {price(cost)} áron
+                  {tr(`Mentés ${price(cost)} áron`, `Save at ${price(cost)}`)}
                 </button>
               </>
             ) : (
               <>
                 <button onClick={() => set(target)}>
-                  {price(target)} kipróbálása
+                  {tr(`${price(target)} kipróbálása`, `Try ${price(target)}`)}
                 </button>
                 <button
                   disabled={cost === +ad.cost}
@@ -363,7 +369,12 @@ export function SellerStats({
         </section>
         <section className="sales-panel">
           <h2>{tr("Árak a környéken")}</h2>
-          <p>Hasonló méretű ingatlanok kínálati árai</p>
+          <p>
+            {tr(
+              "Hasonló méretű ingatlanok kínálati árai",
+              "Asking prices of similar-sized homes"
+            )}
+          </p>
           <div className="sales-rule">
             {tr("Saját négyzetméterár")} <b>{money(meter)}</b>
           </div>
@@ -372,20 +383,31 @@ export function SellerStats({
           </div>
           <p>
             {diff
-              ? Math.abs(diff) +
-                "%-kal " +
-                (diff > 0 ? "drágább" : "olcsóbb") +
-                " a környék mediánjánál."
+              ? tr(
+                  Math.abs(diff) +
+                    "%-kal " +
+                    (diff > 0 ? "drágább" : "olcsóbb") +
+                    " a környék mediánjánál.",
+                  Math.abs(diff) +
+                    "% " +
+                    (diff > 0 ? "above" : "below") +
+                    " the local median."
+                )
               : tr("Az árad megegyezik a mediánnal.")}
           </p>
         </section>
         <section className="sales-panel">
           <h2>{tr("Mit keresnek a vevők?")}</h2>
-          <p>A pipa a hirdetésedben megadott jellemzőket jelöli.</p>
+          <p>
+            {tr(
+              "A pipa a hirdetésedben megadott jellemzőket jelöli.",
+              "Ticks mark features included in your listing."
+            )}
+          </p>
           {preferences.map(({ name, percent, has }) => (
             <div className="pref-row" key={name}>
               <span>
-                {name}
+                {tr(name)}
                 {has && <Check size={14} />}
               </span>
               <div className="sales-meter">
@@ -398,23 +420,29 @@ export function SellerStats({
       </div>
       <section className="sales-panel">
         <div className="sales-line">
-          <h2>Érdeklődés 30 nap alatt</h2>
+          <h2>{tr("Érdeklődés 30 nap alatt", "Interest over 30 days")}</h2>
           <button className="inline" onClick={() => go("leads")}>
             {tr("Érdeklődők")} <MoveRight />
           </button>
         </div>
         <p>
           {views
-            ? "A megtekintések " +
-              amount(Math.round((saves / views) * 1000) / 10) +
-              "%-a mentéshez vezetett. " +
-              leads +
-              " érdeklődő lépett kapcsolatba veled."
+            ? tr(
+                "A megtekintések " +
+                  amount(Math.round((saves / views) * 1000) / 10) +
+                  "%-a mentéshez vezetett. " +
+                  leads +
+                  " érdeklődő lépett kapcsolatba veled.",
+                amount(Math.round((saves / views) * 1000) / 10) +
+                  "% of views led to a save. " +
+                  leads +
+                  " people contacted you."
+              )
             : tr("Még nem érkezett megkeresés.")}
         </p>
         <div className="sales-buttons">
           <button className="chip" onClick={() => exportReport(ad, now)}>
-            <Download /> 90 napos riport · CSV
+            <Download /> {tr("90 napos riport · CSV", "90-day report · CSV")}
           </button>
         </div>
       </section>

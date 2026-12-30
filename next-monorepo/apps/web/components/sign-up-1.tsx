@@ -31,7 +31,7 @@ export default function SignUp({ pending, seller, back }: Props) {
     setError("")
     setNotice("")
     const callback = new URL("/auth/callback", location.origin)
-    for (const key of ["watch", "rent", "edit", "seller","contact"]) {
+    for (const key of ["watch", "rent", "edit", "seller", "contact"]) {
       const value = params.get(key)
       if (value) callback.searchParams.set(key, value)
     }
@@ -112,7 +112,7 @@ export default function SignUp({ pending, seller, back }: Props) {
     )
   }
   return (
-    <AccountWelcome seller>
+    <AccountWelcome seller={!pending && !params.has("contact")}>
       <button type="button" className="auth-back" onClick={back}>
         <ArrowLeft size={16} />
         {t("Vissza", "Back")}
@@ -130,13 +130,13 @@ export default function SignUp({ pending, seller, back }: Props) {
             )
           : seller
             ? t(
-                "Kezeld a hirdetéseidet, és kövesd a megkereséseket egy helyen.",
-                "Manage your listings and enquiries in one place."
+                "Nézd meg, hányan keresnek ilyen otthont, és küldd el nekik a hirdetésedet.",
+                "See how many people want a home like yours and send it to them."
               )
             : register
               ? t(
-                  "Mentsd el, mit keresel, vagy add fel első hirdetésedet ingyen.",
-                  "Save your preferences or publish your first listing for free."
+                  "Ingyenes, akár otthont keresel, akár hirdetsz.",
+                  "Free whether you’re searching or listing."
                 )
               : t(
                   "Térj vissza a mentéseidhez és a figyelőidhez.",

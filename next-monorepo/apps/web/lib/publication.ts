@@ -1,3 +1,4 @@
+import type { Offer } from "./reach"
 import type { Ad } from "./seller"
 
 export type Published = Ad & { live: true; version: number }
@@ -11,6 +12,7 @@ export type Catalogue = {
   listings: Published[]
   mine: Publication[]
   incoming?: Record<string, number>
+  offers?: Offer[]
 }
 export type Enquiry = {
   id: string

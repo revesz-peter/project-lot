@@ -32,7 +32,9 @@ function Modal({
               {title}
             </Dialog.Title>
             <Dialog.Close
-              aria-label="Bezárás"
+              aria-label={
+                document.documentElement.lang === "en" ? "Close" : "Bezárás"
+              }
               className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 hover:bg-neutral-200"
             >
               <X size={18} />

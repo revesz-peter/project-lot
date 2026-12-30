@@ -140,20 +140,20 @@ export function PropertyInfo({ home: h }: { home: Home }) {
         )}
       </div>
       <p className="note">
-        {h.liveVersion ? (
-          tr(
-            "A hirdető által megadott adatok.",
-            "Information supplied by the advertiser."
-          )
-        ) : h.lease ? (
-          "Mintaadatok. A becsült havi összeg a lakbért, a közös költséget és a rezsit tartalmazza."
-        ) : (
-          <>
-            Mintaadatok és illusztrációs fotók. A költségek a rezsit és a közös
-            költséget tartalmazzák, hiteltörlesztés nélkül. Az árváltozás a
-            hirdetés irányárára vonatkozik.
-          </>
-        )}
+        {h.liveVersion
+          ? tr(
+              "A hirdető által megadott adatok.",
+              "Information supplied by the advertiser."
+            )
+          : h.lease
+            ? tr(
+                "Mintaadatok. A becsült havi összeg a lakbért, a közös költséget és a rezsit tartalmazza.",
+                "Sample data. The estimated monthly total includes rent, building charges and utilities."
+              )
+            : tr(
+                "Mintaadatok és illusztrációs fotók. A költségek a rezsit és a közös költséget tartalmazzák, hiteltörlesztés nélkül. Az árváltozás a hirdetés irányárára vonatkozik.",
+                "Sample data and illustrative photos. Costs include utilities and building charges, not loan payments. Price changes refer to the asking price."
+              )}
       </p>
     </>
   )

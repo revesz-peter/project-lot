@@ -1,5 +1,6 @@
 import { EnquiryButton } from "./publication"
 import { useCopy } from "./language"
+import { useViewCount } from "./reach"
 import { SimilarPhotos } from "./similar-photos"
 import { AreaFacts, VisitList } from "./visit-tools"
 import type { Filters } from "@/lib/search"
@@ -59,6 +60,7 @@ export function Detail({
   companion,
 }: Props) {
   const tr = useCopy()
+  useViewCount(h.id)
 
   const [index, move] = useState(Math.max(0, h.photos.indexOf(shot)))
   const [panel, set] = useState<"contact" | "callback" | "sent" | null>(null)

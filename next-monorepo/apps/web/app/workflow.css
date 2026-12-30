@@ -150,3 +150,130 @@
 .new-message {
   margin-right: 8px;
 }
+
+/* Sellers' real demand and the homes buyers receive. */
+.reach-panel h3 {
+  font-size: 15px;
+  font-weight: 550;
+  margin-top: 26px;
+}
+.reach-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 16px 0 12px;
+}
+.reach-figure strong {
+  font-size: clamp(38px, 6cqw, 58px);
+  line-height: 1.05;
+  font-weight: 580;
+  letter-spacing: -0.055em;
+  color: var(--lea-ink);
+}
+.reach-figure span,
+.reach-facts {
+  color: #555;
+  font-size: 14px;
+}
+.reach-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-bottom: 20px;
+}
+.reach-facts b {
+  color: var(--ink);
+  font-weight: 560;
+}
+.sales-panel > .reach-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #17614a;
+}
+.reach-result svg {
+  flex: none;
+  margin-top: 3px;
+}
+.reach-measures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.reach-measures span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #595959;
+}
+.reach-measures strong {
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+}
+.reach-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+.offer-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.offer-row .update-link {
+  flex: 1;
+  min-width: 0;
+}
+.offer-row > button {
+  flex: none;
+}
+.offer-settings {
+  color: var(--lea-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.alert-stream h2 {
+  font-size: 17px;
+  font-weight: 560;
+}
+@media (max-width: 600px) {
+  .reach-measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reach-panel .sales-buttons .action {
+    width: 100%;
+  }
+  .offer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .offer-row > button {
+    align-self: flex-end;
+  }
+}
+
+/* Text-style buttons need a finger-sized target on phones and tablets. */
+@media (max-width: 970px), (pointer: coarse) {
+  button.inline,
+  a.inline,
+  button.textlink,
+  a.textlink,
+  .sales-rule button,
+  .pair-actions button,
+  .auth-note button,
+  .market-link {
+    min-height: 40px;
+  }
+  a.textlink,
+  .market-link {
+    display: inline-flex;
+    align-items: center;
+  }
+  .sales-panel input[type="range"] {
+    height: 32px;
+  }
+}

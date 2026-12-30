@@ -1,5 +1,16 @@
 import { changes, activity } from "../../lib/watch"
 import { readPair, editPair } from "../../lib/pair-db"
+import {
+  buyerWants,
+  dismissOffer,
+  readOffers,
+  readReport,
+  recordView,
+  releaseOffers,
+  sendOffers,
+  stopOffers,
+} from "../../lib/reach-db"
+import { viewSeries } from "../../lib/reach"
 import { conversations, respond } from "../../lib/thread-db"
 import { strict as assert } from "node:assert"
 import type { PoolClient } from "pg"
@@ -272,6 +283,7 @@ export async function test(db: PoolClient) {
   console.log(
     "PASS email-bound invitation, shared sale and rental homes, independent votes, stage, revocation and isolation"
   )
+  await reach(db, as, owner, id, leased.id!)
   await manage(db, owner, { ...publish, version: 1 })
   await assert.rejects(
     manage(db, owner, { ...publish, version: 1 }),
@@ -290,5 +302,207 @@ export async function test(db: PoolClient) {
   )
   console.log(
     "PASS sale, rental, redaction, media, ownership, stale edits, verified enquiries, private inbox and withdrawal"
+  )
+}
+
+type Person = { id: string; email: string; verified: boolean; name: string }
+async function reach(
+  db: PoolClient,
+  as: (id: string) => Promise<void>,
+  owner: Person,
+  id: string,
+  rental: string
+) {
+  const home = { city: "Budapest", area: "Lágymányos", district: "XI." }
+  for (const place of [
+    "Budapest",
+    "XI. kerület",
+    "11. kerület",
+    "Budapest, XI. kerület",
+    "Újbuda",
+    "Buda",
+    "lágymányos",
+    "X, XI kerület",
+  ])
+    assert(buyerWants(home, place), place)
+  for (const place of ["XIII. kerület", "Pest", "Szeged", "Pest megye", "?"])
+    assert(!buyerWants(home, place), place)
+  assert(buyerWants({ city: "Érd", area: "" } as never, "Pest megye"))
+
+  const people: Person[] = []
+  async function want(
+    values: Partial<{
+      intent: string
+      place: string
+      kind: string
+      budget: number | null
+      rooms: number | null
+      time: string
+      stats: boolean
+      contact: boolean
+    }> = {}
+  ) {
+    const n = people.length
+    const person = {
+      id: crypto.randomUUID(),
+      email: "reach" + n + "@example.invalid",
+      verified: true,
+      name: "Reach",
+    }
+    people.push(person)
+    const v = {
+      intent: "buy",
+      place: "XI. kerület",
+      kind: "Lakás",
+      budget: 80000000,
+      rooms: 2,
+      time: "month",
+      stats: true,
+      contact: false,
+      ...values,
+    }
+    await as(person.id)
+    await db.query(
+      "INSERT INTO public.lot_intents(owner_id,intent,place,kind,budget_huf,rooms,timeline,demand_consent,contact_consent) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [
+        person.id,
+        v.intent,
+        v.place,
+        v.kind,
+        v.budget,
+        v.rooms,
+        v.time,
+        v.stats,
+        v.contact,
+      ]
+    )
+    return person
+  }
+  const report = async (key = id) => {
+    await as(owner.id)
+    return readReport(db, key)
+  }
+  // Four buyers stay hidden. The fifth reveals a group, never an exact count.
+  for (let i = 0; i < 4; i++) await want()
+  assert.equal((await report()).buyers, null)
+  const target = await want({ contact: true, stats: false, budget: null })
+  assert.equal((await report()).buyers, 5)
+  await want()
+  assert.equal((await report()).buyers, 5)
+  assert.equal((await report()).reachable, null)
+  // None of these matches the sale listing.
+  await want({ stats: false })
+  await want({ place: "Szeged" })
+  await want({ kind: "Ház" })
+  await want({ rooms: 3 })
+  await want({ budget: 60000000 })
+  const tenant = await want({ intent: "rent", budget: 260000, contact: true })
+  const found = await report()
+  assert.equal(found.buyers, 5)
+  assert.equal(found.soon, 5)
+  assert.deepEqual(
+    found.prices.map((p) => p.amount),
+    [70775000, 74500000, 78225000]
+  )
+  assert(!JSON.stringify(found).includes(target.id))
+  assert(!JSON.stringify(found).includes("@"))
+
+  // The app role cannot reach the recipient list or other people's intents.
+  await db.query("SAVEPOINT private")
+  await assert.rejects(
+    db.query("SELECT * FROM public.lot_matching($1,ARRAY['XI. kerület'])", [
+      listingId(id),
+    ]),
+    /permission denied/
+  )
+  await db.query("ROLLBACK TO private")
+  await assert.rejects(db.query("SELECT * FROM public.lot_views"), /permission/)
+  await db.query("ROLLBACK TO private")
+  await as(target.id)
+  await assert.rejects(readReport(db, id), /unavailable/)
+  await assert.rejects(sendOffers(db, target, id), /unavailable/)
+  assert.equal((await db.query("SELECT 1 FROM public.lot_intents")).rowCount, 1)
+
+  // Views are counted once per visitor and day. The owner is excluded.
+  await as("")
+  const visitor = crypto.randomUUID()
+  await recordView(db, id, visitor)
+  await recordView(db, id, visitor)
+  await recordView(db, id, crypto.randomUUID())
+  await as(owner.id)
+  await recordView(db, id, crypto.randomUUID())
+  assert.equal(viewSeries(await report()).total, 2)
+  assert.equal(viewSeries(await report()).series.at(-1)!.count, 2)
+  await as(target.id)
+  await db.query(
+    "INSERT INTO public.lot_saved_homes(owner_id,home_id,deal_type) VALUES($1,$2,'sale')",
+    [target.id, id]
+  )
+  assert.equal((await report()).saves, 1)
+  assert.equal((await report()).enquiries, 1)
+  assert.equal((await report()).visits, 0)
+
+  // Only consenting buyers receive the home. An address needs verification.
+  assert.deepEqual(await readOffers(db, owner), [])
+  await as(target.id)
+  await readOffers(db, { ...target, verified: false })
+  await as(owner.id)
+  await assert.rejects(
+    sendOffers(db, { ...owner, verified: false }, id),
+    /verify/
+  )
+  assert.deepEqual((await sendOffers(db, owner, id)).mail, [])
+  assert.equal((await report()).sent, true)
+  assert.equal((await report()).delivered, null)
+  await as(target.id)
+  const [offer] = await readOffers(db, target)
+  assert.equal(offer!.listing, id)
+  assert.equal(offer!.amount, 74500000)
+  await as(owner.id)
+  const first = await sendOffers(db, owner, id)
+  assert.deepEqual(first.mail, [{ id: offer!.id, email: target.email }])
+  assert.deepEqual((await sendOffers(db, owner, id)).mail, [])
+  await releaseOffers(db, [offer!.id])
+  assert.equal((await sendOffers(db, owner, id)).mail.length, 1)
+  const rent = await sendOffers(db, owner, rental)
+  assert.equal(rent.announcement.amount, 250000)
+  await as(tenant.id)
+  assert.equal((await readOffers(db, tenant))[0]!.listing, rental)
+  assert.equal((await readOffers(db, tenant)).length, 1)
+
+  // Another account cannot read or dismiss the offer.
+  await dismissOffer(db, tenant, offer!.id)
+  await as(target.id)
+  assert.equal((await readOffers(db, target)).length, 1)
+  await dismissOffer(db, target, offer!.id)
+  assert.equal((await readOffers(db, target)).length, 0)
+  await as(owner.id)
+  await sendOffers(db, owner, id)
+  await as(target.id)
+  assert.equal((await readOffers(db, target)).length, 0)
+
+  // The email link stops future offers and keeps the profile in agreement.
+  await db.query(
+    "INSERT INTO public.lot_account_state(owner_id,item_key,value) VALUES($1,'intent',$2)",
+    [target.id, { contact: true, place: "XI. kerület" }]
+  )
+  await as("")
+  assert.equal(await stopOffers(db, crypto.randomUUID()), false)
+  assert.equal(await stopOffers(db, offer!.id), true)
+  await as(target.id)
+  const { rows } = await db.query(
+    "SELECT i.contact_consent,i.contact_email,s.value->'contact' AS contact,s.revision FROM public.lot_intents i JOIN public.lot_account_state s USING(owner_id) WHERE s.item_key='intent'"
+  )
+  assert.deepEqual(rows, [
+    {
+      contact_consent: false,
+      contact_email: null,
+      contact: false,
+      revision: 2,
+    },
+  ])
+  await as(owner.id)
+  console.log(
+    "PASS buyer matching, minimum groups, unique views, consented offers, email claims, dismissal and unsubscribe"
   )
 }

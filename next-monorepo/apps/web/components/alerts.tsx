@@ -118,7 +118,12 @@ function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
           </div>
         )
       })}
-      <p>Minta az aktuális hirdetésekből. A demó nem küld e-mailt.</p>
+      <p>
+        {tr(
+          "Előnézet az aktuális hirdetésekből. A figyelő az oldalon jelez, e-mailt nem küld.",
+          "A preview from current listings. This alert appears on the site and sends no email."
+        )}
+      </p>
     </section>
   )
 }
@@ -427,12 +432,18 @@ export function Watchlist({
         <div className="watch-empty">
           <h3>{tr("Milyen otthont keresel?")}</h3>
           <p>
-            Öt rövid lépésben megadhatod, milyen hirdetésekről szeretnél
-            értesítést kapni.
+            {tr(
+              "Öt rövid lépésben megadhatod, milyen hirdetésekről szeretnél értesítést kapni.",
+              "Choose which listings to hear about in five short steps."
+            )}
           </p>
           {labels(filters).length > 0 && (
             <p className="note">
-              A legutóbbi keresésedből indulunk ki. {summary(filters)}
+              {tr(
+                "A legutóbbi keresésedből indulunk ki.",
+                "Starting from your latest search."
+              )}{" "}
+              {summary(filters)}
             </p>
           )}
         </div>

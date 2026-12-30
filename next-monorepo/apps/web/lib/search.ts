@@ -160,34 +160,47 @@ export function matches(h: Home, f: Filters) {
   )
 }
 export function normalize(q: string) {
-  return q
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/(\d),(\d)/g, "$1.$2")
-    .replace(/\b(?:rent|rentals?|to let)\b/g, "kiado")
-    .replace(/\b(?:flats?|apartments?|studios?)\b/g, "lakas")
-    .replace(/\bhouses?\b/g, "haz")
-    .replace(/\bpet[- ]friendly\b/g, "kisallat")
-    .replace(/\bfurnished\b/g, "butorozott")
-    .replace(/\bmillion\b/g, "millio")
-    .replace(/\brooms?\b/g, "szoba")
-    .replace(/\b(?:at least|minimum of)\b/g, "legalabb")
-    .replace(/\b(?:up to|at most|no more than)\b/g, "legfeljebb")
-    .replace(/\b(?:sq\.? ?m|sqm|square metres?|square meters?)\b/g, "m²")
-    .replace(/\b(?:elevator|elevators)\b/g, "lift")
-    .replace(/\bgarage\b/g, "garazs")
-    .replace(/\bquiet\b/g, "csendes")
-    .replace(/\bfloor ?plan\b/g, "alaprajz")
-    .replace(/\b(?:subway|underground)\b/g, "metro")
-    .replace(/\b(and|or) district\b/g, "vagy district")
-    .replace(
-      /\bdistricts? (\d{1,2}|[ivx]+) (?:and|or) (\d{1,2}|[ivx]+)\b/g,
-      "$1 vagy $2 kerulet"
-    )
-    .replace(/\bdistrict ([ivx]+|[0-9]{1,2})\b/g, "$1 kerulet")
-    .replace(/\bbalcony\b/g, "erkely")
-    .replace(/\bgarden\b/g, "kert")
+  return (
+    q
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/(\d),(\d)/g, "$1.$2")
+      .replace(/\b(?:rent|rentals?|to let)\b/g, "kiado")
+      .replace(/\b(?:flats?|apartments?|studios?)\b/g, "lakas")
+      .replace(/\bhouses?\b/g, "haz")
+      .replace(/\bpet[- ]friendly\b/g, "kisallat")
+      .replace(/\bfurnished\b/g, "butorozott")
+      .replace(/\bmillion\b/g, "millio")
+      .replace(/\b(?:bed)?rooms?\b/g, "szoba")
+      .replace(/\b(?:at least|minimum of)\b/g, "legalabb")
+      .replace(/\b(?:up to|at most|no more than)\b/g, "legfeljebb")
+      .replace(/\b(?:sq\.? ?m|sqm|square metres?|square meters?)\b/g, "m²")
+      .replace(/\b(?:elevator|elevators)\b/g, "lift")
+      .replace(/\bgarage\b/g, "garazs")
+      .replace(/\bquiet\b/g, "csendes")
+      .replace(/\bfloor ?plan\b/g, "alaprajz")
+      .replace(/\b(?:subway|underground)\b/g, "metro")
+      .replace(/\b(and|or) district\b/g, "vagy district")
+      .replace(
+        /\bdistricts? (\d{1,2}|[ivx]+) (?:and|or) (\d{1,2}|[ivx]+)\b/g,
+        "$1 vagy $2 kerulet"
+      )
+      .replace(/\bdistrict ([ivx]+|[0-9]{1,2})\b/g, "$1 kerulet")
+      .replace(/\bbalcony\b/g, "erkely")
+      // "garázzsal" and "70 és 90 millió között" in the forms the rules expect.
+      .replace(/\bgarazzs/g, "garazs")
+      .replace(/\bbillion\b/g, "milliard")
+      .replace(
+        /\b(\d+(?:\.\d+)?)\s*(?:millio\w*|m)?\s*(?:es|and)\s+(\d+(?:\.\d+)?)(\s*(?:millio|ezer|e|k|m)\b)(?=\s*(?:ft|forint)?\s*kozott)/g,
+        "$1-$2$3"
+      )
+      .replace(
+        /\bbetween (\d+(?:\.\d+)?)\s*(?:millio|m|k)?\s+and\s+(\d+(?:\.\d+)?)/g,
+        "$1-$2"
+      )
+      .replace(/\bgarden\b/g, "kert")
+  )
 }
 // Store one readable location in existing shared URLs, alerts and preferences.
 export function selectedDistricts(place = "") {
@@ -218,6 +231,13 @@ export function parse(q: string): Filters {
   )
   const requested = Array.from(districtGroups)
     .flatMap((m) => m[1]!.match(/\b[xiv]+\b|\d+/g) ?? [])
+    .concat(
+      // "a XIII.-ban" names a district without the word itself.
+      Array.from(
+        s.matchAll(/\b([xiv]{1,5}|\d{1,2})\.\s*-?\s*(?:ban|ben|ba|be)\b/g),
+        (m) => m[1]!
+      )
+    )
     .map((d) => (districts[Number(d) - 1] ?? d).toUpperCase() + ". kerület")
     .filter((d) => districtNames.includes(d))
   const place = [
@@ -278,7 +298,8 @@ export function parse(q: string): Filters {
     }
   }
   if (/nyaralo/.test(s)) f.kind = "Nyaraló"
-  else if (/\bhaz|csaladi haz|ikerhaz|sorhaz/.test(s)) f.kind = "Ház"
+  else if (/\bhaz|csaladi haz|ikerhaz|sorhaz|\bvilla(?!m)/.test(s))
+    f.kind = "Ház"
   else if (/lakas|garzon/.test(s)) f.kind = "Lakás"
   const cost = s.match(
     /(?:(\d+(?:\.\d+)?)\s*[-–]\s*)?(\d+(?:\.\d+)?)\s*m(?:illio\w*|ft|ig|\b)(?![²2])/
@@ -298,8 +319,14 @@ export function parse(q: string): Filters {
       if (/alatt|kevesebb|\bunder\b|less than/.test(s)) f.strict = true
     }
   } else {
-    const huf = s.match(/(\d{1,3}(?:[ .]?\d{3}){2,3})\s*(?:ft|forint)/)
+    const huf = s.match(/(\d{1,3}(?:[ .]?\d{3}){2,3})\s*(?:ft|forint|-?ig\b)/)
+    const billion = s.match(/(\d+(?:\.\d+)?)\s*milliard/)
+    // Homes cost tens or hundreds of millions, so "90-ig" can only be a price.
+    const bare = s.match(/(?<![\d.]|\d )([1-9]\d{1,2})\s*-?ig\b/)
     if (huf?.[1]) f.max = Number(huf[1].replace(/[ .]/g, "")) / 1e6
+    else if (billion) f.max = Number(billion[1]) * 1000
+    else if (bare) f.max = Number(bare[1])
+    if (billion && /alatt|kevesebb|\bunder\b|less than/.test(s)) f.strict = true
   }
   const areas = s.matchAll(
     /(?:(\d+)\s*[-–]\s*)?(\d+)\s*(?:nm|m²|m2|negyzetmeter)(?:-?es)?(\s+telek\w*|\s+kert\w*)?/g
@@ -323,6 +350,16 @@ export function parse(q: string): Filters {
       (
         { ket: 2, ketto: 2, harom: 3, negy: 4, ot: 5 } as Record<string, number>
       )[rooms] ?? Number(rooms)
+  const half = s.match(/(?:(\d|egy|ket|ketto|harom|negy) es |(mas))fel ?szoba/)
+  if (half)
+    f.rooms = half[2]
+      ? 1.5
+      : ((
+          { egy: 1, ket: 2, ketto: 2, harom: 3, negy: 4 } as Record<
+            string,
+            number
+          >
+        )[half[1]!] ?? Number(half[1])) + 0.5
   if (
     /arcsokk|csokkentett ar|areses|arengedmeny|aruk csokkent|csokkent az ar/.test(
       s
@@ -381,7 +418,11 @@ export function rentalQuery(text: string) {
 }
 export function searchNotice(text: string) {
   const s = normalize(text)
-  if (/medence|lift nelkul|iskola|ovoda|kisallat|allatbarat/.test(s))
+  if (
+    /medence|lift nelkul|iskola|ovoda|kisallat|allatbarat|panel|tegla|ujepites|felujit|\bpool\b|school|new.?build|renovated/.test(
+      s
+    )
+  )
     return "Nem minden szempontot tudtam szűrni. Csak a fenti feltételek érvényesek."
   return ""
 }

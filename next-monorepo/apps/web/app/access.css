@@ -442,3 +442,21 @@
   color: var(--lea-deep);
   font-size: 0.875rem;
 }
+.auth-pitch {
+  padding: 8px 0 26px;
+}
+.auth-pitch h2 {
+  font-size: clamp(27px, 3.1vw, 42px);
+  font-weight: 580;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.auth-pitch p {
+  margin-top: 12px;
+  max-width: 54ch;
+  color: #515155;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}

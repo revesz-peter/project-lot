@@ -6,6 +6,7 @@ import { RentalBrowser, useRentalCatalog } from "./rentals"
 import Pricing from "./pricing-1"
 import dynamic from "next/dynamic"
 import { Join, type Preferences } from "./join"
+import { useNewOffers } from "./reach"
 import { Navigation } from "./navigation"
 import { useCopy } from "./language"
 import { DealSwitch } from "./lease"
@@ -164,8 +165,9 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const [alerts, saveAlerts] = useStored<Alert[]>("alerts", [])
   const [rentalWatches] = useStored<RentalWatch[]>("rent-alerts", [])
   const [ignored] = useStored<string[]>("hidden", [])
+  const newOffers = useNewOffers().fresh.length
   const alertCount = email
-    ? activity(feed, [...alerts, ...rentalWatches], ignored).length
+    ? activity(feed, [...alerts, ...rentalWatches], ignored).length + newOffers
     : 0
   const [seen] = useStored<Record<string, number>>("seen-threads", {})
   const unread = Object.entries(feed?.incoming ?? {}).filter(
@@ -1019,7 +1021,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                           )
                         }
                       >
-                        {label}
+                        {tr(label)}
                         <X size={14} />
                       </button>
                     ))}
@@ -1030,10 +1032,20 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                     )}
                     {q && (
                       <p className="note basis-full">
-                        {searchNotice(q) ||
+                        {(searchNotice(q) &&
+                          tr(
+                            searchNotice(q),
+                            "Some of your requests can’t be filtered. Only the conditions above apply."
+                          )) ||
                           (tags.length
-                            ? "A keresés a fenti szűrőket veszi figyelembe."
-                            : "Nem ismertünk fel szűrőt. Az összes hirdetést mutatjuk.")}
+                            ? tr(
+                                "A keresés a fenti szűrőket veszi figyelembe.",
+                                "Showing homes that match the filters above."
+                              )
+                            : tr(
+                                "Nem ismertünk fel szűrőt. Az összes hirdetést mutatjuk.",
+                                "No filters recognised. Showing every listing."
+                              ))}
                       </p>
                     )}
                   </div>
@@ -1192,7 +1204,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                         <h2>
                           {isSaved
                             ? tr("Még nincs mentett ingatlanod")
-                            : tr("Nincs ilyen hirdetés")}
+                            : tr("Nincs ilyen hirdetés", "No matching homes")}
                         </h2>
                         <p>
                           {isSaved

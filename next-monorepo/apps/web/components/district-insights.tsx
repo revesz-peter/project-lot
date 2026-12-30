@@ -12,31 +12,43 @@ export function RentalRules({ names }: { names: string[] }) {
     <section className="rental-rules">
       <h3>{tr("Airbnb · rövid távú kiadás")}</h3>
       <p>
-        Budapesten 2026. december 31-ig főszabály szerint nem regisztrálható új
-        magán- vagy egyéb szálláshely. A szolgáltatóváltás is korlátozott lehet.
+        {tr(
+          "Budapesten 2026. december 31-ig főszabály szerint nem regisztrálható új magán- vagy egyéb szálláshely. A szolgáltatóváltás is korlátozott lehet.",
+          "Until 31 December 2026, new private and other short-term lets generally cannot be registered in Budapest. Changing the provider may also be restricted."
+        )}
       </p>
       {show("VI") && (
         <p>
-          <b>VI. kerület</b> · 2026-tól ezekre a szálláshelyekre évi 0 nap a
-          keret.
+          <b>{tr("VI. kerület")}</b> ·{" "}
+          {tr(
+            "2026-tól ezekre a szálláshelyekre évi 0 nap a keret.",
+            "From 2026 these lets have an annual limit of 0 days."
+          )}
         </p>
       )}
       {show("VII") && (
         <p>
-          <b>VII. kerület</b> · A társasházi megállapodás és az átmeneti
-          határidők is számítanak.
+          <b>{tr("VII. kerület")}</b> ·{" "}
+          {tr(
+            "A társasházi megállapodás és az átmeneti határidők is számítanak.",
+            "The building’s agreement and transitional deadlines also apply."
+          )}
         </p>
       )}
       {show("VIII") && (
         <p>
-          <b>VIII. kerület</b> · 2027-re körzeti és épületszintű korlátokat is
-          közzétettek.
+          <b>{tr("VIII. kerület")}</b> ·{" "}
+          {tr(
+            "2027-re körzeti és épületszintű korlátokat is közzétettek.",
+            "Area and building limits have been published for 2027."
+          )}
         </p>
       )}
       <small>
-        2026. decemberi áttekintés · Kertv. 11/H. §. A kivételeket, a helyi és
-        társasházi feltételeket címenként ellenőrizd a jegyzőnél és a közös
-        képviselőnél.
+        {tr(
+          "2026. decemberi áttekintés · Kertv. 11/H. §. A kivételeket, a helyi és társasházi feltételeket címenként ellenőrizd a jegyzőnél és a közös képviselőnél.",
+          "Overview from December 2026 · Kertv. Section 11/H. Check exceptions, local rules and building rules for the address with the municipality and the building manager."
+        )}
       </small>
     </section>
   )

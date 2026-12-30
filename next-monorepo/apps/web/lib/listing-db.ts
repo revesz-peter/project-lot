@@ -3,6 +3,7 @@ import sharp from "sharp"
 import type { Identity } from "./account-data"
 import { features, furnishings, type Ad, type Lease } from "./seller"
 import { districtNames, kinds, countyForTown, normalize } from "./search"
+import { readOffers } from "./reach-db"
 import {
   listingId,
   publicId,
@@ -187,6 +188,7 @@ export async function catalogue(
       [user.id]
     )
     data.incoming = Object.fromEntries(rows.map((row) => [row.id, row.version]))
+    data.offers = await readOffers(db, user)
   }
   return data
 }

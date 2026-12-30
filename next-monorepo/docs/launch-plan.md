@@ -21,12 +21,13 @@ The baseline publishing and search changes were pushed in 78af73a. Production Ne
 - On a disposable Neon branch, anonymous visitors could browse a test sale and rental with photos alongside the examples. An unverified account could save drafts and saw the verification prompt. Publishing without verification was blocked.
 - On an isolated Neon branch, synthetic accounts signed in with password authentication after their fixture records were marked verified. Desktop and mobile tests covered enquiries, replies, viewing proposals, confirmation and cancellation, and third-account isolation. Real verification email delivery and Google sign-in still need a hosted smoke test.
 - Two browser sessions joined a board, rated homes independently, found a mutual favourite, updated a rental stage and disconnected. Alerts detected new sale and rental matches and price drops and remembered acknowledgement after reload. The alert feed compares snapshots and does not send email.
-- Next, add reporting, blocking and moderation, then build seller analytics from genuine listing events. Plan a durable event queue for notifications that must reach people while offline.
+- The current local change adds seller reach. Owners of a published listing see matching buyers, unique daily visitors, saves, enquiries and confirmed viewings, and can send the listing to matching buyers who opted in. Buyers receive these under Alerts. Email is implemented but inactive until a provider is configured. Migration 008 is **not applied to production**. It was tested on a local Postgres-compatible database with synthetic sessions, not on a Neon branch.
+- Next, add reporting, blocking and moderation. Plan a durable queue before relying on email delivery. An email that fails now is retried only when the seller sends again.
 - The beta stores photos in Postgres and caps active listings at 10 per owner and 200 overall. Replace this with object storage and paginated search before opening up to more sellers. Payments remain last.
 
 ## How Lea works today
 
-The catalogue is the set of example and active published homes available to the visitor. A search such as “XI. kerület, 2 szoba, maximum 75 millió” becomes location, room and budget filters. Lea keeps these filters when the next message changes one condition. Search summaries use arithmetic on the resulting homes, including examples. They are unsuitable as market statistics. Property answers use the selected home's details. No hosted model is called by search or listing chat.
+The catalogue is the set of example and active published homes available to the visitor. A search such as “XI. kerület, 2 szoba, maximum 75 millió” becomes location, room and budget filters. Lea keeps these filters when the next message changes one condition. Search summaries use arithmetic on the resulting homes, including examples. They are unsuitable as market statistics. Property answers use the selected home's details. No hosted model is called by search or listing chat. For a seller’s own listing, `lib/seller-answer.ts` answers from its real counts and content, and says when it cannot answer.
 
 ## Adding AI without paid API credits
 

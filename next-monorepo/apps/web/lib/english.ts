@@ -814,6 +814,27 @@ export const english: Record<string, string> = {
     "Save a listing in search to track it here.",
   "A bérlőknek a teljes havi összeg és a beköltözéshez szükséges pénz is számít. Add meg a közös költséget, a rezsit és a kauciót külön.":
     "Renters need both the monthly total and move-in cost. Enter building charges, utilities and the deposit separately.",
+  "Építőanyag": "Building material",
+  "Fürdőszobák": "Bathrooms",
+  "Hőszigetelés": "Insulation",
+  "Éves becslés": "Yearly estimate",
+  "Ez az ingatlan": "This home",
+  "Mintaátlag": "Sample average",
+  "Másik találat": "Another match",
+  "A kereséseden kívül": "Outside your search",
+  "A kínálatból": "From other listings",
+  "Van lift?": "Is there a lift?",
+  "Van garázs?": "Is there a garage?",
+  "Milyen az alaprajz?": "What’s the floor plan like?",
+  "Milyen a fűtés?": "What’s the heating?",
+  "Mutass olcsóbbat": "Show me cheaper homes",
+  "Mire kérdezzek rá?": "What should I ask?",
+  "Mennyi a kaució?": "How much is the deposit?",
+  "Hozhatok kisállatot?": "Can I bring a pet?",
+  "Mikor költözhetek?": "When can I move in?",
+  "Időpont módosítása": "Change appointment",
+  "Megtekintés": "Viewing",
+  "lakás": "flat",
 }
 
 export function translateUnits(text: string) {

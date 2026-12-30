@@ -37,6 +37,7 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 | Seller drafts, publishing and photos | `components/seller-editor.tsx`, `components/publication.tsx`, `lib/publication.ts`, `lib/listing-db.ts`, `app/api/listings/` |
 | Enquiries, replies and viewings | `components/threads.tsx`, `components/use-workflow.ts`, `lib/threads.ts`, `lib/thread-db.ts` |
 | Private saves and shared boards | `components/board.tsx`, `components/shared-board.tsx`, `lib/board.ts`, `lib/pair-db.ts` |
+| Seller reach, views and offers | `components/reach.tsx`, `lib/reach.ts`, `lib/reach-db.ts`, `lib/offer-mail.ts`, `lib/seller-answer.ts`, `app/api/views/`, `app/api/offers/stop/` |
 | In-app alerts | `lib/watch.ts`, `components/watch-updates.tsx`, `components/alerts.tsx`, `components/rentals.tsx` |
 
 ## Preserve these behaviours
@@ -46,6 +47,7 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 - **Lea.** Search and listing chat use rules and the current catalogue. Share the filters across chat, forms, maps and alerts. Preserve constraints on follow-up, explain missing facts and keep results reproducible without model credits. Only the optional notebook has a separate paid AI action.
 - **Visibility.** Save drafts privately. Publish or update the public snapshot only on verified owner confirmation. Withdrawal removes public photos and access, preserves conversation history and disables new replies. Require explicit permission before sharing a buyer’s email.
 - **Sharing.** Only explicitly added homes, stages and individual ratings belong on a shared board. Keep personal notes private. Disconnecting preserves individual saves. Alerts compare the current feed with acknowledged prices and exclude examples and the user’s own homes. Invitations are handed over manually. Alerts and replies stay in the app.
+- **Seller reach.** Show sellers totals only, hidden below five and rounded down to fives. Send homes only to buyers who opted in, after an explicit seller action. Email is an extra channel for these offers and must include unsubscribe.
 
 ## Accounts and database changes
 

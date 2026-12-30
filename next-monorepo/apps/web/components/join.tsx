@@ -21,6 +21,7 @@ export type Preferences = {
   rooms: number | null
   time: string
   consent: boolean
+  contact?: boolean
 }
 export function Join({
   initial,
@@ -73,6 +74,7 @@ export function Join({
   )
   const [time, when] = useState(initial?.time ?? "later")
   const [consent, agree] = useState(initial?.consent ?? false)
+  const [contact, receive] = useState(initial?.contact ?? false)
   const [error, warn] = useState("")
   const owner = intent === "sell" || intent === "let"
   const rent = intent === "rent" || intent === "let"
@@ -106,6 +108,7 @@ export function Join({
       rooms: rooms ? +rooms : null,
       time,
       consent: !owner && consent,
+      contact: !owner && contact,
     }
     const profile = {
       place: data.place || undefined,
@@ -202,6 +205,7 @@ export function Join({
                       choose(key)
                       amount("")
                       agree(false)
+                      receive(false)
                     }
                   }}
                 >
@@ -293,6 +297,27 @@ export function Join({
                   </option>
                 </select>
               </label>
+              {!owner && (
+                <label className="consent">
+                  <input
+                    type="checkbox"
+                    checked={contact}
+                    onChange={(e) => receive(e.target.checked)}
+                  />
+                  <span>
+                    <b>
+                      {t(
+                        "Kérem a hozzám illő otthonokat a hirdetőktől.",
+                        "Let advertisers send me matching homes."
+                      )}
+                    </b>{" "}
+                    {t(
+                      "Az oldalon és e-mailben is érkezhetnek, naponta legfeljebb öt. A hirdetők csak összesített létszámot látnak, a nevedet és a címedet nem. Bármikor kikapcsolhatod.",
+                      "They may arrive here and by email, five a day at most. Advertisers see only a total, never your name or address. Turn it off anytime."
+                    )}
+                  </span>
+                </label>
+              )}
               {!owner && (
                 <label className="consent">
                   <input

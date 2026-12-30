@@ -265,8 +265,10 @@ export function SellerEditor({
         <section className="sales-panel sales-flow">
           <h2>{tr("Mutasd meg az otthonod")}</h2>
           <p>
-            Tölts fel legfeljebb 8 fotót, vagy válassz a mintaképekből. Az első
-            lesz a borítókép.
+            {tr(
+              "Tölts fel legfeljebb 8 fotót. Az első lesz a borítókép. A mintaképekkel kipróbálhatod az előnézetet, de közzétenni csak saját fotóval lehet.",
+              "Upload up to 8 photos. The first is the cover. Try the preview with sample images, but publishing needs your own photos."
+            )}
           </p>
           {ad.photos.length > 0 && (
             <div className="sales-photos">
@@ -500,16 +502,18 @@ export function SellerEditor({
             </div>
             {ad.soon && (
               <p>
-                Előhirdetésként mérheted fel a keresletet. A Hirdetéseim alatt
-                indíthatod a hirdetést.
+                {tr(
+                  "Előhirdetésként mérheted fel a keresletet. A Hirdetéseim alatt indíthatod a hirdetést.",
+                  "A preview listing lets you gauge demand. Start the sale from My listings."
+                )}
               </p>
             )}
-            <h2 className="review-price">{asking(ad)}</h2>
+            <h2 className="review-price">{tr(asking(ad))}</h2>
             <h3>{title(ad)}</h3>
             <p>
-              {ad.kind} · {ad.size} m² · {ad.rooms} {tr("szoba")}
+              {tr(ad.kind)} · {ad.size} m² · {ad.rooms} {tr("szoba")}
             </p>
-            <p>{ad.features.join(" · ")}</p>
+            <p>{ad.features.map((f) => tr(f)).join(" · ")}</p>
             <p>{ad.description}</p>
             <p>{ad.seller}</p>
             {ad.lease ? (

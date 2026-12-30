@@ -193,7 +193,7 @@ export function parseRent(text: string): RentSearch {
     else f.rentMax = value
   }
   if (
-    /kisallat|allatbarat|kuty|macska|cica|pet[- ]friendly|pets welcome/.test(
+    /kisallat|allatbarat|kuty|macska|cica|pet[- ]friendly|pets welcome|\b(?:dog|cat)s?\b/.test(
       s
     ) &&
     !/kisallat nelkul/.test(s)

@@ -1,5 +1,6 @@
 import { useCopy } from "./language"
 import { WatchUpdates } from "./watch-updates"
+import { Offers } from "./reach"
 import { Threads } from "./threads"
 import { MessagesSquare, LogOut, Bell, Columns3, UserRound } from "lucide-react"
 import SignUp from "./sign-up-1"
@@ -115,9 +116,15 @@ export function Account({
               : pending
                 ? "A korábbi keresésedből indulok ki. A találatszám minden válasz után frissül."
                 : watching
-                  ? "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra."
+                  ? tr(
+                      "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra.",
+                      "Each alert follows its own search. Set one for Buda, for example, and another for Lake Balaton."
+                    )
                   : profiling
-                    ? "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted."
+                    ? tr(
+                        "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted.",
+                        "Add only what you already know. You can complete the rest later."
+                      )
                     : profile
                       ? (profile.name ? "Szia, " + profile.name + "! " : "") +
                         "A profilod alapján ezt keresed: " +
@@ -228,6 +235,7 @@ export function Account({
           />
         ) : watching ? (
           <>
+            <Offers />
             <WatchUpdates />
             <Watchlist
               key={selected}

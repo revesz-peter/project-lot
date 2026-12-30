@@ -1,6 +1,13 @@
 import { editPair, readPair } from "@/lib/pair-db"
 import { conversations, respond } from "@/lib/thread-db"
 import { identity, transaction } from "@/lib/account-db"
+import { mailOffers, mailReady } from "@/lib/offer-mail"
+import {
+  dismissOffer,
+  readReport,
+  releaseOffers,
+  sendOffers,
+} from "@/lib/reach-db"
 import { ListingError, manage, enquire, inbox } from "@/lib/listing-db"
 
 const reply = (value: unknown, status = 200) =>
@@ -20,9 +27,13 @@ export async function GET(request: Request) {
     const user = await identity()
     if (!user) return reply({ error: "unauthorized" }, 401)
     const params = new URL(request.url).searchParams
-    if (params.has("threads") || params.has("pair")) {
+    if (params.has("threads") || params.has("pair") || params.has("report")) {
       if (request.headers.get("x-account") !== user.id)
         return reply({ error: "account_changed" }, 403)
+      if (params.has("report"))
+        return reply(
+          await transaction(user, (db) => readReport(db, params.get("report")))
+        )
       if (params.has("pair"))
         return reply(await transaction(user, (db) => readPair(db, user)))
       return reply(await transaction(user, (db) => conversations(db, user)))
@@ -64,6 +75,25 @@ export async function POST(request: Request) {
           return conversations(db, user)
         })
       )
+    if (input.action === "dismiss")
+      return reply(
+        await transaction(user, (db) => dismissOffer(db, user, input.offer))
+      )
+    if (input.action === "offer") {
+      // Commit the in-app offers first. Email is an extra delivery channel.
+      const { mail, announcement } = await transaction(user, (db) =>
+        sendOffers(db, user, input.id)
+      )
+      const failed = mailReady()
+        ? await mailOffers(announcement, mail)
+        : mail.map((m) => m.id)
+      if (failed.length)
+        await transaction(user, (db) => releaseOffers(db, failed))
+      return reply({
+        report: await transaction(user, (db) => readReport(db, input.id)),
+        email: !mailReady() ? "off" : failed.length ? "failed" : "on",
+      })
+    }
     if (input.action === "enquire")
       return reply(await transaction(user, (db) => enquire(db, user, input)))
     return reply(await transaction(user, (db) => manage(db, user, input)))

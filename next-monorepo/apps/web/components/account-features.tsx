@@ -76,9 +76,6 @@ function AccountFeatures({ seller }: { seller: boolean }) {
       aria-labelledby="gallery-title"
     >
       <div className="auth-gallery-head">
-        <h2 className="sr-only" id="gallery-title">
-          {t("Próbáld ki", "Try it out")}
-        </h2>
         <div
           className="auth-tabs"
           role="group"
@@ -99,6 +96,30 @@ function AccountFeatures({ seller }: { seller: boolean }) {
           ))}
           <span>{t("Mintaadatok", "Sample data")}</span>
         </div>
+      </div>
+      <div className="auth-pitch">
+        <h2 id="gallery-title">
+          {selling
+            ? t(
+                "Lásd, hányan keresnek olyan otthont, mint a tiéd.",
+                "See how many people want a home like yours."
+              )
+            : t(
+                "Írd le, mire vágysz. Az otthonok is megtalálnak.",
+                "Say what you want. Homes can find you, too."
+              )}
+        </h2>
+        <p>
+          {selling
+            ? t(
+                "Tedd közzé ingyen, és egy gombbal küldd el azoknak, akiknek a keretéhez és igényeihez illik.",
+                "List for free, then send it in one tap to people whose budget and needs it fits."
+              )
+            : t(
+                "Lea a saját szavaid alapján keres. Ha kéred, a hirdetők is küldenek hozzád illő otthonokat, de a nevedet nem látják.",
+                "Lea searches in your own words. If you like, advertisers send you matching homes without seeing your name."
+              )}
+        </p>
       </div>
       <FeatureGallery
         key={String(selling)}
