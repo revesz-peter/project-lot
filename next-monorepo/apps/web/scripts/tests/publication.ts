@@ -10,6 +10,12 @@ import {
   sendOffers,
   stopOffers,
 } from "../../lib/reach-db"
+import {
+  block,
+  moderate,
+  moderation,
+  report as fileReport,
+} from "../../lib/safety-db"
 import { viewSeries } from "../../lib/reach"
 import { conversations, respond } from "../../lib/thread-db"
 import { strict as assert } from "node:assert"
@@ -284,6 +290,8 @@ export async function test(db: PoolClient) {
     "PASS email-bound invitation, shared sale and rental homes, independent votes, stage, revocation and isolation"
   )
   await reach(db, as, owner, id, leased.id!)
+  await safety(db, as, photo)
+  await as(owner.id)
   await manage(db, owner, { ...publish, version: 1 })
   await assert.rejects(
     manage(db, owner, { ...publish, version: 1 }),
@@ -504,5 +512,196 @@ async function reach(
   await as(owner.id)
   console.log(
     "PASS buyer matching, minimum groups, unique views, consented offers, email claims, dismissal and unsubscribe"
+  )
+}
+
+async function safety(
+  db: PoolClient,
+  as: (id: string) => Promise<void>,
+  photo: string
+) {
+  const person = (name: string) => ({
+    id: crypto.randomUUID(),
+    email: name + "@example.invalid",
+    name,
+    verified: true,
+  })
+  const seller = person("s")
+  const buyer = person("b")
+  const outsider = person("o")
+  const moderator = person("m")
+  await db.query("RESET ROLE")
+  await db.query("INSERT INTO public.lot_moderators(account_id) VALUES($1)", [
+    moderator.id,
+  ])
+  await db.query("SET LOCAL ROLE lot_account_app")
+  const base = {
+    ...blank,
+    city: "Szeged",
+    area: "Belváros",
+    cost: "50",
+    size: "60",
+    rooms: "2",
+    description: "Safety fixture",
+    photos: [photo],
+  }
+  const ads = [
+    { ...base, id: crypto.randomUUID() },
+    { ...base, id: crypto.randomUUID() },
+  ]
+  await as(seller.id)
+  await db.query(
+    "INSERT INTO public.lot_account_state(owner_id,item_key,value) VALUES($1,'seller-v1',$2)",
+    [seller.id, { ads }]
+  )
+  const publish = (n: number, version = 0) =>
+    manage(db, seller, {
+      action: "publish",
+      draft: ads[n]!.id,
+      version,
+      revision: 1,
+    })
+  const first = (await publish(0)).id!
+  const second = (await publish(1)).id!
+  const ask = (id: string) =>
+    enquire(db, buyer, { id, version: 1, message: "Hello", shareEmail: true })
+  await as(buyer.id)
+  await ask(first)
+  const [thread] = await conversations(db, buyer)
+  const say = (who: typeof buyer, kind: string, version: number, body = "") =>
+    respond(db, who, { thread: thread!.id, kind, version, body })
+
+  // The seller blocks. Neither side can write, but a conversation can still end.
+  await as(outsider.id)
+  await assert.rejects(
+    block(db, { thread: thread!.id, enabled: true }),
+    /unavailable/
+  )
+  await as(seller.id)
+  await block(db, { thread: thread!.id, enabled: true })
+  assert.equal((await conversations(db, seller))[0]!.blocked, "mine")
+  await assert.rejects(say(seller, "reply", 1, "x"), /blocked/)
+  await as(buyer.id)
+  assert.equal((await conversations(db, buyer))[0]!.blocked, "theirs")
+  await assert.rejects(say(buyer, "reply", 1, "x"), /blocked/)
+  await assert.rejects(say(buyer, "close", 1, "last word"), /blocked/)
+  await assert.rejects(ask(second), /blocked/)
+  // The blocked person cannot lift it, and offers skip the pair both ways.
+  await block(db, { thread: thread!.id, enabled: false })
+  await assert.rejects(say(buyer, "reply", 1, "x"), /blocked/)
+  await db.query(
+    "INSERT INTO public.lot_intents(owner_id,intent,place,kind,timeline,demand_consent,contact_consent,contact_email) VALUES($1,'buy','Szeged','Lakás','month',true,true,$2)",
+    [buyer.id, buyer.email]
+  )
+  await as(seller.id)
+  assert.deepEqual((await sendOffers(db, seller, first)).mail, [])
+  await as(buyer.id)
+  assert.equal((await readOffers(db, buyer)).length, 0)
+  await as(seller.id)
+  await block(db, { thread: thread!.id, enabled: false })
+  assert.equal((await sendOffers(db, seller, first)).mail.length, 1)
+  await as(buyer.id)
+  assert.equal((await readOffers(db, buyer)).length, 1)
+  await say(buyer, "reply", 1, "Free again")
+
+  // Reports accept only a visible listing or the reporter's own conversation.
+  await assert.rejects(
+    fileReport(db, { id: first, reason: "nonsense" }),
+    /invalid/
+  )
+  await assert.rejects(
+    fileReport(db, { id: first, reason: "other" }),
+    /invalid/
+  )
+  await fileReport(db, { id: first, reason: "scam", note: "Too cheap" })
+  await fileReport(db, { id: first, reason: "scam" })
+  await fileReport(db, { thread: thread!.id, reason: "abuse" })
+  await as(seller.id)
+  await assert.rejects(
+    fileReport(db, { id: first, reason: "scam" }),
+    /unavailable/
+  )
+  await as(outsider.id)
+  await assert.rejects(
+    fileReport(db, { thread: thread!.id, reason: "abuse" }),
+    /unavailable/
+  )
+  await fileReport(db, { id: first, reason: "false" })
+  await assert.rejects(moderation(db), /unavailable/)
+  assert.equal((await catalogue(db, outsider)).reports, undefined)
+
+  // Only a moderator sees and decides reports, without anyone's account or address.
+  await as(moderator.id)
+  assert.equal((await catalogue(db, moderator)).reports, 3)
+  const queue = await moderation(db)
+  const json = JSON.stringify(queue)
+  for (const p of [seller, buyer, outsider])
+    assert(!json.includes(p.id) && !json.includes(p.email))
+  const listed = queue.reports.find((r) => r.reason === "scam")!
+  const talk = queue.reports.find((r) => r.reason === "abuse")!
+  assert.equal(listed.others, 2)
+  assert.equal(listed.messages, null)
+  assert.deepEqual(
+    talk.messages!.map((m) => [m.accused, m.body]),
+    [
+      [false, "Hello"],
+      [false, "Free again"],
+    ]
+  )
+  await as(outsider.id)
+  await assert.rejects(
+    moderate(db, {
+      action: "moderate",
+      report: listed.id,
+      decision: "removed",
+    }),
+    /conflict/
+  )
+  await as(moderator.id)
+  const decide = (report: string, decision: string) =>
+    moderate(db, { action: "moderate", report, decision })
+  await assert.rejects(decide(talk.id, "removed"), /conflict/)
+  await decide(listed.id, "removed")
+  const after = await moderation(db)
+  assert.deepEqual(
+    after.reports.map((r) => r.id),
+    [talk.id]
+  )
+  await as("")
+  const visible = (await catalogue(db, null)).listings.map((l) => l.id)
+  assert(!visible.includes(first) && visible.includes(second))
+  await as(seller.id)
+  const own = await catalogue(db, seller)
+  assert.equal(own.mine.find((m) => m.id === first)!.removed, true)
+  assert.equal(own.suspended, undefined)
+  await assert.rejects(publish(0, 2), /removed/)
+
+  // Suspending stops every listing, message and new enquiry until lifted.
+  await as(moderator.id)
+  await decide(talk.id, "suspended")
+  await as("")
+  assert(!(await catalogue(db, null)).listings.some((l) => l.id === second))
+  await as(seller.id)
+  assert.equal((await catalogue(db, seller)).suspended, true)
+  await assert.rejects(publish(1, 2), /suspended/)
+  await assert.rejects(say(seller, "reply", 2, "x"), /suspended/)
+  const hidden = async (sql: string) => {
+    await db.query("SAVEPOINT denied")
+    await assert.rejects(db.query(sql), /permission denied/)
+    await db.query("ROLLBACK TO SAVEPOINT denied")
+  }
+  await hidden("SELECT * FROM public.lot_moderators")
+  await hidden("SELECT * FROM public.lot_reports")
+  await hidden("SELECT * FROM public.lot_blocks")
+  await hidden("SELECT created_by FROM public.lot_sanctions")
+  await hidden("UPDATE public.lot_sanctions SET lifted_at=now()")
+  await as(moderator.id)
+  for (const s of (await moderation(db)).sanctions)
+    await moderate(db, { action: "lift", sanction: s.id })
+  await as(seller.id)
+  assert.equal((await publish(0, 2)).active, true)
+  assert.equal((await catalogue(db, seller)).suspended, undefined)
+  console.log(
+    "PASS blocking, reports, moderator-only access, removal, suspension and lifting"
   )
 }

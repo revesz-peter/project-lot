@@ -6,24 +6,12 @@ import { Button } from "@workspace/ui/components/button"
 import { Modal } from "@workspace/ui/components/dialog"
 import { useAccount } from "@/lib/account-store"
 import { useCatalogue } from "@/lib/public-catalogue"
+import { submit } from "@/lib/listing-client"
 import { listingUrl } from "@/lib/publication"
 import { title, asking, type Ad } from "@/lib/seller"
 import type { Home } from "@/lib/homes"
 import { useCopy } from "./language"
 
-async function submit(user: string, data: Record<string, unknown>) {
-  try {
-    const response = await fetch("/api/listings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-account": user },
-      body: JSON.stringify(data),
-    })
-    if (response.ok) return ""
-    return (await response.json()).error || "failed"
-  } catch {
-    return "failed"
-  }
-}
 function Message({ error }: { error: string }) {
   const tr = useCopy()
   if (!error) return null
@@ -51,6 +39,18 @@ function Message({ error }: { error: string }) {
     conflict: tr(
       "A hirdetés megváltozott. Frissítsd az oldalt. Az ügylet típusának váltásához hozz létre új hirdetést.",
       "Reload to check the latest version. To switch between sale and rent, create a new listing."
+    ),
+    removed: tr(
+      "A moderátor eltávolította ezt a hirdetést, ezért nem teheted újra közzé.",
+      "A moderator removed this listing, so it can’t be published again."
+    ),
+    suspended: tr(
+      "A fiókodat felfüggesztettük. Most nem hirdethetsz és nem küldhetsz üzenetet.",
+      "Your account is suspended. You can’t publish or send messages."
+    ),
+    blocked: tr(
+      "Ennek a hirdetőnek nem tudsz üzenetet küldeni.",
+      "You can’t message this advertiser."
     ),
     limit: tr(
       "Elérted a korlátot. Próbáld később.",
@@ -83,6 +83,12 @@ export function PublishControls({ ad }: { ad: Ad }) {
       </a>
     )
   if (!feed) return <Message error="unavailable" />
+  if (feed.suspended || record?.removed)
+    return (
+      <div className="publication">
+        <Message error={feed.suspended ? "suspended" : "removed"} />
+      </div>
+    )
   const label = record?.active
     ? tr("Nyilvános hirdetés frissítése", "Update public listing")
     : tr("Közzététel", "Publish")

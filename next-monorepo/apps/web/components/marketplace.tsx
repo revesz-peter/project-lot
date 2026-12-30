@@ -822,7 +822,9 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                 ? "profile"
                 : params.get("tab") === "alerts"
                   ? "alerts"
-                  : "board"
+                  : params.get("tab") === "moderation"
+                    ? "moderation"
+                    : "board"
           }
           profile={profile}
           saveProfile={(next) => {

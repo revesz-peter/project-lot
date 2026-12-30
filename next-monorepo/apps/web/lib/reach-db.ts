@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { PoolClient } from "pg"
 import type { Identity } from "./account-data"
-import { ListingError } from "./listing-db"
+import { ListingError } from "./listing-error"
 import { listingId, publicId, uuid } from "./publication"
 import { matchesPlace, parse } from "./search"
 import type { Offer, Report } from "./reach"

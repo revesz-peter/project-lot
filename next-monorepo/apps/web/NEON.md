@@ -8,7 +8,7 @@ The Vercel production project is `project-lot`, with root `next-monorepo/apps/we
 
 Run the monorepo build, then from apps/web run `npm run start -- -p 3030 -H 127.0.0.1`. Visit [the account screen](http://localhost:3030/?account=1) and choose email/password or Google. Anonymous search stays public. The Next.js proxy handles the OAuth verifier at /auth/callback. Only known internal flags are forwarded to the app. A new account completes onboarding once. Open Profilom to revisit plans, timeline and optional demand consent.
 
-For each public deployment configure the origin in Neon Auth, production Google credentials and redirect URI, production email delivery and verification. See [Neon OAuth](https://neon.com/docs/auth/guides/setup-oauth) and [production checklist](https://neon.com/docs/auth/production-checklist). No client secrets belong in public Next.js variables.
+For each public deployment configure the origin in Neon Auth, production Google credentials and redirect URI, production email delivery and verification. See [Neon OAuth](https://neon.com/docs/auth/guides/setup-oauth) and [production checklist](https://neon.com/docs/auth/production-checklist). No client secrets belong in public Next.js variables. Production Neon Auth sends its codes from the shared Neon sender `auth@mail.myneon.app`. Resend is used only for homes sent to buyers.
 
 ## Persistence
 
@@ -36,13 +36,30 @@ Matching uses the onboarding preferences in `lot_intents` with deal type, proper
 
 Sending is explicit, needs a verified seller and reaches each buyer once per listing. A lower price can be sent again after a week. A buyer receives at most five homes a day and can dismiss one or turn the choice off. Sellers never see who received a home.
 
-Offers always appear in the app. To also send email set `RESEND_API_KEY` and `OFFER_EMAIL_FROM` (a verified sender domain) on the server. `SITE_URL` overrides the link origin and `EMAIL_API_URL` points tests to a fake provider. Emails go only to verified addresses and include one-click unsubscribe at `/api/offers/stop`.
+Offers always appear in the app. To also send email set `RESEND_API_KEY`, `OFFER_EMAIL_FROM` (a verified sender domain) and `OFFER_EMAIL_ENABLED=1` on the server. Without that switch nothing is sent, even when the key and sender are present. It is off for now. `SITE_URL` overrides the link origin and `EMAIL_API_URL` points tests to a fake provider. Emails go only to verified addresses and include one-click unsubscribe at `/api/offers/stop`.
 
 A view is counted once per visitor, listing and day using a digest of a random key kept in the tab's session. Owners are excluded.
 
+## Safety and moderation
+
+[009](migrations/009-safety.sql) adds reports, blocks and moderation. **It is not applied to production yet** and needs 008. Without it conversations and publishing work as before, but reporting and blocking return an error.
+
+Signed-in people can report a listing or their own conversation, up to ten times a day. Reporting a conversation lets moderators read it, and the form says so. A block stops messages, new enquiries and sent homes in both directions. Either side can still cancel a viewing or close the conversation.
+
+Moderators can dismiss a report, remove a listing or suspend an account, and lift a decision later. Lifting never republishes. They cannot decide about themselves and do not see accounts or email addresses. The app role cannot appoint moderators. After they sign up, appoint one in the Neon SQL editor:
+
+```sql
+INSERT INTO public.lot_moderators(account_id)
+SELECT id::text FROM neon_auth."user" WHERE email='moderator@example.com';
+```
+
+Delete the row to revoke access. The queue is under the account's Moderation tab.
+
+Password reset uses an emailed code from Neon Auth and never reveals whether an account exists.
+
 ## Checks
 
-Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. After 004, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply` for missing migrations 005–008. Production already has 005–007. For an isolated Neon branch set TEST_BRANCH_HOST to its direct hostname and run the same command with `branch` instead of `apply` to roll the tests back.
+Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. After 004, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply` for missing migrations 005–009. Production already has 005–007. For an isolated Neon branch set TEST_BRANCH_HOST to its direct hostname and run the same command with `branch` instead of `apply` to roll the tests back.
 
 Run `node scripts/account-migration.mjs` without flags for disposable PGlite checks of migrations, owner separation, ratings and onboarding. The --apply option runs DDL against DATABASE_URL_UNPOOLED and is only for a branch missing all of 002–004.
 

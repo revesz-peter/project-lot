@@ -8,6 +8,7 @@ import {
   releaseOffers,
   sendOffers,
 } from "@/lib/reach-db"
+import { block, moderate, moderation, report } from "@/lib/safety-db"
 import { ListingError, manage, enquire, inbox } from "@/lib/listing-db"
 
 const reply = (value: unknown, status = 200) =>
@@ -27,13 +28,17 @@ export async function GET(request: Request) {
     const user = await identity()
     if (!user) return reply({ error: "unauthorized" }, 401)
     const params = new URL(request.url).searchParams
-    if (params.has("threads") || params.has("pair") || params.has("report")) {
+    if (
+      ["threads", "pair", "report", "moderation"].some((key) => params.has(key))
+    ) {
       if (request.headers.get("x-account") !== user.id)
         return reply({ error: "account_changed" }, 403)
       if (params.has("report"))
         return reply(
           await transaction(user, (db) => readReport(db, params.get("report")))
         )
+      if (params.has("moderation"))
+        return reply(await transaction(user, moderation))
       if (params.has("pair"))
         return reply(await transaction(user, (db) => readPair(db, user)))
       return reply(await transaction(user, (db) => conversations(db, user)))
@@ -73,6 +78,22 @@ export async function POST(request: Request) {
         await transaction(user, async (db) => {
           await respond(db, user, input)
           return conversations(db, user)
+        })
+      )
+    if (input.action === "block")
+      return reply(
+        await transaction(user, async (db) => {
+          await block(db, input)
+          return conversations(db, user)
+        })
+      )
+    if (input.action === "report")
+      return reply(await transaction(user, (db) => report(db, input)))
+    if (input.action === "moderate" || input.action === "lift")
+      return reply(
+        await transaction(user, async (db) => {
+          await moderate(db, input)
+          return moderation(db)
         })
       )
     if (input.action === "dismiss")

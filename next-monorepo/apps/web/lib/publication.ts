@@ -7,12 +7,16 @@ export type Publication = {
   version: number
   active: boolean
   id: string
+  removed?: boolean
 }
 export type Catalogue = {
   listings: Published[]
   mine: Publication[]
   incoming?: Record<string, number>
   offers?: Offer[]
+  suspended?: boolean
+  // Open report count. Present only for moderators.
+  reports?: number
 }
 export type Enquiry = {
   id: string

@@ -5,8 +5,11 @@ import type { Announcement, Mail } from "./reach-db"
 
 const site = process.env.SITE_URL ?? "https://ingatlan1.vercel.app"
 const api = process.env.EMAIL_API_URL || "https://api.resend.com"
+// Off unless explicitly enabled. A key and a sender alone never send anything.
 export const mailReady = () =>
-  !!process.env.RESEND_API_KEY && !!process.env.OFFER_EMAIL_FROM
+  process.env.OFFER_EMAIL_ENABLED === "1" &&
+  !!process.env.RESEND_API_KEY &&
+  !!process.env.OFFER_EMAIL_FROM
 
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")

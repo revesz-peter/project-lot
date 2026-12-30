@@ -2,7 +2,16 @@ import { useCopy } from "./language"
 import { WatchUpdates } from "./watch-updates"
 import { Offers } from "./reach"
 import { Threads } from "./threads"
-import { MessagesSquare, LogOut, Bell, Columns3, UserRound } from "lucide-react"
+import { ModerationQueue } from "./safety"
+import { useCatalogue } from "@/lib/public-catalogue"
+import {
+  MessagesSquare,
+  LogOut,
+  Bell,
+  Columns3,
+  UserRound,
+  ShieldCheck,
+} from "lucide-react"
 import SignUp from "./sign-up-1"
 import { Board } from "./board"
 import { Onboarding, Watchlist } from "./alerts"
@@ -16,7 +25,8 @@ import type { useBoard } from "@/lib/board"
 
 import { Profile, type BuyerProfile } from "./profile"
 
-export type AccountTab = "board" | "alerts" | "profile" | "messages"
+export type AccountTab =
+  "board" | "alerts" | "profile" | "messages" | "moderation"
 
 type Props = {
   unread: number
@@ -76,6 +86,7 @@ export function Account({
   search,
 }: Props) {
   const tr = useCopy()
+  const reports = useCatalogue()?.reports
 
   if (!email)
     return (
@@ -88,6 +99,7 @@ export function Account({
   const messaging = current === "messages"
   const watching = current === "alerts"
   const profiling = current === "profile"
+  const moderating = current === "moderation" && reports !== undefined
   const shortlist = homes
     .filter((h) => board.state.saved.includes(h.id))
     .sort((a, b) =>
@@ -146,7 +158,9 @@ export function Account({
                   ? tr("Hirdetésfigyelők")
                   : profiling
                     ? tr("Profilom")
-                    : tr("Saját táblám")}
+                    : moderating
+                      ? tr("Moderálás", "Moderation")
+                      : tr("Saját táblám")}
           </h1>
           <button className="inline" onClick={logout} title={email}>
             <LogOut />
@@ -188,6 +202,16 @@ export function Account({
             >
               <UserRound /> {tr("Profilom")}
             </button>
+            {reports !== undefined && (
+              <button
+                className="inline"
+                aria-pressed={moderating}
+                onClick={() => tab("moderation")}
+              >
+                <ShieldCheck /> {tr("Moderálás", "Moderation")}
+                {reports > 0 && <b>{reports}</b>}
+              </button>
+            )}
           </div>
         )}
         {profiling && !pending && (
@@ -221,6 +245,8 @@ export function Account({
                 tab("alerts", item.id)
             }}
           />
+        ) : moderating ? (
+          <ModerationQueue />
         ) : messaging ? (
           <Threads />
         ) : profiling ? (

@@ -2,6 +2,7 @@ import { useStored } from "@/lib/account-store"
 import { useState, useEffect } from "react"
 import { CalendarDays, RefreshCw } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { ReportButton } from "./safety"
 import { useWorkflow } from "./use-workflow"
 import { appointment, type Thread, type Reply } from "@/lib/threads"
 import { listingUrl } from "@/lib/publication"
@@ -51,6 +52,9 @@ export function Threads({ listing }: { listing?: string }) {
           thread={t}
           format={format}
           busy={busy}
+          block={(enabled) =>
+            request({ action: "block", thread: t.id, enabled })
+          }
           send={(kind, body, visit) =>
             request({
               action: "respond",
@@ -72,10 +76,12 @@ function Conversation({
   format,
   busy,
   send,
+  block,
 }: {
   thread: Thread
   format: (s: string) => string
   busy: boolean
+  block: (enabled: boolean) => Promise<unknown>
   send: (kind: Reply["kind"], body?: string, visit?: string) => Promise<unknown>
 }) {
   const tr = useCopy()
@@ -84,6 +90,8 @@ function Conversation({
   const [date, choose] = useState("")
   const [proposing, plan] = useState(false)
   const [closing, close] = useState(false)
+  const [blocking, confirmBlock] = useState(false)
+  const open = t.active && !t.blocked
   const [seen, mark] = useStored<Record<string, number>>("seen-threads", {})
   const state = appointment(t.messages)
   const upcoming = state.visit && Date.parse(state.visit) > Date.now()
@@ -153,7 +161,7 @@ function Conversation({
                   · {format(state.visit)}
                 </strong>
                 <div className="pair-actions">
-                  {t.active && state.canConfirm && (
+                  {open && state.canConfirm && (
                     <button
                       className="chip"
                       disabled={busy}
@@ -172,7 +180,20 @@ function Conversation({
                 </div>
               </div>
             )}
-            {t.active && (
+            {t.blocked && (
+              <p role="status">
+                {t.blocked === "mine"
+                  ? tr(
+                      "Letiltottad ezt a felhasználót. Nem tudtok egymásnak írni.",
+                      "You blocked this person. Neither of you can send messages."
+                    )
+                  : tr(
+                      "Ebben a beszélgetésben most nem lehet üzenetet küldeni.",
+                      "Messages can’t be sent in this conversation."
+                    )}
+              </p>
+            )}
+            {open && (
               <form
                 className="stack"
                 onSubmit={async (e) => {
@@ -260,6 +281,56 @@ function Conversation({
             )}
           </>
         )}
+        <div className="safety-actions">
+          <ReportButton target={{ thread: t.id }} />
+          {blocking && t.blocked !== "mine" ? (
+            <>
+              <p>
+                {tr(
+                  "Nem írhattok egymásnak, és nem kaptok egymás hirdetéseiről ajánlatot.",
+                  "You won’t be able to message each other or receive each other’s homes."
+                )}
+                {!t.email &&
+                  " " +
+                    tr(
+                      "Az e-mail-címedet, amelyet már megosztottál, továbbra is ismeri.",
+                      "They still have the email address you shared."
+                    )}
+              </p>
+              <button
+                type="button"
+                className="chip"
+                disabled={busy}
+                onClick={async () => {
+                  await block(true)
+                  confirmBlock(false)
+                }}
+              >
+                {tr("Letiltás", "Block")}
+              </button>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => confirmBlock(false)}
+              >
+                {tr("Mégse", "Cancel")}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="textlink"
+              disabled={busy}
+              onClick={() =>
+                t.blocked === "mine" ? block(false) : confirmBlock(true)
+              }
+            >
+              {t.blocked === "mine"
+                ? tr("Letiltás feloldása", "Unblock")
+                : tr("Felhasználó letiltása", "Block person")}
+            </button>
+          )}
+        </div>
       </div>
     </details>
   )

@@ -14,6 +14,7 @@ const migrations = [
   ["lot_replies", "006-workflow"],
   ["lot_pairs", "007-sharing"],
   ["lot_offers", "008-seller-reach"],
+  ["lot_sanctions", "009-safety"],
 ]
 const mode = process.argv[2] ?? "local"
 if (!["local", "branch", "apply"].includes(mode)) throw Error("Unknown target")
@@ -73,7 +74,7 @@ try {
   }
   if (apply) {
     await db.exec("SET LOCAL ROLE lot_account_app")
-    await db.exec("SELECT id FROM public.lot_offers LIMIT 0")
+    await db.exec("SELECT id FROM public.lot_sanctions LIMIT 0")
     await db.exec("COMMIT")
     console.log("Applied", applied, "on", process.env.NEON_BRANCH)
   } else {

@@ -11,6 +11,7 @@ export type Thread = {
   title: string | null
   email: string | null
   active: boolean
+  blocked?: "mine" | "theirs"
   messages: Reply[]
 }
 export function appointment(messages: Reply[]) {

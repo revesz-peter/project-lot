@@ -8,7 +8,7 @@ This is a Hungarian and English property marketplace. The Git root contains the 
 2. Read the [UI and UX guide](UI-UX.md) for user-facing work and the [Neon runbook](next-monorepo/apps/web/NEON.md) for accounts, data or publishing. Earlier research and audits are historical context.
 3. Follow the [workspace](next-monorepo/AGENTS.md) and [app](next-monorepo/apps/web/AGENTS.md) instructions. Before changing Next.js code, consult the relevant installed guide under `next-monorepo/apps/web/node_modules/next/dist/docs/`. Keep generated Next.js instruction blocks intact.
 
-**Product priorities.** Keep browsing and basic publishing free. Keep the 30 sale and 27 rental examples visible alongside published homes. Preserve the distinction between examples and real interactions. The next checks are hosted Google sign-in and email verification. Prioritise reporting, blocking and moderation, then real seller metrics and reliable notifications. Leave payment provider selection and checkout until last. Update the launch plan when a milestone changes.
+**Product priorities.** Keep browsing and basic publishing free. Keep the 30 sale and 27 rental examples visible alongside published homes. Preserve the distinction between examples and real interactions. The next checks are hosted Google sign-in and email verification. Prioritise account deletion, then reliable notifications. Leave payment provider selection and checkout until last. Update the launch plan when a milestone changes.
 
 ## Local development
 
@@ -38,6 +38,7 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 | Enquiries, replies and viewings | `components/threads.tsx`, `components/use-workflow.ts`, `lib/threads.ts`, `lib/thread-db.ts` |
 | Private saves and shared boards | `components/board.tsx`, `components/shared-board.tsx`, `lib/board.ts`, `lib/pair-db.ts` |
 | Seller reach, views and offers | `components/reach.tsx`, `lib/reach.ts`, `lib/reach-db.ts`, `lib/offer-mail.ts`, `lib/seller-answer.ts`, `app/api/views/`, `app/api/offers/stop/` |
+| Reporting, blocking, moderation | `components/safety.tsx`, `lib/safety.ts`, `lib/safety-db.ts`, `migrations/009-safety.sql` |
 | In-app alerts | `lib/watch.ts`, `components/watch-updates.tsx`, `components/alerts.tsx`, `components/rentals.tsx` |
 
 ## Preserve these behaviours
@@ -47,6 +48,7 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 - **Lea.** Search and listing chat use rules and the current catalogue. Share the filters across chat, forms, maps and alerts. Preserve constraints on follow-up, explain missing facts and keep results reproducible without model credits. Only the optional notebook has a separate paid AI action.
 - **Visibility.** Save drafts privately. Publish or update the public snapshot only on verified owner confirmation. Withdrawal removes public photos and access, preserves conversation history and disables new replies. Require explicit permission before sharing a buyer’s email.
 - **Sharing.** Only explicitly added homes, stages and individual ratings belong on a shared board. Keep personal notes private. Disconnecting preserves individual saves. Alerts compare the current feed with acknowledged prices and exclude examples and the user’s own homes. Invitations are handed over manually. Alerts and replies stay in the app.
+- **Safety.** Check blocks and sanctions on the server for every new way to contact someone or publish. Never show a reporter’s identity, and keep accounts and email addresses out of the moderation queue. Offer email stays off without `OFFER_EMAIL_ENABLED=1`.
 - **Seller reach.** Show sellers totals only, hidden below five and rounded down to fives. Send homes only to buyers who opted in, after an explicit seller action. Email is an extra channel for these offers and must include unsubscribe.
 
 ## Accounts and database changes

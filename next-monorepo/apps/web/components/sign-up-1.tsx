@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { useSearchParams } from "next/navigation"
 import { Input } from "@workspace/ui/components/input"
+import { ResetPassword } from "./reset-password"
 import { AccountWelcome } from "./account-features"
 import { Label } from "@workspace/ui/components/label"
 
@@ -25,11 +26,9 @@ export default function SignUp({ pending, seller, back }: Props) {
   const [error, setError] = useState(params.has("autherror") ? failed : "")
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState("")
-  async function submit(form?: FormData) {
-    if (busy) return
-    setBusy(true)
-    setError("")
-    setNotice("")
+  // The typed address carries over to the reset form. Null while signing in.
+  const [reset, setReset] = useState<string | null>(null)
+  function destination() {
     const callback = new URL("/auth/callback", location.origin)
     for (const key of ["watch", "rent", "edit", "seller", "contact"]) {
       const value = params.get(key)
@@ -37,7 +36,14 @@ export default function SignUp({ pending, seller, back }: Props) {
     }
     if (seller || params.get("join") === "seller")
       callback.searchParams.set("seller", "1")
-    const callbackURL = callback.href
+    return callback.href
+  }
+  async function submit(form?: FormData) {
+    if (busy) return
+    setBusy(true)
+    setError("")
+    setNotice("")
+    const callbackURL = destination()
     try {
       if (!form) {
         const { error, data } = await authClient.signIn.social({
@@ -111,6 +117,16 @@ export default function SignUp({ pending, seller, back }: Props) {
       "?" + next
     )
   }
+  if (reset !== null)
+    return (
+      <AccountWelcome seller={!pending && !params.has("contact")}>
+        <ResetPassword
+          initial={reset}
+          back={() => setReset(null)}
+          done={() => location.replace(destination())}
+        />
+      </AccountWelcome>
+    )
   return (
     <AccountWelcome seller={!pending && !params.has("contact")}>
       <button type="button" className="auth-back" onClick={back}>
@@ -165,10 +181,24 @@ export default function SignUp({ pending, seller, back }: Props) {
         <div className="access-field">
           <div className="code-label">
             <Label htmlFor="password">{t("Jelszó", "Password")}</Label>
-            {register && (
+            {register ? (
               <span id="password-hint">
                 {t("Legalább 8 karakter", "At least 8 characters")}
               </span>
+            ) : (
+              <button
+                type="button"
+                className="textlink"
+                onClick={() => {
+                  setError("")
+                  setReset(
+                    document.querySelector<HTMLInputElement>("#email")?.value ??
+                      ""
+                  )
+                }}
+              >
+                {t("Elfelejtett jelszó?", "Forgot password?")}
+              </button>
             )}
           </div>
           <Input

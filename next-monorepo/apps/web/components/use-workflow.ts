@@ -62,6 +62,14 @@ export function useWorkflow<T>(resource: string, enabled = true) {
       "Időközben változás történt. Frissítsd az adatokat.",
       "Something changed. Refresh and try again."
     ),
+    blocked: tr(
+      "Ebben a beszélgetésben most nem lehet üzenetet küldeni.",
+      "Messages can’t be sent in this conversation."
+    ),
+    suspended: tr(
+      "A fiókodat felfüggesztettük. Most nem küldhetsz üzenetet.",
+      "Your account is suspended. You can’t send messages."
+    ),
     limit: tr("Elérted a korlátot.", "Limit reached."),
     date: tr(
       "Válassz jövőbeli időpontot egy éven belül.",

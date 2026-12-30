@@ -1,4 +1,6 @@
 import { EnquiryButton } from "./publication"
+import { ReportButton } from "./safety"
+import { useCatalogue } from "@/lib/public-catalogue"
 import { useCopy } from "./language"
 import { useViewCount } from "./reach"
 import { SimilarPhotos } from "./similar-photos"
@@ -68,6 +70,7 @@ export function Detail({
   const [plan, showPlan] = useState(false)
   const hasPlan = !!(h.layout || h.floorPlan)
   const [request, storeRequest] = useStored("rent-request:" + h.id, "")
+  const owned = useCatalogue()?.mine.some((r) => r.id === h.id)
   const [failed, fail] = useState(false)
   const link = h.lease
     ? "?view=kiado&listing=" + encodeURIComponent(h.id)
@@ -306,7 +309,10 @@ export function Detail({
                     </button>
                   )}
                   {h.liveVersion ? (
-                    <EnquiryButton home={h} />
+                    <>
+                      <EnquiryButton home={h} />
+                      {!owned && <ReportButton target={{ id: h.id }} />}
+                    </>
                   ) : (
                     <>
                       <div className="booking-actions">

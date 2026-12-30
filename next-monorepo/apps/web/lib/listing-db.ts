@@ -4,6 +4,13 @@ import type { Identity } from "./account-data"
 import { features, furnishings, type Ad, type Lease } from "./seller"
 import { districtNames, kinds, countyForTown, normalize } from "./search"
 import { readOffers } from "./reach-db"
+import { ListingError } from "./listing-error"
+import {
+  assertAllowed,
+  assertReachable,
+  openReports,
+  sanctions,
+} from "./safety-db"
 import {
   listingId,
   publicId,
@@ -12,14 +19,7 @@ import {
   type Enquiry,
 } from "./publication"
 
-export class ListingError extends Error {
-  constructor(
-    public status: number,
-    message: string
-  ) {
-    super(message)
-  }
-}
+export { ListingError }
 function check(
   condition: unknown,
   message = "invalid",
@@ -156,6 +156,9 @@ export async function catalogue(
     [user?.id ?? ""]
   )
   const data: Catalogue = { listings: [], mine: [] }
+  const { removed, suspended } = user
+    ? await sanctions(db)
+    : { removed: [], suspended: false }
   for (const r of rows) {
     const id = publicId(r.id, r.rental)
     if (r.draft)
@@ -164,6 +167,7 @@ export async function catalogue(
         draft: r.draft,
         version: r.version,
         active: r.active,
+        removed: removed.includes(r.id) || undefined,
       })
     if (!r.active) continue
     const { photoCount, plan, ...fields } = r.details
@@ -189,6 +193,8 @@ export async function catalogue(
     )
     data.incoming = Object.fromEntries(rows.map((row) => [row.id, row.version]))
     data.offers = await readOffers(db, user)
+    data.suspended = suspended || undefined
+    data.reports = (await openReports(db)) ?? undefined
   }
   return data
 }
@@ -231,6 +237,7 @@ export async function manage(
   const { details, photos } = await prepareListing(ad)
   // Keep the client-filtered beta feed bounded until pagination ships.
   await db.query("SELECT pg_advisory_xact_lock(61534929)")
+  await assertAllowed(db, draft)
   const limits = await db.query(
     `SELECT count(*)::int AS total, count(*) FILTER(WHERE owner_id=$1)::int AS own
     FROM public.lot_listings WHERE active AND NOT (owner_id=$1 AND draft_id=$2)`,
@@ -278,6 +285,8 @@ export async function enquire(
     [id, user.id, integer(input.version as number, 1, 2147483647)]
   )
   check(listing.rowCount, "unavailable", 409)
+  await assertAllowed(db)
+  await assertReachable(db, id)
   const { rows } = await db.query(
     "SELECT count(*)::int n FROM public.lot_enquiries WHERE sender_id=$1 AND created_at>now()-interval '1 day'",
     [user.id]
