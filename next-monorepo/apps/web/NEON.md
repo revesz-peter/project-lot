@@ -14,7 +14,7 @@ For each public deployment configure the origin in Neon Auth, production Google 
 
 The server derives ownership from the Neon Auth user ID. GET /api/account-state returns only that account. The POST header x-account guards against stale tabs and cannot select another user. Each pg transaction switches to the unprivileged lot_account_app role, sets lot.owner_id locally and uses owner filters as well as Postgres row-level security. Writes check per-item revisions. A conflicting batch rolls back and the UI warns before discarding unsaved changes.
 
-The production branch has migrations 001 through 007. Apply only missing migrations, in order, on new branches. [002](migrations/002-saved-homes.sql) stores the sales and rental shortlist, stage and joint ratings. [003](migrations/003-onboarding.sql) stores onboarding preferences with whole-forint amounts and optional demand consent. The founder table is reserved and never receives grants from browser data. [004](migrations/004-account-state.sql) stores versioned account items and defines the runtime role. The app writes the relational records and UI snapshots together. [005](migrations/005-public-listings.sql) adds public listing snapshots, private owner inboxes and versioned photos. The migration does not publish drafts. [006](migrations/006-workflow.sql) adds private replies and viewing proposals. [007](migrations/007-sharing.sql) adds email-bound shared boards, shared stages and individual ratings. [008](migrations/008-seller-reach.sql) adds the buyer’s choice to receive homes, unique listing views and offers. **It is not applied to production yet. Apply it before deploying the matching code.** The code runs without it, but reports are unavailable and a buyer’s choice made in the meantime is not registered until they save their preferences again. Billing remains inactive.
+The production branch has migrations 001 through 009. Apply only missing migrations, in order, on new branches. [002](migrations/002-saved-homes.sql) stores the sales and rental shortlist, stage and joint ratings. [003](migrations/003-onboarding.sql) stores onboarding preferences with whole-forint amounts and optional demand consent. The founder table is reserved and never receives grants from browser data. [004](migrations/004-account-state.sql) stores versioned account items and defines the runtime role. The app writes the relational records and UI snapshots together. [005](migrations/005-public-listings.sql) adds public listing snapshots, private owner inboxes and versioned photos. The migration does not publish drafts. [006](migrations/006-workflow.sql) adds private replies and viewing proposals. [007](migrations/007-sharing.sql) adds email-bound shared boards, shared stages and individual ratings. [008](migrations/008-seller-reach.sql) adds the buyer’s choice to receive homes, unique listing views and offers. On a branch without it the code still runs, but seller reports are unavailable and a buyer’s choice made in the meantime is not registered until they save their preferences again. Billing remains inactive.
 
 ## Publishing
 
@@ -42,7 +42,7 @@ A view is counted once per visitor, listing and day using a digest of a random k
 
 ## Safety and moderation
 
-[009](migrations/009-safety.sql) adds reports, blocks and moderation. **It is not applied to production yet** and needs 008. Without it conversations and publishing work as before, but reporting and blocking return an error.
+[009](migrations/009-safety.sql) adds reports, blocks and moderation. It needs 008. On a branch without it, conversations and publishing work as before, but reporting and blocking return an error.
 
 Signed-in people can report a listing or their own conversation, up to ten times a day. Reporting a conversation lets moderators read it, and the form says so. A block stops messages, new enquiries and sent homes in both directions. Either side can still cancel a viewing or close the conversation.
 
@@ -59,7 +59,7 @@ Password reset uses an emailed code from Neon Auth and never reveals whether an 
 
 ## Checks
 
-Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. After 004, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply` for missing migrations 005–009. Production already has 005–007. For an isolated Neon branch set TEST_BRANCH_HOST to its direct hostname and run the same command with `branch` instead of `apply` to roll the tests back.
+Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. After 004, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply` for missing migrations 005–009. Production already has 005–009. For an isolated Neon branch set TEST_BRANCH_HOST to its direct hostname and run the same command with `branch` instead of `apply` to roll the tests back.
 
 Run `node scripts/account-migration.mjs` without flags for disposable PGlite checks of migrations, owner separation, ratings and onboarding. The --apply option runs DDL against DATABASE_URL_UNPOOLED and is only for a branch missing all of 002–004.
 
