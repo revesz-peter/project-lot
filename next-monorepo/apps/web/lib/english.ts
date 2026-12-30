@@ -1,4 +1,6 @@
 export const english: Record<string, string> = {
+  "Milyen otthonokat figyeljünk?":"Which homes should we watch?",
+  "Az indulást a Figyelők között láthatod.":"You’ll see the launch under Alerts.",
   "Átlagos lakbér": "Average rent",
   "Átlagos lakbér/m²": "Average rent/m²",
   "Átlagos négyzetméterár": "Average price/m²",

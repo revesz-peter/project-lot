@@ -9,7 +9,11 @@ const sql = async (name) =>
       "utf8"
     )
   ).replace(/^BEGIN;|COMMIT;$/gm, "")
-const migration = await sql("005-public-listings")
+const migrations = [
+  ["lot_listings", "005-public-listings"],
+  ["lot_replies", "006-workflow"],
+  ["lot_pairs", "007-sharing"],
+]
 const mode = process.argv[2] ?? "local"
 if (!["local", "branch", "apply"].includes(mode)) throw Error("Unknown target")
 const local = mode === "local"
@@ -56,12 +60,21 @@ async function connect() {
 const db = await connect()
 try {
   await db.exec("BEGIN")
-  await db.exec(migration)
+  const applied = []
+  for (const [table, file] of migrations) {
+    const { rows } = await db.query(
+      "SELECT to_regclass($1) IS NOT NULL AS installed",
+      ["public." + table]
+    )
+    if (rows[0].installed) continue
+    await db.exec(await sql(file))
+    applied.push(file)
+  }
   if (apply) {
     await db.exec("SET LOCAL ROLE lot_account_app")
-    await db.exec("SELECT id FROM public.lot_listings LIMIT 0")
+    await db.exec("SELECT id FROM public.lot_pairs LIMIT 0")
     await db.exec("COMMIT")
-    console.log("Applied 005 on", process.env.NEON_BRANCH)
+    console.log("Applied", applied, "on", process.env.NEON_BRANCH)
   } else {
     execFileSync("node_modules/.bin/esbuild", [
       "scripts/tests/publication.ts",

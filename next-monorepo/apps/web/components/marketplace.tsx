@@ -1,4 +1,5 @@
 "use client"
+import { activity, type RentalWatch } from "@/lib/watch"
 import { listingId, listingUrl } from "@/lib/publication"
 import { useCatalogue } from "@/lib/public-catalogue"
 import { RentalBrowser, useRentalCatalog } from "./rentals"
@@ -17,7 +18,7 @@ import {
   sharedFilters,
 } from "@/lib/rentals"
 import { FreshControls, Listing } from "./listing"
-import { Board } from "./board"
+import { Board, UnavailableSaves } from "./board"
 import { SharedBoard } from "./shared-board"
 
 import {
@@ -161,14 +162,26 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   }
   const { toggle } = board
   const [alerts, saveAlerts] = useStored<Alert[]>("alerts", [])
+  const [rentalWatches] = useStored<RentalWatch[]>("rent-alerts", [])
+  const [ignored] = useStored<string[]>("hidden", [])
+  const alertCount = email
+    ? activity(feed, [...alerts, ...rentalWatches], ignored).length
+    : 0
+  const [seen] = useStored<Record<string, number>>("seen-threads", {})
+  const unread = Object.entries(feed?.incoming ?? {}).filter(
+    ([id, n]) => (seen[id] ?? 0) < n
+  ).length
   const account = params.has("account") || (params.has("join") && !legacyPro)
   const [intent] = useStored<Preferences | null>("intent", null)
   const [onboarded, complete] = useState(!!intent)
-  const contact=params.get("contact")??""
-  const returnToListing=account&&email&&params.has("welcome")&&listingId(contact)?listingUrl(contact):null
-  useEffect(()=>{
-    if(onboarded&&returnToListing)location.replace(returnToListing)
-  },[onboarded,returnToListing])
+  const contact = params.get("contact") ?? ""
+  const returnToListing =
+    account && email && params.has("welcome") && listingId(contact)
+      ? listingUrl(contact)
+      : null
+  useEffect(() => {
+    if (onboarded && returnToListing) location.replace(returnToListing)
+  }, [onboarded, returnToListing])
   const editingIntent = onboarded && params.has("preferences")
   const joining = account && !!email && (!onboarded || editingIntent)
   useEffect(() => {
@@ -546,8 +559,22 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                   className="action login signed-in"
                   title={displayName + tr(" · Fiókom")}
                   aria-current={account ? "page" : undefined}
-                  onClick={() => goToAccount()}
+                  onClick={() =>
+                    unread
+                      ? accountTab("messages")
+                      : alertCount
+                        ? accountTab("alerts")
+                        : goToAccount()
+                  }
                 >
+                  {alertCount + unread > 0 && (
+                    <b
+                      className="alert-dot"
+                      aria-label={tr("Új értesítések", "New alerts")}
+                    >
+                      {alertCount + unread}
+                    </b>
+                  )}
                   <UserRound />
                   <span className="account-name">
                     <span className="sr-only">
@@ -664,7 +691,14 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           </Navigation>
         </div>
       </header>
-      {!feed && !pricing && <p role="status" className="shell sample-note">{tr("A nyilvános hirdetések átmenetileg nem érhetők el. Csak mintákat mutatunk.","Live listings are temporarily unavailable. Showing examples only.")}</p>}
+      {!feed && !pricing && (
+        <p role="status" className="shell sample-note">
+          {tr(
+            "A nyilvános hirdetések átmenetileg nem érhetők el. Csak mintákat mutatunk.",
+            "Live listings are temporarily unavailable. Showing examples only."
+          )}
+        </p>
+      )}
       {email && (account || params.has("welcome")) && !pricing && (
         <ImportSaves
           key={params.get("tab") ?? "board"}
@@ -687,7 +721,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
             complete(true)
             chat.clear()
             setRentChat({})
-            if(returnToListing)location.replace(returnToListing)
+            if (returnToListing) location.replace(returnToListing)
             else if (requested) goToAccount(requested)
             else navigate(destination)
           }}
@@ -698,7 +732,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           h={home}
           items={rentalHomes}
           watch={
-            home.lease || home.liveVersion ? undefined : () => goToAccount({ follow: home.id })
+            home.lease ? undefined : () => goToAccount({ follow: home.id })
           }
           shot={Number(params.get("photo"))}
           open={open}
@@ -708,9 +742,22 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           toggle={() => toggle(home.id)}
           companion={companion}
         />
-      ) : !account && !selling && !map && !home && params.get("home")?.startsWith("live-") ? (
-        <main className="shell rent-page"><h1>{tr("Ez a hirdetés jelenleg nem elérhető.","This listing is currently unavailable.")}</h1>
-        <button className="chip" onClick={()=>search({})}>{tr("Hirdetések böngészése","Browse listings")}</button></main>
+      ) : !account &&
+        !selling &&
+        !map &&
+        !home &&
+        params.get("home")?.startsWith("live-") ? (
+        <main className="shell rent-page">
+          <h1>
+            {tr(
+              "Ez a hirdetés jelenleg nem elérhető.",
+              "This listing is currently unavailable."
+            )}
+          </h1>
+          <button className="chip" onClick={() => search({})}>
+            {tr("Hirdetések böngészése", "Browse listings")}
+          </button>
+        </main>
       ) : renting && !isSaved ? (
         <RentalBrowser
           ads={rentalAds}
@@ -738,7 +785,11 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
             }
             initialLayer={params.get("layer")}
             initialCompare={params.get("compareAreas") === "1"}
-            initialZone={params.get(params.get("scope") === "hungary" ? "municipality" : "neighborhood")}
+            initialZone={params.get(
+              params.get("scope") === "hungary"
+                ? "municipality"
+                : "neighborhood"
+            )}
             initialScope={
               params.get("scope") === "hungary" ? "hungary" : undefined
             }
@@ -758,14 +809,18 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
         <Account
           seller={params.has("seller") && !requested}
           email={email}
+          unread={unread}
+          alertCount={alertCount}
           pending={requested}
           editing={alerts.find((x) => x.id === params.get("edit"))}
           current={
-            params.get("tab") === "profile"
-              ? "profile"
-              : params.get("tab") === "alerts"
-                ? "alerts"
-                : "board"
+            params.get("tab") === "messages"
+              ? "messages"
+              : params.get("tab") === "profile"
+                ? "profile"
+                : params.get("tab") === "alerts"
+                  ? "alerts"
+                  : "board"
           }
           profile={profile}
           saveProfile={(next) => {
@@ -1094,12 +1149,15 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                 ) : (
                   <>
                     {isSaved && (
-                      <SharedBoard
-                        key={String(renting)}
-                        homes={catalog}
-                        ids={matchesNow.map((h) => h.id)}
-                        open={open}
-                      />
+                      <>
+                        <UnavailableSaves homes={catalog} />
+                        <SharedBoard
+                          key={String(renting)}
+                          homes={catalog}
+                          ids={matchesNow.map((h) => h.id)}
+                          open={open}
+                        />
+                      </>
                     )}
                     {visible.length ? (
                       <div className="listing-grid">
@@ -1182,7 +1240,10 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
         </main>
       )}
       <footer className="shell">
-        {tr("ingatlan1 · A mintahirdetések bemutató célúak.","ingatlan1 · Sample listings are for demonstration only.")}
+        {tr(
+          "ingatlan1 · A mintahirdetések bemutató célúak.",
+          "ingatlan1 · Sample listings are for demonstration only."
+        )}
       </footer>
       {panel === "compare" && selection && (
         <Comparison

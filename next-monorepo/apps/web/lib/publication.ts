@@ -7,7 +7,11 @@ export type Publication = {
   active: boolean
   id: string
 }
-export type Catalogue = { listings: Published[]; mine: Publication[] }
+export type Catalogue = {
+  listings: Published[]
+  mine: Publication[]
+  incoming?: Record<string, number>
+}
 export type Enquiry = {
   id: string
   email: string

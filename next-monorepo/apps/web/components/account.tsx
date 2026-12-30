@@ -1,5 +1,7 @@
 import { useCopy } from "./language"
-import { LogOut, Bell, Columns3, UserRound } from "lucide-react"
+import { WatchUpdates } from "./watch-updates"
+import { Threads } from "./threads"
+import { MessagesSquare, LogOut, Bell, Columns3, UserRound } from "lucide-react"
 import SignUp from "./sign-up-1"
 import { Board } from "./board"
 import { Onboarding, Watchlist } from "./alerts"
@@ -13,9 +15,11 @@ import type { useBoard } from "@/lib/board"
 
 import { Profile, type BuyerProfile } from "./profile"
 
-export type AccountTab = "board" | "alerts" | "profile"
+export type AccountTab = "board" | "alerts" | "profile" | "messages"
 
 type Props = {
+  unread: number
+  alertCount: number
   seller: boolean
   email: string
   pending?: Filters
@@ -43,6 +47,8 @@ type Props = {
 }
 
 export function Account({
+  unread,
+  alertCount,
   seller,
   email,
   pending,
@@ -78,6 +84,7 @@ export function Account({
         back={back}
       />
     )
+  const messaging = current === "messages"
   const watching = current === "alerts"
   const profiling = current === "profile"
   const shortlist = homes
@@ -98,20 +105,25 @@ export function Account({
         guide={rent ? browse : search}
         open={open}
         context={
-          rent && !watching && !profiling
-            ? "A mentett albérleteket a havi költség és a kaució alapján is összevetheted."
-            : pending
-              ? "A korábbi keresésedből indulok ki. A találatszám minden válasz után frissül. A végén megmutatom, milyen lenne a leveled."
-              : watching
-                ? "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra."
-                : profiling
-                  ? "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted."
-                  : profile
-                    ? (profile.name ? "Szia, " + profile.name + "! " : "") +
-                      "A profilod alapján ezt keresed: " +
-                      summary(filters) +
-                      "."
-                    : "A Profilom oldalon megadhatod, milyen otthont keresel. Így a saját szempontjaid szerint tudok segíteni."
+          messaging
+            ? tr(
+                "A hirdetővel itt tudsz időpontot egyeztetni. Csak a beszélgetés két résztvevője látja az üzeneteket.",
+                "Only the two participants see a conversation. You can arrange viewings here."
+              )
+            : rent && !watching && !profiling
+              ? "A mentett albérleteket a havi költség és a kaució alapján is összevetheted."
+              : pending
+                ? "A korábbi keresésedből indulok ki. A találatszám minden válasz után frissül."
+                : watching
+                  ? "Minden figyelő külön keresést követ. Egyet beállíthatsz például Budára, egy másikat a Balatonra."
+                  : profiling
+                    ? "A profilodban elég azt megadnod, amit már biztosan tudsz. A többit később is kitöltheted."
+                    : profile
+                      ? (profile.name ? "Szia, " + profile.name + "! " : "") +
+                        "A profilod alapján ezt keresed: " +
+                        summary(filters) +
+                        "."
+                      : "A Profilom oldalon megadhatod, milyen otthont keresel. Így a saját szempontjaid szerint tudok segíteni."
         }
       >
         {null}
@@ -121,11 +133,13 @@ export function Account({
           <h1>
             {pending
               ? tr("Mit keresel?")
-              : watching
-                ? tr("Hirdetésfigyelők")
-                : profiling
-                  ? tr("Profilom")
-                  : tr("Saját táblám")}
+              : messaging
+                ? tr("Üzenetek", "Messages")
+                : watching
+                  ? tr("Hirdetésfigyelők")
+                  : profiling
+                    ? tr("Profilom")
+                    : tr("Saját táblám")}
           </h1>
           <button className="inline" onClick={logout} title={email}>
             <LogOut />
@@ -144,11 +158,21 @@ export function Account({
             </button>
             <button
               className="inline"
+              aria-pressed={messaging}
+              onClick={() => tab("messages")}
+            >
+              <MessagesSquare />
+              {tr("Üzenetek", "Messages")}
+              {unread > 0 && <b>{unread}</b>}
+            </button>
+            <button
+              className="inline"
               aria-pressed={watching}
               onClick={() => tab("alerts")}
             >
               <Bell />
               {tr("Figyelők")}
+              {alertCount > 0 && <b>{alertCount}</b>}
             </button>
             <button
               className="inline"
@@ -190,6 +214,8 @@ export function Account({
                 tab("alerts", item.id)
             }}
           />
+        ) : messaging ? (
+          <Threads />
         ) : profiling ? (
           <Profile
             profile={profile}
@@ -201,16 +227,19 @@ export function Account({
             configure={configure}
           />
         ) : watching ? (
-          <Watchlist
-            key={selected}
-            alerts={alerts}
-            configure={configure}
-            filters={filters}
-            open={open}
-            search={search}
-            save={save}
-            selected={selected}
-          />
+          <>
+            <WatchUpdates />
+            <Watchlist
+              key={selected}
+              alerts={alerts}
+              configure={configure}
+              filters={filters}
+              open={open}
+              search={search}
+              save={save}
+              selected={selected}
+            />
+          </>
         ) : (
           <>
             <div className="saved-toolbar">

@@ -1,3 +1,6 @@
+import { useCatalogue } from "@/lib/public-catalogue"
+import { changes } from "@/lib/watch"
+import { useStored } from "@/lib/account-store"
 import { useCopy } from "./language"
 import { TravelFields } from "./travel"
 import { useCatalog } from "@/lib/board"
@@ -48,7 +51,7 @@ const steps = [
     "Csak azokat jelöld meg, amelyekhez mindenképp ragaszkodsz.",
   ],
   [
-    "Mikor küldjük az új találatokat?",
+    "Milyen otthonokat figyeljünk?",
     "Nézd át az összefoglalót. Az értesítőt később bármikor szüneteltetheted.",
   ],
 ] as const
@@ -61,10 +64,10 @@ function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
   return (
     <section className="digest">
       <h3>
-        <Mail size={16} /> {tr("E-mail-előnézet")}
+        <Mail size={16} /> {tr("Jelenlegi találatok", "Current matches")}
       </h3>
       <p>
-        {alert.email} · {alert.paused ? tr("Szünetel") : alert.frequency}
+        {alert.paused ? tr("Szünetel") : tr("Alkalmazáson belül", "In app")}
       </p>
       <strong>
         {items.length
@@ -76,7 +79,7 @@ function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
           <>
             <Image
               unoptimized
-              src={homePhoto(h,0)}
+              src={homePhoto(h, 0)}
               alt=""
               width={56}
               height={42}
@@ -133,11 +136,12 @@ export function Onboarding({
 
   const [step, go] = useState(initial.filters.follow ? 4 : 0)
   const [f, set] = useState(initial.filters)
-  const [frequency, choose] = useState(initial.frequency)
+  const feed = useCatalogue()
+  const [hidden] = useStored<string[]>("hidden", [])
   const [title, subtitle] = f.follow
     ? [
         "Értesítés az értékesítés indulásáról",
-        "A figyelő ezt az ingatlant követi. A demóban csak előnézet készül.",
+        "Az indulást a Figyelők között láthatod.",
       ]
     : steps[step]!
   const heading = useRef<HTMLHeadingElement>(null)
@@ -146,7 +150,11 @@ export function Onboarding({
   const invalid =
     (f.min ?? 0) > (f.max ?? Infinity) ||
     (f.size ?? 0) > (f.maxSize ?? Infinity)
-  const alert = { ...initial, filters: f, frequency }
+  const alert = {
+    ...initial,
+    filters: f,
+    prices: feed ? changes(feed, { filters: f }, hidden).prices : undefined,
+  }
   function move(to: number) {
     go(to)
     requestAnimationFrame(() => {
@@ -223,9 +231,9 @@ export function Onboarding({
       >
         <div>
           <h2 tabIndex={-1} ref={heading}>
-            {title}
+            {tr(title)}
           </h2>
-          <p className="note">{subtitle}</p>
+          <p className="note">{tr(subtitle)}</p>
         </div>
         {step === 0 && (
           <>
@@ -336,22 +344,12 @@ export function Onboarding({
         )}
         {step === 4 && (
           <>
-            <div className="setup-choices">
-              {card(
-                "Naponta",
-                f.follow
-                  ? "Az indulást követő reggelen."
-                  : "Az új hirdetések egy reggeli levélben.",
-                frequency === "Naponta",
-                () => choose("Naponta")
+            <p>
+              {tr(
+                "Az értesítéseket a Fiókom → Figyelők alatt találod.",
+                "Updates will appear under Account → Alerts."
               )}
-              {card(
-                "Hetente",
-                "Heti összefoglaló hétfőnként.",
-                frequency === "Hetente",
-                () => choose("Hetente")
-              )}
-            </div>
+            </p>
             <Digest alert={alert} />
           </>
         )}
@@ -409,13 +407,15 @@ export function Watchlist({
   const tr = useCopy()
 
   const { items: homes } = useCatalog()
+  const feed = useCatalogue()
+  const [hidden] = useStored<string[]>("hidden", [])
   const [preview, toggle] = useState(selected)
   const [deleting, confirm] = useState<string>()
   return (
     <section className="watchlist stack">
       <div className="actions">
         <h2>
-          {tr("Hirdetésfigyelők (")}
+          {tr("Eladó ingatlanok (", "For sale (")}
           {alerts.length})
         </h2>
         <Button className="action" onClick={() => configure(filters)}>
@@ -441,10 +441,11 @@ export function Watchlist({
         <article className="watch-card" key={a.id}>
           <div className="actions">
             <button className="inline" onClick={() => search(a.filters)}>
-              {summary(a.filters)}
+              {summary(a.filters) ||
+                tr("Minden eladó ingatlan", "All homes for sale")}
               <ArrowRight />
             </button>
-            <span>{a.paused ? tr("Szünetel") : a.frequency}</span>
+            <span>{a.paused ? tr("Szünetel") : tr("Aktív", "Active")}</span>
           </div>
           <p className="note">
             {a.email} · {homes.filter((h) => matches(h, a.filters)).length}{" "}
@@ -468,7 +469,15 @@ export function Watchlist({
               onClick={() =>
                 save(
                   alerts.map((x) =>
-                    x.id === a.id ? { ...a, paused: !a.paused } : x
+                    x.id === a.id
+                      ? {
+                          ...a,
+                          paused: !a.paused,
+                          prices: feed
+                            ? changes(feed, a, hidden).prices
+                            : a.prices,
+                        }
+                      : x
                   )
                 )
               }
@@ -506,8 +515,8 @@ export function Watchlist({
       ))}
       <p className="note">
         {tr(
-          "A figyelőket elmentjük, de még nem küldünk e-mailt.",
-          "Alerts are saved. Email delivery is not yet available."
+          "A figyelők az oldalon jeleznek. E-mailt nem küldünk.",
+          "Alerts appear in the app. No emails are sent."
         )}
       </p>
     </section>

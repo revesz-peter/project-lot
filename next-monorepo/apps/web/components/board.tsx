@@ -1,3 +1,5 @@
+import { useCatalogue } from "@/lib/public-catalogue"
+import { listingId } from "@/lib/publication"
 import { useCopy } from "./language"
 import { SharedBoard } from "./shared-board"
 import { VisitList } from "./visit-tools"
@@ -13,7 +15,7 @@ import {
   Undo2,
 } from "lucide-react"
 import { homePrice, homePhoto, type Home } from "@/lib/homes"
-import { lanes, type Stage, type BoardState } from "@/lib/board"
+import { useBoard, lanes, type Stage, type BoardState } from "@/lib/board"
 
 const icons = [Bookmark, MessagesSquare, CalendarDays]
 type Props = {
@@ -88,6 +90,7 @@ export function Board({ homes, board, move, open, browse }: Props) {
           </>
         )}
       </div>
+      <UnavailableSaves homes={homes} />
       <SharedBoard homes={homes} ids={ids} open={open} />
       <div className="lanes">
         {lanes.map((lane, index) => {
@@ -220,5 +223,40 @@ export function Board({ homes, board, move, open, browse }: Props) {
         })}
       </div>
     </section>
+  )
+}
+
+export function UnavailableSaves({ homes }: { homes: Home[] }) {
+  const tr = useCopy()
+  const feed = useCatalogue()
+  const { state, toggle } = useBoard()
+  if (!feed) return null
+  const gone = state.saved.filter(
+    (id) =>
+      listingId(id) &&
+      id.startsWith("rent-") === !!homes[0]?.lease &&
+      !feed.listings.some((h) => h.id === id)
+  )
+  if (!gone.length) return null
+  return (
+    <details className="disclose">
+      <summary>
+        {tr("Már nem elérhető", "Unavailable")} · {gone.length}
+      </summary>
+      <p className="note">
+        {tr(
+          "Ezek a hirdetések már nem nyilvánosak. A személyes jegyzeteid megmaradnak.",
+          "These homes are no longer public. Your private notes are retained."
+        )}
+      </p>
+      {gone.map((id) => (
+        <div className="actions" key={id}>
+          <span>#{id.slice(-8)}</span>
+          <button className="chip" onClick={() => toggle(id)}>
+            {tr("Mentés törlése", "Remove bookmark")}
+          </button>
+        </div>
+      ))}
+    </details>
   )
 }

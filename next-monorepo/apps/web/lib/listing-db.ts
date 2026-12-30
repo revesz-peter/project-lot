@@ -177,6 +177,17 @@ export async function catalogue(
       floorPlan: plan ? photo(8) : undefined,
     })
   }
+  if (user) {
+    // No contact information or message text in the page payload.
+    const { rows } = await db.query(
+      `SELECT e.id, 1 + coalesce(last.seq,0) AS version
+      FROM public.lot_enquiries e
+      LEFT JOIN LATERAL (SELECT seq,author FROM public.lot_replies WHERE enquiry_id=e.id ORDER BY seq DESC LIMIT 1) last ON true
+      WHERE coalesce(last.author,e.sender_id)<>$1`,
+      [user.id]
+    )
+    data.incoming = Object.fromEntries(rows.map((row) => [row.id, row.version]))
+  }
   return data
 }
 

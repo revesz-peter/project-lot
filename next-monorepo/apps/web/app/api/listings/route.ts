@@ -1,3 +1,5 @@
+import { editPair, readPair } from "@/lib/pair-db"
+import { conversations, respond } from "@/lib/thread-db"
 import { identity, transaction } from "@/lib/account-db"
 import { ListingError, manage, enquire, inbox } from "@/lib/listing-db"
 
@@ -17,7 +19,15 @@ export async function GET(request: Request) {
   try {
     const user = await identity()
     if (!user) return reply({ error: "unauthorized" }, 401)
-    const key = new URL(request.url).searchParams.get("inbox") ?? ""
+    const params = new URL(request.url).searchParams
+    if (params.has("threads") || params.has("pair")) {
+      if (request.headers.get("x-account") !== user.id)
+        return reply({ error: "account_changed" }, 403)
+      if (params.has("pair"))
+        return reply(await transaction(user, (db) => readPair(db, user)))
+      return reply(await transaction(user, (db) => conversations(db, user)))
+    }
+    const key = params.get("inbox") ?? ""
     return reply(await transaction(user, (db) => inbox(db, user, key)))
   } catch (error) {
     return failure(error)
@@ -45,6 +55,15 @@ export async function POST(request: Request) {
     const input = JSON.parse(body)
     if (!input || typeof input !== "object" || Array.isArray(input))
       return reply({ error: "invalid" }, 400)
+    if (input.action === "pair")
+      return reply(await transaction(user, (db) => editPair(db, user, input)))
+    if (input.action === "respond")
+      return reply(
+        await transaction(user, async (db) => {
+          await respond(db, user, input)
+          return conversations(db, user)
+        })
+      )
     if (input.action === "enquire")
       return reply(await transaction(user, (db) => enquire(db, user, input)))
     return reply(await transaction(user, (db) => manage(db, user, input)))

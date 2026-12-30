@@ -1,3 +1,4 @@
+import { listingId } from "./publication"
 import { municipalities } from "./municipalities"
 import {
   areaOf,
@@ -391,7 +392,8 @@ export function labels(f: Filters) {
   if (f.follow)
     list.push([
       "follow",
-      "Indulás · " + homes.find((h) => h.id === f.follow)?.area,
+      "Indulás · " +
+        (homes.find((h) => h.id === f.follow)?.area ?? "követett ingatlan"),
     ])
   if (f.trip) list.push(["trip", tripLabel(f.trip)])
   if (f.kind) list.push(["kind", f.kind])
@@ -419,7 +421,8 @@ export function fromParams(params: Pick<URLSearchParams, "get">) {
     if (v) Object.assign(f, { [k]: v })
   }
   const followed = params.get("follow")
-  if (followed && homes.some((h) => h.id === followed)) f.follow = followed
+  if (followed && (homes.some((h) => h.id === followed) || listingId(followed)))
+    f.follow = followed
   const trip = params.get("trip")
   if (trip && unpackTrip(trip)) f.trip = trip
   const gallery = params.get("gallery")

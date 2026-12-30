@@ -290,6 +290,7 @@ export function SearchOptions({ filters: f, change, apply }: Props) {
 }
 
 export type Alert = {
+  prices?: import("@/lib/watch").Baseline
   id: string
   filters: Filters
   email: string

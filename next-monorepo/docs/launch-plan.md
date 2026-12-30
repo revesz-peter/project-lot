@@ -16,11 +16,12 @@ Keep public browsing free in Hungarian and English. Show sample homes alongside 
 
 ## Current milestone
 
-The local build implements a first pass through steps 1–4. Production has migration 005. Its three tables were empty after the change. The new app code still needs a hosted preview and a release. All 30 sale and 27 rental examples remain available.
+The baseline publishing and search changes were pushed in 78af73a. Production Neon has migrations through 007. The subsequent local build adds in-app conversations and viewing coordination, two-account shared boards and in-app sale and rental alerts. All 30 sale and 27 rental examples remain available.
 
 - On a disposable Neon branch, anonymous visitors could browse a test sale and rental with photos alongside the examples. An unverified account could save drafts and saw the verification prompt. Publishing without verification was blocked.
-- Database integration tests covered owner and buyer access, private fields, photos, publication, revision conflicts, enquiries and withdrawal. Before release, use two verified accounts on a preview to repeat the workflow through the browser, including real email delivery and signing back in with Google. Confirm a third account cannot access the seller inbox.
-- Next, make saved and withdrawn homes reliable across devices. Add real joint invitations and individual ratings, then saved-search alerts. Only genuine listing events should populate seller statistics.
+- On an isolated Neon branch, synthetic accounts signed in with password authentication after their fixture records were marked verified. Desktop and mobile tests covered enquiries, replies, viewing proposals, confirmation and cancellation, and third-account isolation. Real verification email delivery and Google sign-in still need a hosted smoke test.
+- Two browser sessions joined a board, rated homes independently, found a mutual favourite, updated a rental stage and disconnected. Alerts detected new sale and rental matches and price drops and remembered acknowledgement after reload. The alert feed compares snapshots and does not send email.
+- Next, add reporting, blocking and moderation, then build seller analytics from genuine listing events. Plan a durable event queue for notifications that must reach people while offline.
 - The beta stores photos in Postgres and caps active listings at 10 per owner and 200 overall. Replace this with object storage and paginated search before opening up to more sellers. Payments remain last.
 
 ## How Lea works today

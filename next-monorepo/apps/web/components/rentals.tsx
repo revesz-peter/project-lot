@@ -1,4 +1,5 @@
 "use client"
+import { changes, type RentalWatch as Watch } from "@/lib/watch"
 import { refineSearch } from "@/lib/lea-search"
 import { useCatalogue } from "@/lib/public-catalogue"
 import { useCopy } from "./language"
@@ -52,7 +53,6 @@ import {
 } from "./conversation"
 import { LeaInput, SearchStarters } from "./lea-input"
 
-type Watch = { url: string; filters: RentSearch; seen: string[] }
 type Go = (url: string) => void
 function rentTitle(a: Rental) {
   const district = a.lease.district
@@ -239,6 +239,7 @@ export function RentalBrowser({
   const tr = useCopy()
 
   const params = useSearchParams()
+  const feed = useCatalogue()
   const [watches, setWatches] = useStored<Watch[]>("rent-alerts", [])
   const [text, write] = useState(params.get("q") ?? "")
   const initial = readRent(params)
@@ -395,7 +396,12 @@ export function RentalBrowser({
             placeholder={tr("Kérdezz vagy pontosíts…")}
           />
           <div className="guide-tools">
-            <span className="sample-note">{tr("A találatok mintákat is tartalmazhatnak.", "Results may include sample homes.")}</span>
+            <span className="sample-note">
+              {tr(
+                "A találatok mintákat is tartalmazhatnak.",
+                "Results may include sample homes."
+              )}
+            </span>
           </div>
         </section>
       </BrowsePanel>
@@ -575,6 +581,10 @@ export function RentalBrowser({
                             url: watchUrl,
                             filters: draft,
                             seen: filtered.map((a) => a.id),
+                            prices: feed
+                              ? changes(feed, { url: watchUrl, filters: draft })
+                                  .prices
+                              : undefined,
                           },
                         ]
                   )
@@ -590,7 +600,12 @@ export function RentalBrowser({
               <summary>
                 {tr("Albérletfigyelők ·")} {watches.length}
               </summary>
-              <p>Új találatok. A demó nem küld e-mailt.</p>
+              <a className="textlink" href="/?account=1&tab=alerts">
+                {tr(
+                  "Új találatok és árcsökkenések",
+                  "New matches and price drops"
+                )}
+              </a>
               {watches.map((w) => {
                 const rows = ads.filter((a) => fitsRental(a, w.filters))
                 return (
@@ -599,15 +614,22 @@ export function RentalBrowser({
                       onClick={() => {
                         setWatches(
                           watches.map((x) =>
-                            x === w ? { ...w, seen: rows.map((a) => a.id) } : x
+                            x === w
+                              ? {
+                                  ...w,
+                                  seen: rows.map((a) => a.id),
+                                  prices: feed
+                                    ? changes(feed, w).prices
+                                    : w.prices,
+                                }
+                              : x
                           )
                         )
                         go(w.url)
                       }}
                     >
                       {rentLabels(w.filters) || tr("Minden kiadó ingatlan")} ·{" "}
-                      {rows.filter((a) => !w.seen.includes(a.id)).length}{" "}
-                      {tr("új")}
+                      {changes(feed, w).updates.length} {tr("új")}
                     </button>
                     <button
                       className="chip"

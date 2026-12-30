@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## ingatlan1 web app
+
+Read the [repository instructions](../../../AGENTS.md) for the code map and verification commands. Use the [UI and UX guide](../../../UI-UX.md) for visual changes. Run `npm run dev -- -p 3030 -H 127.0.0.1` here. Check the [Neon runbook](NEON.md) before touching data. The existing project link points to production.

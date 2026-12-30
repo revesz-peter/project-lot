@@ -1,11 +1,12 @@
 import { VerifyEmail } from "./verify-email"
-import { useEffect, useState } from "react"
+import { Threads } from "./threads"
+import { useState } from "react"
 import { Mail, ArrowUpRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Modal } from "@workspace/ui/components/dialog"
 import { useAccount } from "@/lib/account-store"
 import { useCatalogue } from "@/lib/public-catalogue"
-import { listingUrl, type Enquiry } from "@/lib/publication"
+import { listingUrl } from "@/lib/publication"
 import { title, asking, type Ad } from "@/lib/seller"
 import type { Home } from "@/lib/homes"
 import { useCopy } from "./language"
@@ -232,13 +233,18 @@ export function EnquiryButton({ home }: { home: Home }) {
         >
           {!user.verified ? (
             <VerifyEmail email={user.email} />
-          ) : sent ? (
-            <p role="status">
-              {tr(
-                "Az üzeneted megérkezett a hirdető fiókjába. E-mailben tud válaszolni.",
-                "Your message is in the advertiser’s inbox. They can reply by email."
-              )}
-            </p>
+          ) : sent || error === "already_sent" ? (
+            <div className="stack">
+              <p role="status">
+                {tr(
+                  "A hirdető megkapta az érdeklődésedet.",
+                  "Your enquiry is in the advertiser’s inbox."
+                )}
+              </p>
+              <a className="chip" href="/?account=1&tab=messages">
+                {tr("Üzenetek megnyitása", "Open messages")}
+              </a>
+            </div>
           ) : (
             <form
               className="stack"
@@ -288,62 +294,9 @@ export function EnquiryButton({ home }: { home: Home }) {
 export function Inbox({ draft }: { draft: string }) {
   const tr = useCopy()
   const key = useCatalogue()?.mine.find((r) => r.draft === draft)?.id
-  const [rows, set] = useState<Enquiry[] | null>()
-  const [attempt, retry] = useState(0)
-  useEffect(() => {
-    if (!key) return
-    const c = new AbortController()
-    set(undefined)
-    fetch("/api/listings?inbox=" + encodeURIComponent(key), {
-      signal: c.signal,
-      cache: "no-store",
-    })
-      .then(async (r) => {
-        if (!r.ok) throw Error()
-        return r.json()
-      })
-      .then((data) => {
-        if (!c.signal.aborted) set(data)
-      })
-      .catch(() => {
-        if (!c.signal.aborted) set(null)
-      })
-    return () => c.abort()
-  }, [key, attempt])
-  return (
-    <section className="sales-panel sales-flow">
-      <div className="sales-line">
-        <h2>{tr("Érdeklődők", "Enquiries")}</h2>
-        {key && (
-          <button className="chip" onClick={() => retry(attempt + 1)}>
-            {tr("Frissítés", "Refresh")}
-          </button>
-        )}
-      </div>
-      {!key || rows?.length === 0 ? (
-        <p>{tr("Még nincs beérkezett üzenet.", "No messages yet.")}</p>
-      ) : rows === null ? (
-        <Message error="failed" />
-      ) : !rows ? (
-        <p role="status">{tr("Betöltés…", "Loading…")}</p>
-      ) : (
-        rows.map((row) => (
-          <article key={row.id} className="publication">
-            <small>
-              {new Date(row.created).toLocaleString(tr("hu-HU", "en-GB"))}
-            </small>
-            <p>{row.message}</p>
-            <a
-              className="textlink"
-              href={
-                "mailto:" + encodeURIComponent(row.email).replace("%40", "@")
-              }
-            >
-              {tr("Válasz e-mailben", "Reply by email")} · {row.email}
-            </a>
-          </article>
-        ))
-      )}
-    </section>
+  return key ? (
+    <Threads listing={key} />
+  ) : (
+    <p>{tr("Még nincs beérkezett üzenet.", "No messages yet.")}</p>
   )
 }
