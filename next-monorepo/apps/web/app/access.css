@@ -314,7 +314,7 @@
 @media (min-width: 971px) {
   .auth-panel {
     position: sticky;
-    top: clamp(88px, calc(50svh - 232px), 186px);
+    top: calc(var(--bar, 68px) + 18px);
   }
   .auth-panel:has(.join-page) {
     top: 88px;

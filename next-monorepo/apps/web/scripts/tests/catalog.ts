@@ -268,3 +268,44 @@ console.log(
   annualPrices,
   "municipal annual comparisons"
 )
+
+import { refineSearch } from "../../lib/lea-search"
+import { listingFact } from "../../lib/lea-facts"
+assert.equal(parse("Pákozdon keresek házat").place, "Pákozd")
+assert.equal(
+  parse("Districts 11 and 13, at least 50 sqm").place,
+  "XI., XIII. kerület"
+)
+assert.equal(parse("Districts 11 and 13, at least 50 sqm").size, 50)
+const before = { place: "XI. kerület", max: 90, lift: true, balcony: true }
+assert.deepEqual(
+  refineSearch("nem kell lift, maximum 80 millió", before, false).next,
+  { place: before.place, max: 80, balcony: true }
+)
+assert.deepEqual(refineSearch("remove the balcony", before, false).next, {
+  place: before.place,
+  max: 90,
+  lift: true,
+})
+assert(refineSearch("minimum 100 millió", before, false).invalid)
+assert.deepEqual(refineSearch("clear filters", before, false).next, {})
+const lease = refineSearch(
+  "rezsivel 310 ezerig, kisállattal",
+  { place: "Pécs", rentMax: 250000 },
+  true
+)
+assert.deepEqual(lease.next, {
+  place: "Pécs",
+  rentMax: 250000,
+  totalMax: 310000,
+  pets: true,
+})
+assert.equal(refineSearch("remove pets", lease.next, true).next.pets, undefined)
+assert.equal(parseRent("2 havi kaució").depositMax, 2)
+assert.match(
+  listingFact("What are the utilities?", { ...homes[0]!, custom: true }, true),
+  /doesn’t say/
+)
+console.log(
+  "PASS Lea HU/EN location, budget, follow-up, reset, rental terms and unknown cost checks"
+)

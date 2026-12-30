@@ -1,3 +1,4 @@
+import { useCatalogue } from "./public-catalogue"
 import { featuredIds, type Ad } from "./seller"
 import { homes } from "./homes"
 import { catalogHome } from "./rentals"
@@ -53,9 +54,9 @@ export function useCatalog() {
       if (!ad) return h
       return { ...h, soon: !!ad.soon, featured: featured.has(h.id) }
     })
-  const published = seller.ads
-    .filter((a) => a.seed === undefined && !a.lease && a.id && a.photos.length)
-    .map((a) => catalogHome({ ...a, featured: featured.has(a.id) }))
+  const published = (useCatalogue()?.listings ?? [])
+    .filter((a) => !a.lease)
+    .map(catalogHome)
   const all = [...published, ...seeded]
   return {
     all,

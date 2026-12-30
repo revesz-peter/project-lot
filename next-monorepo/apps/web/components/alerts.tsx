@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { priceDrop, photo, price, type Home } from "@/lib/homes"
+import { priceDrop, homePhoto, price, type Home } from "@/lib/homes"
 import {
   withKind,
   labels,
@@ -76,7 +76,7 @@ function Digest({ alert, open }: { alert: Alert; open?: (h: Home) => void }) {
           <>
             <Image
               unoptimized
-              src={photo(h.photos[0]!)}
+              src={homePhoto(h,0)}
               alt=""
               width={56}
               height={42}

@@ -81,6 +81,9 @@ const countyByCity = new Map(
     towns.map((town) => [town, county] as const)
   )
 )
+const townNames = new Map(
+  Array.from(countyByCity.keys(), (town) => [normalize(town), town])
+)
 export function countyForTown(name?: string) {
   return name ? countyByCity.get(name) : undefined
 }
@@ -143,12 +146,12 @@ export function matches(h: Home, f: Filters) {
     h.size <= (f.maxSize ?? Infinity) &&
     h.rooms >= (f.rooms ?? 0) &&
     (h.plot ?? 0) >= (f.plot ?? 0) &&
-    (!f.balcony || h.balcony) &&
-    (!f.garden || h.gardenSize) &&
+    (!f.balcony || h.balcony || h.features?.includes("Erkély")) &&
+    (!f.garden || h.gardenSize || h.features?.includes("Kert")) &&
     (h.gardenSize ?? 0) >= (f.gardenSize ?? 0) &&
     (!f.gallery || !!h.gallery === (f.gallery === "yes")) &&
     (!f.metro || (h.metro && h.metro <= 10)) &&
-    (!f.garage || h.garage) &&
+    (!f.garage || h.garage || h.features?.includes("Garázs")) &&
     (!f.lift || h.lift) &&
     (!f.groundBedroom || h.groundBedroom) &&
     (!f.reduced || priceDrop(h) > 0) &&
@@ -168,6 +171,19 @@ export function normalize(q: string) {
     .replace(/\bfurnished\b/g, "butorozott")
     .replace(/\bmillion\b/g, "millio")
     .replace(/\brooms?\b/g, "szoba")
+    .replace(/\b(?:at least|minimum of)\b/g, "legalabb")
+    .replace(/\b(?:up to|at most|no more than)\b/g, "legfeljebb")
+    .replace(/\b(?:sq\.? ?m|sqm|square metres?|square meters?)\b/g, "m²")
+    .replace(/\b(?:elevator|elevators)\b/g, "lift")
+    .replace(/\bgarage\b/g, "garazs")
+    .replace(/\bquiet\b/g, "csendes")
+    .replace(/\bfloor ?plan\b/g, "alaprajz")
+    .replace(/\b(?:subway|underground)\b/g, "metro")
+    .replace(/\b(and|or) district\b/g, "vagy district")
+    .replace(
+      /\bdistricts? (\d{1,2}|[ivx]+) (?:and|or) (\d{1,2}|[ivx]+)\b/g,
+      "$1 vagy $2 kerulet"
+    )
     .replace(/\bdistrict ([ivx]+|[0-9]{1,2})\b/g, "$1 kerulet")
     .replace(/\bbalcony\b/g, "erkely")
     .replace(/\bgarden\b/g, "kert")
@@ -200,7 +216,7 @@ export function parse(q: string): Filters {
     /\b((?:(?:[xiv]+|\d{1,2})\.?\s*(?:,|es\b|vagy\b)\s*)*(?:[xiv]+|\d{1,2})\.?)\s*ker/g
   )
   const requested = Array.from(districtGroups)
-    .flatMap((m) => m[1]!.match(/[xiv]+|\d+/g) ?? [])
+    .flatMap((m) => m[1]!.match(/\b[xiv]+\b|\d+/g) ?? [])
     .map((d) => (districts[Number(d) - 1] ?? d).toUpperCase() + ". kerület")
     .filter((d) => districtNames.includes(d))
   const place = [
@@ -248,6 +264,18 @@ export function parse(q: string): Filters {
   else if (/\bpestszentlorinc/.test(s)) f.place = "XVIII. kerület"
   else if (place) f.place = place
   else if (/\bbp\b/.test(s)) f.place = "Budapest"
+  else {
+    // Match whole town names and common Hungarian suffixes without 3,154 regular expressions.
+    for (const word of s.match(/[a-z-]{4,}/g) ?? []) {
+      const town =
+        townNames.get(word) ??
+        townNames.get(word.replace(/(?:ban|ben|on|en|an|nal|nel|i|n)$/, ""))
+      if (town) {
+        f.place = town
+        break
+      }
+    }
+  }
   if (/nyaralo/.test(s)) f.kind = "Nyaraló"
   else if (/\bhaz|csaladi haz|ikerhaz|sorhaz/.test(s)) f.kind = "Ház"
   else if (/lakas|garzon/.test(s)) f.kind = "Lakás"
@@ -266,7 +294,7 @@ export function parse(q: string): Filters {
     else {
       f.max = Number(cost[2])
       if (cost[1]) f.min = Number(cost[1])
-      if (/alatt|kevesebb/.test(s)) f.strict = true
+      if (/alatt|kevesebb|\bunder\b|less than/.test(s)) f.strict = true
     }
   } else {
     const huf = s.match(/(\d{1,3}(?:[ .]?\d{3}){2,3})\s*(?:ft|forint)/)

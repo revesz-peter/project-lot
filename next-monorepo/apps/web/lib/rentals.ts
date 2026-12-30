@@ -181,7 +181,7 @@ export function parseRent(text: string): RentSearch {
         )
     if (budget[1]) f.rentMin = +budget[1] * 1000
     if (
-      /rezsivel|osszesen|teljes havi|mindennel|with utilities|including utilities/.test(
+      /rezsivel|osszesen|teljes havi|mindennel|with utilities|including utilities|all.in|total budget/.test(
         s
       )
     )
@@ -204,7 +204,13 @@ export function parseRent(text: string): RentSearch {
   else if (/reszben butor|partly furnished/.test(s))
     f.furnished = "Részben bútorozott"
   else if (/butorozott|furnished/.test(s)) f.furnished = "Bútorozott"
-  const months = s.match(/(\d+)\s*(?:honap|ho\b)/)
+  const deposit = s.match(
+    /(\d{1,2})[ -]*(?:havi?|honap(?:os)?|months?)[ -]*(?:kaucio|deposit)/
+  )
+  if (deposit) f.depositMax = Number(deposit[1])
+  const months = s
+    .replace(deposit?.[0] ?? "", "")
+    .match(/(\d+)\s*(?:honap|ho\b|months?)/)
   if (months) f.months = +months[1]!
   if (/azonnal|available now/.test(s)) f.by = today()
   const date = s.match(/\b(20\d\d-\d\d-\d\d)/)
@@ -226,6 +232,7 @@ export function rentPlace(a: Ad) {
   const district =
     city === "Budapest"
       ? (a.lease?.district ??
+        a.district ??
         districtNames
           .find((n) => normalize(n) === normalize(area))
           ?.split(" ")[0])
@@ -324,7 +331,7 @@ export function sharedFilters(basic: Filters) {
 
 // Seller drafts use whole monthly forints for rentals and millions for sales.
 export function catalogHome(
-  a: Ad & { featured?: boolean }
+  a: Ad & { featured?: boolean; live?: boolean; version?: number }
 ): import("./homes").Home {
   const base = homes[a.seed ?? -1]
   const l = a.lease
@@ -354,6 +361,7 @@ export function catalogHome(
     layout: linkedPlan(a)?.layout,
     floorPlan: a.floorPlan,
     custom: !base,
+    liveVersion: a.live ? a.version : undefined,
     features: a.features,
     lift: a.features.includes("Lift") || undefined,
     details: base

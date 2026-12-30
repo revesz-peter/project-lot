@@ -5,7 +5,7 @@ export async function GET(request: Request) {
   const next = new URLSearchParams({ account: "1" })
   if (await identity()) {
     next.set("welcome", "1")
-    for (const name of ["seller", "rent", "watch", "edit"]) {
+    for (const name of ["seller", "rent", "watch", "edit","contact"]) {
       const value = query.get(name)
       if (value) next.set(name, value)
     }

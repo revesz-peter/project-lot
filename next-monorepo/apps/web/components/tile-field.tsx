@@ -183,6 +183,11 @@ export function ListingPhoto(props: ImageProps) {
       )}
       <Image
         {...props}
+        unoptimized={
+          props.unoptimized ||
+          (typeof props.src === "string" &&
+            props.src.startsWith("/api/listings/"))
+        }
         onLoad={() => setReady(true)}
         onError={() => setReady(true)}
       />

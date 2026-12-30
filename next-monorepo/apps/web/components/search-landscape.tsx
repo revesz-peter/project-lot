@@ -45,7 +45,7 @@ export function SearchLandscape() {
   }, [reduced])
 
   return (
-    <div ref={scene} className="search-landscape" aria-hidden="true">
+    <div ref={scene} className="search-landscape with-tiles" aria-hidden="true">
       <div className="tile-light" />
     </div>
   )

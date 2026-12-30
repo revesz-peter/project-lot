@@ -23,11 +23,18 @@ export const monthly = (h: Home) =>
 
 export function readPriority(text: string) {
   const q = normalize(text)
-  if (/rezsi|havi (?:kiadas|koltseg)|fenntartas/.test(q)) return priorities[2]
-  if (/nagyobb|legnagyobb|tagas|tobb (?:hely|ter)/.test(q)) return priorities[3]
+  if (/rezsi|havi (?:kiadas|koltseg)|fenntartas|monthly cost|utilities/.test(q))
+    return priorities[2]
+  if (
+    /nagyobb|legnagyobb|tagas|tobb (?:hely|ter)|biggest|largest|more space/.test(
+      q
+    )
+  )
+    return priorities[3]
   if (/kozelebb.*metro|metro.*fontos|metro.*kozelebb/.test(q))
     return priorities[4]
-  if (/olcso|legkedvezobb ar|alacsonyabb ar/.test(q)) return priorities[1]
+  if (/olcso|legkedvezobb ar|alacsonyabb ar|cheap|lowest price/.test(q))
+    return priorities[1]
 }
 
 export function rank(h: Home, priority: Priority) {
@@ -35,7 +42,7 @@ export function rank(h: Home, priority: Priority) {
     case "Alacsonyabb ár":
       return h.price
     case "Kisebb havi kiadás":
-      return monthly(h)
+      return h.custom && !h.lease ? Infinity : monthly(h)
     case "Több tér":
       return -h.size
     case "Közelebbi metró":
@@ -234,12 +241,15 @@ export function tradeoff(a: Home, b: Home, f: Filters, priority: Priority) {
       (size > 0 ? "nagyobb" : "kisebb") +
       " a lakótér"
     : "ugyanakkora a lakótér"
-  const costText = cost
-    ? "havonta " +
-      money(Math.abs(cost)) +
-      (cost > 0 ? "-tal több" : "-tal kevesebb") +
-      " a kiadás"
-    : "azonos a havi kiadás"
+  const costText =
+    a.custom || b.custom
+      ? "a havi kiadásokhoz még hiányzik adat"
+      : cost
+        ? "havonta " +
+          money(Math.abs(cost)) +
+          (cost > 0 ? "-tal több" : "-tal kevesebb") +
+          " a kiadás"
+        : "azonos a havi kiadás"
   const metro =
     a.metro && b.metro
       ? a.metro === b.metro
@@ -316,18 +326,18 @@ export function refine(
 ) {
   const q = normalize(text)
   if (
-    !/mutass|keres|legyen|szeretnek|fontos|ragaszkodom|csak|olcsobb|nagyobbat/.test(
+    !/mutass|keres|legyen|szeretnek|fontos|ragaszkodom|csak|olcsobb|nagyobbat|show|find|cheaper|larger/.test(
       q
     ) ||
     /\b(?:ne|nem|nelkul)\b/.test(q)
   )
     return
   const change = parse(text)
-  if (/olcsobb/.test(q) && !change.max && !/rezsi/.test(q)) {
+  if (/olcsobb|cheaper/.test(q) && !change.max && !/rezsi/.test(q)) {
     change.max = Math.min(h.price, filters.max ?? Infinity)
     change.strict = change.max === h.price || filters.strict
   }
-  if (/nagyobbat/.test(q) && !change.size)
+  if (/nagyobbat|larger/.test(q) && !change.size)
     change.size = Math.max(h.size + 1, filters.size ?? 0)
   if (!labels(change).length) return
   const next = { ...filters, ...change }
@@ -374,7 +384,7 @@ export function sharedPreference(
   filters: Filters,
   inventory = homes
 ) {
-  const saved = homes.filter((x) => ids.includes(x.id))
+  const saved = inventory.filter((x) => ids.includes(x.id))
   if (saved.length < 2) return
   const features = [
     ["balcony", "erkélyes"],
@@ -473,6 +483,23 @@ export function story(h: Home, f: Filters, priority: Priority) {
         ". Legalább " +
         h.lease.months +
         " hónapra bérelhető. Kérdezz rá a felmondási időre.",
+    }
+  if (h.custom)
+    return {
+      intro:
+        "Az irányár " +
+        price(h.price) +
+        ", négyzetméterenként " +
+        money(perMeter(h)) +
+        ".",
+      strength:
+        h.rooms +
+        " szoba, " +
+        h.size +
+        " m². " +
+        (h.features?.join(", ") ?? ""),
+      caution:
+        "A havi költségek nincsenek megadva. Kérj friss számlákat a hirdetőtől.",
     }
   const [strength, caution] = notes[h.id] ?? [
     h.text,

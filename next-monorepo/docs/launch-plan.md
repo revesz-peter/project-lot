@@ -1,0 +1,42 @@
+# From the current demo to a working ingatlan1
+
+Keep public browsing free in Hungarian and English. Show sample homes alongside published homes for now. Separate sample actions from real ones. Leave checkout and provider selection to the end.
+
+| Order | Work | Acceptance check |
+| --- | --- | --- |
+| 1 | Verify identity and private data. Reuse Neon Auth, onboarding, account revisions and row security. | Two accounts cannot see or change each other's private drafts, saves or inboxes. Losing a session never submits as another account. |
+| 2 | Let a seller save privately, explicitly publish a sale or rental with real photos, update it and withdraw it. | An anonymous visitor can open the URL, search, map and save the home. A withdrawn home and its photos stop being publicly accessible. Examples stay labelled. |
+| 3 | Connect enquiries to the listing owner. | A verified buyer sends a message and explicitly shares a reply address. The owner sees it under the correct listing. No fake delivery confirmation or public email. Follow with in-app replies, notifications, blocking, reporting and moderation. |
+| 4 | Give Lea the same inventory and filters as the site. | Check HU and EN refinements, removing conditions, changing budgets, matching actual features, explaining zero matches and answering from the listing. Unknown details stay unknown. Test model-assisted extraction separately once gateway access exists. |
+| 5 | Close the loop for buyers. | Reopen shortlists, boards, comparisons, visit notes and checklists on another device. Real partners accept revocable invitations and can change only their own ratings. Withdrawn homes have an unavailable state. |
+| 6 | Deliver alerts and viewing coordination. | Match new listings and price changes to opted-in saved searches. Deduplicate deliveries, allow unsubscribe, handle retries, confirm or cancel appointments with both participants. |
+| 7 | Replace simulations with evidence. | Count real views, leads and saves. Publish anonymised demand only with consent and minimum group sizes. Verify commute, noise and market provenance. Keep unavailable metrics hidden or labelled. Validate image similarity against real uploads. |
+| 8 | Prepare for public traffic. | Move to indexed server search with pagination, durable media delivery and lifecycle cleanup. Exercise recovery, account deletion, abuse limits, consent, accessibility, localization, mobile performance and a two-account preview smoke test. Review content and data rights before removing the demo label. |
+| 9 | Add paid options last. | Choose a provider, agree on Pro benefits, then test checkout, webhook replay, cancellations and entitlements. Free publishing and browsing must keep working. |
+
+## Current milestone
+
+The local build implements a first pass through steps 1–4. Production has migration 005. Its three tables were empty after the change. The new app code still needs a hosted preview and a release. All 30 sale and 27 rental examples remain available.
+
+- On a disposable Neon branch, anonymous visitors could browse a test sale and rental with photos alongside the examples. An unverified account could save drafts and saw the verification prompt. Publishing without verification was blocked.
+- Database integration tests covered owner and buyer access, private fields, photos, publication, revision conflicts, enquiries and withdrawal. Before release, use two verified accounts on a preview to repeat the workflow through the browser, including real email delivery and signing back in with Google. Confirm a third account cannot access the seller inbox.
+- Next, make saved and withdrawn homes reliable across devices. Add real joint invitations and individual ratings, then saved-search alerts. Only genuine listing events should populate seller statistics.
+- The beta stores photos in Postgres and caps active listings at 10 per owner and 200 overall. Replace this with object storage and paginated search before opening up to more sellers. Payments remain last.
+
+## How Lea works today
+
+The catalogue is the set of example and active published homes available to the visitor. A search such as “XI. kerület, 2 szoba, maximum 75 millió” becomes location, room and budget filters. Lea keeps these filters when the next message changes one condition. Search summaries use arithmetic on the resulting homes, including examples. They are unsuitable as market statistics. Property answers use the selected home's details. No hosted model is called by search or listing chat.
+
+## Adding AI without paid API credits
+
+1. Build a small evaluation set of real search phrases volunteered for testing in Hungarian and English. Record the expected filters and top results. Include ambiguous terms, missing data and examples with no matches.
+2. Trial a multilingual text embedding model such as [multilingual E5 small](https://huggingface.co/intfloat/multilingual-e5-small) with [Transformers.js](https://huggingface.co/docs/transformers.js/en/index) in a browser worker. Generate vectors for the public description on listing updates. Compare query meaning with those vectors after the existing budget, location and rental filters. A match for “room for a home office” should explain which listing text supports it. A match never certifies a feature.
+3. Measure download size, time to first answer, memory, Hungarian relevance and mobile fallback before enabling this by default. Keep normal search available while the model loads. A model on the device uses bandwidth and the visitor's hardware. Self-hosting moves compute costs to the operator.
+4. Only then consider optional generative chat using [WebLLM](https://webllm.mlc.ai/) on supported devices. Keep model access optional. The Neon Gateway returned no enabled models during this pass. Billing and subscriptions are unchanged.
+
+## Lea's operating rules
+
+- The catalogue and filters determine the results and counts. Use the same functions in the search bar, follow-up chat, map and saved searches.
+- Keep existing constraints unless the user changes them. Surface unsupported requests. Never invent locations, prices, contact details or utility costs.
+- Future model integration should propose a typed filter change. Validate it before use, ask for clarification when ambiguous, limit cost per account, and retain ordinary search when the model is unavailable. Send no private notes or contact data by default.
+- Lea can suggest questions and draft text. Publishing, contacting someone, sharing data and accepting terms require explicit action by the user.

@@ -14,11 +14,19 @@ For each public deployment configure the origin in Neon Auth, production Google 
 
 The server derives ownership from the Neon Auth user ID. GET /api/account-state returns only that account. The POST header x-account guards against stale tabs and cannot select another user. Each pg transaction switches to the unprivileged lot_account_app role, sets lot.owner_id locally and uses owner filters as well as Postgres row-level security. Writes check per-item revisions. A conflicting batch rolls back and the UI warns before discarding unsaved changes.
 
-The production branch has migrations 001 through 004. Apply only missing migrations, in order, on new branches. [002](migrations/002-saved-homes.sql) stores the sales and rental shortlist, stage and joint ratings. [003](migrations/003-onboarding.sql) stores onboarding preferences with whole-forint amounts and optional demand consent. The founder table is reserved and never receives grants from browser data. [004](migrations/004-account-state.sql) stores versioned account items and defines the runtime role. The app writes the relational records and UI snapshots together. Seller listings and billing choices are private simulation data. Alert delivery and billing remain inactive.
+The production branch has migrations 001 through 005. Apply only missing migrations, in order, on new branches. [002](migrations/002-saved-homes.sql) stores the sales and rental shortlist, stage and joint ratings. [003](migrations/003-onboarding.sql) stores onboarding preferences with whole-forint amounts and optional demand consent. The founder table is reserved and never receives grants from browser data. [004](migrations/004-account-state.sql) stores versioned account items and defines the runtime role. The app writes the relational records and UI snapshots together. [005](migrations/005-public-listings.sql) adds public listing snapshots, private owner inboxes and versioned photos. The migration does not publish drafts. Alert delivery and billing remain inactive.
+
+## Publishing
+
+A verified owner confirms publication from Hirdetéseim. A later private edit requires another explicit update before it becomes public. Images are decoded and re-encoded as JPEGs. Withdrawal hides the listing and deletes the published copies of the images. Existing enquiries remain visible to the owner. Enquirers must verify their address and consent to sharing it with the owner. Reply links open the owner's mail client.
+
+The beta uses Postgres for up to eight photos and an optional floor plan per listing. The current client-side catalogue is limited to 200 active listings and 10 per owner. Each verified buyer can send one initial enquiry per listing and 20 in a rolling day. Plan pagination, object storage and abuse monitoring before expanding these limits.
 
 Signed-in saves use Neon. Unsigned guest drafts last for the tab. After login the account screen offers a one-time transfer. The profile screen can import older browser saves after confirmation. Only verified matching addresses qualify for address-specific legacy imports. Existing account data wins collisions. Legacy local storage is read only. The demo session, consent and plan entitlements never authenticate a user.
 
 ## Checks
+
+Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. For a new environment missing only 005, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply`. Production already has this migration.
 
 Run `node scripts/account-migration.mjs` without flags for disposable PGlite checks of migrations, owner separation, ratings and onboarding. The --apply option runs DDL against DATABASE_URL_UNPOOLED and is only for a branch missing all of 002–004.
 

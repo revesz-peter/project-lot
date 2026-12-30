@@ -6,6 +6,7 @@ export type Home = {
   uploaded?: string[]
   features?: string[]
   custom?: boolean
+  liveVersion?: number
   id: string
   layout?: "large" | "compact"
   soon?: boolean

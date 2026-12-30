@@ -1706,7 +1706,29 @@ button.digest-item:hover {
     font-size: 11px;
   }
 }
-/* Search conversations begin with a blank transcript. */
+.search-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.search-starters p {
+  width: 100%;
+  line-height: 1.55;
+  margin-bottom: 6px;
+}
+.search-starters .chip {
+  min-height: 38px;
+  height: auto;
+  padding: 8px 13px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.35;
+}
+.search-starters .chip:hover {
+  background: var(--lea-wash);
+  color: var(--lea-ink);
+}
 .lea-body .chat-guide-switch {
   align-self: flex-start;
   display: inline-flex;

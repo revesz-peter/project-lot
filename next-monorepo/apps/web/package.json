@@ -10,6 +10,8 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "index:photos": "node scripts/index-photos.mjs",
+    "test:catalog": "esbuild scripts/tests/catalog.ts --bundle --platform=node --outfile=.turbo/catalog.cjs && node .turbo/catalog.cjs",
+    "test:db": "node scripts/account-migration.mjs && node scripts/listing-migration.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "^18.0.5",
+    "sharp": "0.35.6",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -41,8 +44,8 @@
     "@types/react-dom": "^19",
     "@workspace/eslint-config": "workspace:^",
     "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
     "eslint": "^10",
-    "sharp": "0.35.6",
     "typescript": "^5"
   }
 }

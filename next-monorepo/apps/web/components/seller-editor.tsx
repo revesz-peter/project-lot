@@ -17,8 +17,8 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { photo, money } from "@/lib/homes"
-import { kinds } from "@/lib/search"
+import { photo } from "@/lib/homes"
+import { districtNames, kinds } from "@/lib/search"
 import { features, title, description, type Ad } from "@/lib/seller"
 
 export function Thumb({ ad }: { ad: Ad }) {
@@ -149,6 +149,7 @@ export function SellerEditor({
                 onChange={(e) =>
                   change({
                     city: e.target.value,
+                    district: undefined,
                     lease: ad.lease
                       ? { ...ad.lease, district: undefined }
                       : undefined,
@@ -218,6 +219,24 @@ export function SellerEditor({
               </select>
             </label>
           </div>
+          {!ad.lease && ad.city.trim().toLowerCase() === "budapest" && (
+            <label>
+              {tr("Budapesti kerület", "Budapest district")}
+              <select
+                value={ad.district ?? ""}
+                onChange={(e) =>
+                  change({ district: e.target.value || undefined })
+                }
+              >
+                <option value="">{tr("Nincs megadva", "Not specified")}</option>
+                {districtNames.map((n) => (
+                  <option key={n} value={n.split(" ")[0]}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {ad.lease && (
             <LeaseFields
               city={ad.city}
@@ -398,7 +417,7 @@ export function SellerEditor({
             type="button"
             onClick={() => preview(tryText ? undefined : Date.now())}
           >
-            <Sparkles /> {tr("Lea szövegjavaslata ·")} {money(1990)}
+            <Sparkles /> {tr("Lea szövegjavaslata", "Suggest a description")}
           </button>
           {tryText && (
             <LeaPause at={tryText} label={tr("Leírás összeállítása…")}>
@@ -413,14 +432,14 @@ export function SellerEditor({
                     optimize(true)
                   }}
                 >
-                  {tr("Szöveg használata a demóban")}
+                  {tr("Szöveg használata", "Use description")}
                 </button>
               </div>
             </LeaPause>
           )}
           {optimized && (
             <small>
-              Lea javaslatát beillesztettük. A demóban nincs fizetés.
+              {tr("Lea javaslatát beillesztettük.", "Description added.")}
             </small>
           )}
           {!ad.photos.length && (
@@ -543,7 +562,7 @@ export function SellerEditor({
                 ? tr("Módosítások mentése")
                 : ad.soon
                   ? tr("Előhirdetés mentése")
-                  : tr("Közzététel a demóban")
+                  : tr("Hirdetés mentése", "Save listing")
               : step === 1
                 ? tr("Előnézet")
                 : tr("Tovább")}
@@ -552,7 +571,10 @@ export function SellerEditor({
         </div>
       </div>
       <p className="note">
-        A hirdetés és a fotók nem nyilvánosak. Az alapfeladás ingyenes.
+        {tr(
+          "A mentés privát. A Hirdetéseim alatt saját fotókkal és leírással teheted közzé az ingatlant.",
+          "Saving is private. Publish from My listings using your own photos and description."
+        )}
       </p>
     </form>
   )

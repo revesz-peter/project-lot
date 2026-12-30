@@ -1,3 +1,4 @@
+import { refineSearch } from "@/lib/lea-search"
 import { useCopy } from "./language"
 import { useState, type ReactNode } from "react"
 import { ArrowLeft, Sparkles } from "lucide-react"
@@ -9,7 +10,6 @@ import {
   parse,
   searchNotice,
   rentalQuery,
-  withKind,
   type Filters,
 } from "@/lib/search"
 import {
@@ -27,20 +27,31 @@ import {
   type Conversation,
   type ListingMessage,
 } from "./conversation"
-import { LeaInput } from "./lea-input"
+import { LeaInput, SearchStarters } from "./lea-input"
 
-function summary(items: Home[], q: string, priority?: Priority) {
-  const count = items.length + " találat. "
+function summary(
+  items: Home[],
+  q: string,
+  priority: Priority | undefined,
+  tr: ReturnType<typeof useCopy>
+) {
+  const count =
+    items.length +
+    tr(" találat. ", items.length === 1 ? " match. " : " matches. ")
   const first = items[0]
-  if (!first) return "Nincs találat ezekkel a feltételekkel."
-  if (/atlag|negyzetmeterar|m².ar/.test(q)) {
+  if (!first)
+    return tr(
+      "Nincs találat ezekkel a feltételekkel.",
+      "No listings match these filters."
+    )
+  if (/atlag|average|negyzetmeterar|m².ar/.test(q)) {
     const average = (fn: (h: Home) => number) =>
       items.reduce((sum, h) => sum + fn(h), 0) / items.length
     return (
       count +
-      "Az átlagos hirdetési ár " +
+      tr("Az átlagos hirdetési ár ", "Average asking price ") +
       price(Math.round(average((h) => h.price) * 100) / 100) +
-      ", az átlagos négyzetméterár " +
+      tr(", az átlagos négyzetméterár ", ", average price per m² ") +
       money(average(perMeter)) +
       "/m²."
     )
@@ -62,15 +73,29 @@ function summary(items: Home[], q: string, priority?: Priority) {
   const best = items.reduce((a, b) => (rank(a, by) <= rank(b, by) ? a : b))
   if (by === priorities[4] && !best.metro)
     return count + "A metró távolságáról nincs adat a találatoknál."
+  if (by === priorities[2] && best.custom)
+    return (
+      count +
+      tr(
+        "A havi költségek nincsenek megadva.",
+        "No monthly costs are available."
+      )
+    )
   const detail =
     by === priorities[2]
-      ? "A legalacsonyabb becsült havi kiadás " + money(monthly(best))
+      ? tr(
+          "A legalacsonyabb becsült havi kiadás ",
+          "Lowest known monthly cost "
+        ) + money(monthly(best))
       : by === priorities[3]
-        ? "A legnagyobb alapterület " + best.size + " m²"
+        ? tr("A legnagyobb alapterület ", "Largest floor area ") +
+          best.size +
+          " m²"
         : by === priorities[4] && best.metro
           ? "A legrövidebb séta a metróig " + best.metro + " perc"
-          : "A legalacsonyabb hirdetési ár " + price(best.price)
-  return count + detail + " (" + best.area + ")."
+          : tr("A legalacsonyabb hirdetési ár ", "Lowest asking price ") +
+            price(best.price)
+  return count + detail + " (" + (best.area || best.city) + ")."
 }
 
 export function SearchChat({
@@ -107,14 +132,20 @@ export function SearchChat({
       add({ question, reply, homeId: h?.id ?? "", area: h?.area ?? "" })
     }
     const notice = searchNotice(question)
-    if (notice) return answer(notice + " A keresésed nem változott.")
+    if (notice)
+      return answer(
+        tr(
+          "Ezt a feltételt nem tudom szűrni. A keresésed nem változott.",
+          "I can’t filter on that yet. Your search is unchanged."
+        )
+      )
     const recent = session.listings
       ?.slice()
       .reverse()
       .filter((m) => m.homeId)
     const last = items.find((h) => h.id === recent?.[0]?.homeId)
     const stats =
-      /melyiknel|atlag|talalat|legolcsobb|legnagyobb|legkedvezobb|negyzetmeterar/.test(
+      /melyiknel|atlag|average|cheapest|largest|how many matches|talalat|legolcsobb|legnagyobb|legkedvezobb|negyzetmeterar/.test(
         q
       )
     if (
@@ -132,41 +163,60 @@ export function SearchChat({
           last,
           items.find((h) => h.id === other?.homeId),
           filters,
-          priority
+          priority,
+          tr("hu", "en") === "en"
         ),
         last
       )
     }
-    const patch = parse(question)
+    const { next, reset, changed, invalid } = refineSearch(
+      question,
+      filters,
+      false
+    )
     const order = readPriority(question)
-    const reset = /^(osszes hirdetes|mutass mindent|szurok torlese)$/.test(q)
-    const fields = labels(patch)
-    if (!reset && !fields.length && !stats && !order)
+    if (invalid)
       return answer(
-        "Írj helyet, keretet vagy szobaszámot, vagy kérdezz rá a találatok átlagárára."
+        tr(
+          "A megadott határok ellentmondanak egymásnak. A keresésed nem változott.",
+          "The limits conflict. Your filters are unchanged."
+        )
       )
-    const next = reset
-      ? {}
-      : { ...(patch.kind ? withKind(filters, patch.kind) : filters), ...patch }
-    if (patch.max !== undefined && !patch.strict) delete next.strict
+    if (!changed && !order && !stats)
+      return answer(
+        tr(
+          "Írj helyet, keretet vagy szobaszámot, vagy kérdezz rá a találatok átlagárára.",
+          "Tell me a location, budget or room count, or ask about the average price."
+        )
+      )
     const results = items.filter((h) => matches(h, next))
-    if (reset || fields.length || order)
+    if (changed || order)
       change(next, reset ? priorities[0] : (order ?? priority))
     const alternative = !results.length && relax(next, items)
+    const active = labels(next)
+      .map(([, label]) => tr(label))
+      .join(" · ")
     const intro = reset
-      ? "Töröltem a szűrőket. "
-      : fields.length
-        ? fields.map(([, label]) => label).join(" · ") + ". "
+      ? tr("Töröltem a szűrőket. ", "Filters cleared. ")
+      : changed && active
+        ? active + ". "
         : ""
     answer(
       intro +
-        summary(results, q, order) +
+        summary(results, q, order, tr) +
         (alternative
-          ? " Ha elhagyod a „" +
-            alternative.label +
-            "” feltételt, " +
-            alternative.count +
-            " találat marad."
+          ? tr(
+              " Ha elhagyod a „" +
+                alternative.label +
+                "” feltételt, " +
+                alternative.count +
+                " találat marad.",
+              " Removing “" +
+                tr(alternative.label) +
+                "” would give " +
+                alternative.count +
+                " results."
+            )
           : "")
     )
   }
@@ -200,7 +250,11 @@ export function SearchChat({
           className="guide-chat free-chat"
           aria-label={tr("Beszélgetés Leával")}
         >
-          <ConversationLog session={session} full />
+          {session.listings?.length || session.thread?.turns.length ? (
+            <ConversationLog session={session} full />
+          ) : (
+            <SearchStarters send={send} />
+          )}
           <LeaInput
             history={messageHistory(session)}
             value={draft}
@@ -209,7 +263,7 @@ export function SearchChat({
             placeholder={tr("Kérdezz vagy pontosíts…")}
           />
           <div className="guide-tools">
-            <span className="sample-note">{tr("Mintaadatok")}</span>
+            <span className="sample-note">{tr("A találatok mintákat is tartalmazhatnak.", "Results may include sample homes.")}</span>
           </div>
         </section>
       )}

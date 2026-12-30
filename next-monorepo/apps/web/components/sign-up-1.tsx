@@ -31,7 +31,7 @@ export default function SignUp({ pending, seller, back }: Props) {
     setError("")
     setNotice("")
     const callback = new URL("/auth/callback", location.origin)
-    for (const key of ["watch", "rent", "edit", "seller"]) {
+    for (const key of ["watch", "rent", "edit", "seller","contact"]) {
       const value = params.get(key)
       if (value) callback.searchParams.set(key, value)
     }

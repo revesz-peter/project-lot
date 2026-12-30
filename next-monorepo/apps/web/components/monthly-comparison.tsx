@@ -101,6 +101,14 @@ export function MonthlyComparison({ a, b }: { a: Home; b: Home }) {
           return (
             <section key={h.id}>
               <strong>{h.area || h.city}</strong>
+              {h.custom && !rent && (
+                <p className="note">
+                  {tr(
+                    "A rezsi és a közös költség nincs megadva. Adj meg becslést.",
+                    "Utilities and building charges are unknown. Enter estimates below."
+                  )}
+                </p>
+              )}
               {rent ? (
                 <>
                   {field("Lakbér (Ft/hó)", data.rent, edit("rent"), 100000000)}

@@ -1,3 +1,4 @@
+import { Inbox, PublishControls } from "./publication"
 import { useTransactionPrep } from "./transaction-prep"
 import { useCopy } from "./language"
 import { defaultLease } from "@/lib/rentals"
@@ -75,6 +76,33 @@ function SellerLea({
   const [open, expand] = useState(false)
   const [message, setMessage] = useState("")
   const log = useRef<HTMLDivElement>(null)
+  if (ad.seed === undefined || tab === "create")
+    return (
+      <LeaPanel seller>
+        <div className="lea-card" data-open={open}>
+          <LeaHeader
+            expanded={open}
+            onToggle={expand}
+            label={tr("Lea tanácsai")}
+          />
+          <div className="lea-body">
+            <div className="sales-chat">
+              <p>
+                {tab === "leads"
+                  ? tr(
+                      "Az érdeklődők ellenőrzött e-mail-címére válaszolhatsz.",
+                      "Reply to enquiries using the verified email address shown."
+                    )
+                  : tr(
+                      "A közzétételhez saját fotó, leírás és pontos település szükséges. Budapesten add meg a kerületet is. A mentés után a Hirdetéseim alatt teheted nyilvánossá a hirdetést.",
+                      "Add your own photo, a description and the town. For Budapest include a district. Save privately, then publish from My listings."
+                    )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </LeaPanel>
+    )
   if (ad.lease)
     return (
       <LeaPanel seller>
@@ -99,7 +127,7 @@ function SellerLea({
   const { audience, current, target, buyers, preferences, comparable, diff } =
     demand(ad)
   const leads = total(activity(ad, 3).slice(-30))
-  const editing = tab === "edit" || tab === "create"
+  const editing = tab === "edit"
   const intro = editing
     ? "Kezdd az alapadatokkal. A pontos hely, az ár és az alapterület alapján tudom az érdeklődőknek ajánlani a hirdetést."
     : tab === "plans"
@@ -442,6 +470,9 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                     {title(ad)} <ChevronDown size={17} />
                   </h2>
                   <p>{summary(ad, tr)}</p>
+                  {ad.seed !== undefined && (
+                    <small>{tr("Mintahirdetés · példaadatok", "Sample listing · illustrative data")}</small>
+                  )}
                   {(ad.paused || featured.has(ad.id)) && (
                     <small>{ad.paused ? tr("Szünetel") : tr("Kiemelt")}</small>
                   )}
@@ -469,7 +500,13 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
               </div>
             </div>
           )}
-          {tab === "overview" && ad.lease && (
+          {tab === "overview" && ad.seed === undefined && (
+            <section className="sales-panel">
+              <PublishControls ad={ad} />
+              {ad.lease && <RentCosts ad={ad} lease={ad.lease} />}
+            </section>
+          )}
+          {tab === "overview" && ad.seed !== undefined && ad.lease && (
             <section className="sales-panel">
               <h2>{tr("Bérleti feltételek")}</h2>
               <RentCosts ad={ad} lease={ad.lease} />
@@ -490,7 +527,7 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
               )}
             </section>
           )}
-          {tab === "overview" && !ad.lease && (
+          {tab === "overview" && ad.seed !== undefined && !ad.lease && (
             <SellerStats
               key={ad.id + ad.cost}
               ad={ad}
@@ -499,7 +536,10 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
               save={(a) => replace(a, "Az új irányár " + price(+a.cost) + ".")}
             />
           )}
-          {tab === "leads" && (
+          {tab === "leads" && ad.seed === undefined && (
+            <Inbox key={ad.id} draft={ad.id} />
+          )}
+          {tab === "leads" && ad.seed !== undefined && (
             <Leads {...inquiries} homeId={ad.id} property={title(ad)} />
           )}
           {tab === "listings" && (
@@ -528,13 +568,15 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                       </div>
                     </button>
                     <span className="inline">
-                      {a.paused
-                        ? tr("Szünetel")
-                        : a.soon
-                          ? tr("Hamarosan")
-                          : featured.has(a.id)
-                            ? tr("Kiemelt")
-                            : tr("Aktív")}
+                      {a.seed === undefined
+                        ? tr("Saját hirdetés", "Your listing")
+                        : a.paused
+                          ? tr("Szünetel")
+                          : a.soon
+                            ? tr("Hamarosan")
+                            : featured.has(a.id)
+                              ? tr("Kiemelt")
+                              : tr("Aktív")}
                     </span>
                   </div>
                   <div className="sales-buttons">
@@ -543,48 +585,59 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                       onClick={() => go("overview", a.id)}
                     >
                       <ChartNoAxesCombined />{" "}
-                      {a.lease ? tr("Áttekintés") : tr("Statisztika")}
+                      {a.lease || a.seed === undefined
+                        ? tr("Áttekintés")
+                        : tr("Statisztika")}
                     </button>
                     <button className="chip" onClick={() => go("edit", a.id)}>
                       <Pencil />
                       {tr("Szerkesztés")}
                     </button>
-                    <button
-                      className="chip"
-                      onClick={() =>
-                        replace(
-                          { ...a, soon: !a.soon },
-                          a.soon
-                            ? "A hirdetés aktív."
-                            : "Előhirdetésre váltottál."
-                        )
-                      }
-                    >
-                      {a.soon
-                        ? a.lease
-                          ? tr("Kiadás indítása")
-                          : tr("Értékesítés indítása")
-                        : tr("Hamarosan")}
-                    </button>
+                    {a.seed !== undefined && (
+                      <button
+                        className="chip"
+                        onClick={() =>
+                          replace(
+                            { ...a, soon: !a.soon },
+                            a.soon
+                              ? "A hirdetés aktív."
+                              : "Előhirdetésre váltottál."
+                          )
+                        }
+                      >
+                        {a.soon
+                          ? a.lease
+                            ? tr("Kiadás indítása")
+                            : tr("Értékesítés indítása")
+                          : tr("Hamarosan")}
+                      </button>
+                    )}
                     <button className="chip" onClick={() => go("leads", a.id)}>
                       <Users />
                       {tr("Érdeklődők")}
                     </button>
-                    <button
-                      className="chip"
-                      onClick={() =>
-                        replace(
-                          { ...a, paused: !a.paused },
-                          a.paused
-                            ? "A hirdetés újra aktív."
-                            : "A hirdetés szünetel."
-                        )
-                      }
-                    >
-                      {a.paused ? <Play /> : <Pause />}
-                      {a.paused ? tr("Újraindítás") : tr("Szüneteltetés")}
-                    </button>
+                    {(a.seed !== undefined || a.paused) && (
+                      <button
+                        className="chip"
+                        onClick={() =>
+                          replace(
+                            { ...a, paused: !a.paused },
+                            a.paused
+                              ? "A hirdetés újra aktív."
+                              : "A hirdetés szünetel."
+                          )
+                        }
+                      >
+                        {a.paused ? <Play /> : <Pause />}
+                        {a.paused ? tr("Újraindítás") : tr("Szüneteltetés")}
+                      </button>
+                    )}
                   </div>
+                  {a.seed === undefined ? (
+                    <PublishControls ad={a} />
+                  ) : (
+                    <small>{tr("Mintahirdetés", "Sample listing")}</small>
+                  )}
                 </section>
               ))}
             </>
@@ -615,10 +668,8 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
                 }
                 update(
                   { ads: [item, ...ads], draft: undefined },
-                  d.soon
-                    ? "Az előhirdetés mentve a demóban."
-                    : "A hirdetés aktív a demóban.",
-                  "overview",
+                  tr("Privát hirdetés mentve.", "Listing saved privately."),
+                  "listings",
                   item.id
                 )
               }}
@@ -654,8 +705,8 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
         </div>
         <p className="sales-foot">
           {tr(
-            "Demó · Mintaadatok és becslések.",
-            "Demo · Sample data and estimates."
+            "A mintahirdetések statisztikái és érdeklődői fiktívek.",
+            "Statistics and enquiries on sample listings are fictitious."
           )}
         </p>
       </div>

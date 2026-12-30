@@ -16,11 +16,6 @@ import { homePrice, homePhoto, type Home } from "@/lib/homes"
 import { lanes, type Stage, type BoardState } from "@/lib/board"
 
 const icons = [Bookmark, MessagesSquare, CalendarDays]
-const tips = [
-  "A szívvel mentett otthonok ide kerülnek.",
-  "Akivel már felvetted a kapcsolatot.",
-  "Amikor már van időpontod.",
-]
 type Props = {
   homes: Home[]
   board: BoardState
@@ -30,6 +25,11 @@ type Props = {
 }
 export function Board({ homes, board, move, open, browse }: Props) {
   const tr = useCopy()
+  const tips = [
+    tr("Ide kerülnek a mentett otthonok.", "Homes you bookmark appear here."),
+    tr("Akivel már felvetted a kapcsolatot.", "Homes you’ve enquired about."),
+    tr("Amikor már van időpontod.", "Homes with a viewing booked."),
+  ]
 
   const [drag, setDrag] = useState<string>()
   const [hover, over] = useState<Stage>()

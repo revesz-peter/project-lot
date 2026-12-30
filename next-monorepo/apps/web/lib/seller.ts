@@ -64,6 +64,7 @@ export type Lease = {
   district?: string
 }
 export type Ad = {
+  district?: string
   lease?: Lease // cost is whole Ft/month for rentals, millions of Ft for sales
   id: string
   kind: Home["kind"]

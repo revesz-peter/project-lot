@@ -1,6 +1,8 @@
 # ingatlan1
 
-Hungarian real estate UX prototype in the Next.js app at `apps/web`. Shared shadcn components live in `packages/ui`.
+Hungarian real estate marketplace in the Next.js app at `apps/web`. Shared shadcn components live in `packages/ui`.
+
+[Launch plan and current verification](docs/launch-plan.md) · [Neon account and publishing setup](apps/web/NEON.md)
 
 [Rental research, design decisions and verification](docs/rental-research.md)
 

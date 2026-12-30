@@ -72,24 +72,26 @@ export function PropertyInfo({ home: h }: { home: Home }) {
             ]}
           />
         )}
-        <Facts
-          icon={<Thermometer />}
-          title={tr("Energia és fenntartás")}
-          rows={[
-            ...(!h.custom
-              ? ([
-                  ["Fűtés", d.heating],
-                  ["Energetikai besorolás", d.energy],
-                  ["Hőszigetelés", d.insulation],
-                  ["Klíma", yes(d.cooling)],
-                ] as [string, string][])
-              : []),
-            ["Átlagos rezsi", money(h.utilities) + "/hó"],
-            ["Közös költség", money(h.common) + "/hó"],
-            ["Havi kiadás", money(monthly(h))],
-            ["Éves becslés", money(monthly(h) * 12)],
-          ]}
-        />
+        {(!h.custom || h.lease) && (
+          <Facts
+            icon={<Thermometer />}
+            title={tr("Energia és fenntartás")}
+            rows={[
+              ...(!h.custom
+                ? ([
+                    ["Fűtés", d.heating],
+                    ["Energetikai besorolás", d.energy],
+                    ["Hőszigetelés", d.insulation],
+                    ["Klíma", yes(d.cooling)],
+                  ] as [string, string][])
+                : []),
+              ["Átlagos rezsi", money(h.utilities) + "/hó"],
+              ["Közös költség", money(h.common) + "/hó"],
+              ["Havi kiadás", money(monthly(h))],
+              ["Éves becslés", money(monthly(h) * 12)],
+            ]}
+          />
+        )}
         {!h.custom && (
           <Facts
             icon={<Footprints />}
@@ -119,7 +121,7 @@ export function PropertyInfo({ home: h }: { home: Home }) {
               ["Kisállat", h.lease.pets ? "Hozható" : "Nem hozható"],
             ]}
           />
-        ) : (
+        ) : h.custom ? null : (
           <Facts
             icon={<History />}
             title={tr("Hirdetés és árváltozás")}
@@ -138,7 +140,12 @@ export function PropertyInfo({ home: h }: { home: Home }) {
         )}
       </div>
       <p className="note">
-        {h.lease ? (
+        {h.liveVersion ? (
+          tr(
+            "A hirdető által megadott adatok.",
+            "Information supplied by the advertiser."
+          )
+        ) : h.lease ? (
           "Mintaadatok. A becsült havi összeg a lakbért, a közös költséget és a rezsit tartalmazza."
         ) : (
           <>

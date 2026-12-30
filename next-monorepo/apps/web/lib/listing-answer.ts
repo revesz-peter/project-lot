@@ -1,3 +1,4 @@
+import { listingFact } from "./lea-facts"
 import { planAnswer } from "./layouts"
 import { areaOf, environment } from "./neighborhood"
 import {
@@ -23,8 +24,10 @@ export function listingAnswer(
   h: Home,
   other: Home | undefined,
   filters: Filters,
-  priority: Priority
+  priority: Priority,
+  english = false
 ) {
+  if (h.custom || english) return listingFact(text, h, english)
   const q = normalize(text)
   if (h.lease) {
     const l = h.lease

@@ -1,3 +1,4 @@
+import { EnquiryButton } from "./publication"
 import { useCopy } from "./language"
 import { SimilarPhotos } from "./similar-photos"
 import { AreaFacts, VisitList } from "./visit-tools"
@@ -302,44 +303,50 @@ export function Detail({
                       {tr("Értesítést kérek az indulásról")}
                     </button>
                   )}
-                  <div className="booking-actions">
-                    <Button
-                      className="action"
-                      aria-expanded={phone}
-                      onClick={() => reveal(!phone)}
-                    >
-                      <Phone />
-                      {phone
-                        ? tr("Telefonszám elrejtése")
-                        : tr("Telefonszám mutatása")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      aria-label={tr("Üzenet írása")}
-                      title={tr("Üzenet írása")}
-                      onClick={() => set("contact")}
-                    >
-                      <Mail />
-                    </Button>
-                  </div>
-                  {phone && (
-                    <div className="contact-number">
-                      <b>+36 30 ••• •• ••</b>
-                      <span>{tr("Demó · nem hívható")}</span>
-                      <button
-                        className="inline"
-                        onClick={() => set("callback")}
-                      >
-                        {tr("Visszahívást kérek")}
-                      </button>
-                    </div>
+                  {h.liveVersion ? (
+                    <EnquiryButton home={h} />
+                  ) : (
+                    <>
+                      <div className="booking-actions">
+                        <Button
+                          className="action"
+                          aria-expanded={phone}
+                          onClick={() => reveal(!phone)}
+                        >
+                          <Phone />
+                          {phone
+                            ? tr("Telefonszám elrejtése")
+                            : tr("Telefonszám mutatása")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          aria-label={tr("Üzenet írása")}
+                          title={tr("Üzenet írása")}
+                          onClick={() => set("contact")}
+                        >
+                          <Mail />
+                        </Button>
+                      </div>
+                      {phone && (
+                        <div className="contact-number">
+                          <b>+36 30 ••• •• ••</b>
+                          <span>{tr("Demó · nem hívható")}</span>
+                          <button
+                            className="inline"
+                            onClick={() => set("callback")}
+                          >
+                            {tr("Visszahívást kérek")}
+                          </button>
+                        </div>
+                      )}
+                      <p className="contact-hint">
+                        {tr(
+                          "A megtekintést telefonon egyeztetheted a hirdetővel.",
+                          "Call the advertiser to arrange a viewing."
+                        )}
+                      </p>
+                    </>
                   )}
-                  <p className="contact-hint">
-                    {tr(
-                      "A megtekintést telefonon egyeztetheted a hirdetővel.",
-                      "Call the advertiser to arrange a viewing."
-                    )}
-                  </p>
                 </div>
               </div>
               <dl>

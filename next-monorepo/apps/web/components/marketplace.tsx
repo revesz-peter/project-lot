@@ -1,9 +1,10 @@
 "use client"
+import { listingId, listingUrl } from "@/lib/publication"
+import { useCatalogue } from "@/lib/public-catalogue"
 import { RentalBrowser, useRentalCatalog } from "./rentals"
 import Pricing from "./pricing-1"
 import dynamic from "next/dynamic"
 import { Join, type Preferences } from "./join"
-import { SearchLandscape } from "./search-landscape"
 import { Navigation } from "./navigation"
 import { useCopy } from "./language"
 import { DealSwitch } from "./lease"
@@ -90,6 +91,7 @@ const ImportSaves = dynamic(() => import("./import-saves"), { ssr: false })
 export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const tr = useCopy()
 
+  const feed = useCatalogue()
   const t = tr
   const params = useSearchParams()
   // pushState changes location immediately. Scroll only after Next has
@@ -162,6 +164,11 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const account = params.has("account") || (params.has("join") && !legacyPro)
   const [intent] = useStored<Preferences | null>("intent", null)
   const [onboarded, complete] = useState(!!intent)
+  const contact=params.get("contact")??""
+  const returnToListing=account&&email&&params.has("welcome")&&listingId(contact)?listingUrl(contact):null
+  useEffect(()=>{
+    if(onboarded&&returnToListing)location.replace(returnToListing)
+  },[onboarded,returnToListing])
   const editingIntent = onboarded && params.has("preferences")
   const joining = account && !!email && (!onboarded || editingIntent)
   useEffect(() => {
@@ -657,6 +664,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           </Navigation>
         </div>
       </header>
+      {!feed && !pricing && <p role="status" className="shell sample-note">{tr("A nyilvános hirdetések átmenetileg nem érhetők el. Csak mintákat mutatunk.","Live listings are temporarily unavailable. Showing examples only.")}</p>}
       {email && (account || params.has("welcome")) && !pricing && (
         <ImportSaves
           key={params.get("tab") ?? "board"}
@@ -679,7 +687,8 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
             complete(true)
             chat.clear()
             setRentChat({})
-            if (requested) goToAccount(requested)
+            if(returnToListing)location.replace(returnToListing)
+            else if (requested) goToAccount(requested)
             else navigate(destination)
           }}
         />
@@ -689,7 +698,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           h={home}
           items={rentalHomes}
           watch={
-            home.lease ? undefined : () => goToAccount({ follow: home.id })
+            home.lease || home.liveVersion ? undefined : () => goToAccount({ follow: home.id })
           }
           shot={Number(params.get("photo"))}
           open={open}
@@ -699,6 +708,9 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           toggle={() => toggle(home.id)}
           companion={companion}
         />
+      ) : !account && !selling && !map && !home && params.get("home")?.startsWith("live-") ? (
+        <main className="shell rent-page"><h1>{tr("Ez a hirdetés jelenleg nem elérhető.","This listing is currently unavailable.")}</h1>
+        <button className="chip" onClick={()=>search({})}>{tr("Hirdetések böngészése","Browse listings")}</button></main>
       ) : renting && !isSaved ? (
         <RentalBrowser
           ads={rentalAds}
@@ -966,7 +978,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                         {searchNotice(q) ||
                           (tags.length
                             ? "A keresés a fenti szűrőket veszi figyelembe."
-                            : "Nem ismertünk fel szűrőt. Az összes mintahirdetést mutatjuk.")}
+                            : "Nem ismertünk fel szűrőt. Az összes hirdetést mutatjuk.")}
                       </p>
                     )}
                   </div>
@@ -1122,11 +1134,14 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                         <h2>
                           {isSaved
                             ? tr("Még nincs mentett ingatlanod")
-                            : tr("Nincs ilyen mintahirdetés")}
+                            : tr("Nincs ilyen hirdetés")}
                         </h2>
                         <p>
                           {isSaved
-                            ? "A szív ikonra kattintva ide mentheted a hirdetéseket."
+                            ? tr(
+                                "Koppints a könyvjelzőre a hirdetés fotóján, és itt megtalálod az otthont.",
+                                "Use the bookmark on a listing photo to save the home here."
+                              )
                             : editor
                               ? tr("Próbálj tágabb keresési feltételeket.")
                               : tr(
@@ -1167,7 +1182,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
         </main>
       )}
       <footer className="shell">
-        {tr("ingatlan1 · Interaktív demó, mintaadatokkal")}
+        {tr("ingatlan1 · A mintahirdetések bemutató célúak.","ingatlan1 · Sample listings are for demonstration only.")}
       </footer>
       {panel === "compare" && selection && (
         <Comparison
@@ -1308,7 +1323,7 @@ function SearchBox({
   }
   return (
     <section className={landing ? "hero" : "compact"}>
-      {landing && <SearchLandscape />}
+      {landing && <div className="search-landscape" aria-hidden="true" />}
       <div className="composer-wrap">
         {landing && (
           <>

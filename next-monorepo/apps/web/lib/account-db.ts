@@ -1,4 +1,6 @@
 import "server-only"
+import { cache } from "react"
+import { cookies } from "next/headers"
 import { Pool, type PoolClient } from "pg"
 import { auth } from "@/lib/auth"
 import { validKey, type Identity, type Item } from "./account-data"
@@ -12,29 +14,38 @@ const pool = new Pool({
 })
 pool.on("error", () => console.error("Neon account connection lost"))
 
-export async function identity(): Promise<Identity | null> {
-  const { data, error } = await auth.getSession()
-  if (error && error.status !== 401) throw new Error("Auth unavailable")
-  const u = data?.user
-  return u
-    ? {
-        id: u.id,
-        email: u.email.toLowerCase(),
-        name: u.name,
-        verified: u.emailVerified,
-      }
-    : null
-}
+export const identity = cache(
+  async function identity(): Promise<Identity | null> {
+    // Public pages should not depend on Auth availability for anonymous visitors.
+    // Only the SDK may turn a cookie into an authenticated identity.
+    const jar = await cookies()
+    if (!jar.getAll().some(({ name }) => name.includes("neon-auth.")))
+      return null
+    const { data, error } = await auth.getSession()
+    if (error && error.status !== 401) throw new Error("Auth unavailable")
+    const u = data?.user
+    return u
+      ? {
+          id: u.id,
+          email: u.email.toLowerCase(),
+          name: u.name,
+          verified: u.emailVerified,
+        }
+      : null
+  }
+)
 
-async function transaction<T>(
-  user: Identity,
+export async function transaction<T>(
+  user: Identity | null,
   run: (db: PoolClient) => Promise<T>
 ) {
   const db = await pool.connect()
   try {
     await db.query("BEGIN")
     await db.query("SET LOCAL ROLE lot_account_app")
-    await db.query("SELECT set_config('lot.owner_id',$1,true)", [user.id])
+    await db.query("SELECT set_config('lot.owner_id',$1,true)", [
+      user?.id ?? "",
+    ])
     const result = await run(db)
     await db.query("COMMIT")
     return result

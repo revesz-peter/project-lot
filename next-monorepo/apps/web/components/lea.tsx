@@ -66,6 +66,8 @@ function englishComparison(a: Home, b: Home) {
     const upfront = (h: Home) => rentAmount(h) + depositAmount(h)
     return `${place} costs ${monthly} per month. The first rent payment and deposit together cost ${change(upfront(a) - upfront(b))}.`
   }
+  if (a.custom || b.custom)
+    return `${place} costs ${change(Math.round((a.price - b.price) * 1e6))} to buy. Monthly bills are missing.`
   return `${place} costs ${change(Math.round((a.price - b.price) * 1e6))} to buy. Utilities and building charges cost ${monthly} per month.`
 }
 
@@ -123,6 +125,12 @@ function englishStory(h: Home, tr: ReturnType<typeof useCopy>) {
       caution: `Budget ${money(rentAmount(h) + depositAmount(h))} for the first month and deposit. The minimum stay is ${h.lease.months} months. Check the notice period.`,
     }
   }
+  if (h.custom)
+    return {
+      intro: "The asking price is " + money(perMeter(h)) + " per m².",
+      strength: h.rooms + " rooms across " + h.size + " m².",
+      caution: "Monthly running costs are missing. Ask for recent bills.",
+    }
   const { diff } = market(h)
   const intro =
     Number.isFinite(diff) && diff !== 0
@@ -287,7 +295,11 @@ export function Lea({
             />
             <div className="monthly-line line">
               <span>{tr("Havi kiadás")}</span>
-              <strong>{money(cost(h))}</strong>
+              <strong>
+                {h.custom && !h.lease
+                  ? tr("Nincs adat", "Unknown")
+                  : money(cost(h))}
+              </strong>
             </div>
             {h.lease && (
               <div className="monthly-line line">
@@ -430,7 +442,7 @@ function MarketFacts({
   const tr = useCopy()
 
   const { items: inventory } = useCatalog()
-  const { peers, avg } = market(h, items)
+  const { peers, avg } = market(h, items ?? inventory)
   if (!peers.length) return null
   const unit = perMeter(h)
   return (
@@ -512,7 +524,8 @@ function Questions({
       h,
       h.lease ? undefined : (previousHome ?? other),
       filters,
-      priority
+      priority,
+      tr("hu", "en") === "en"
     )
     add({
       area: h.area,
@@ -659,7 +672,11 @@ export function Comparison({
   const rows: Row[] = [
     [a.lease ? "Lakbér" : "Irányár", homePrice],
     ...terms,
-    ["Havi kiadás", (h) => money(cost(h))],
+    [
+      "Havi kiadás",
+      (h) =>
+        h.custom && !h.lease ? tr("Nincs adat", "Unknown") : money(cost(h)),
+    ],
     ["Alapterület", (h) => h.size + " m²"],
     ["Szobák", (h) => h.rooms],
     [
@@ -881,8 +898,10 @@ export function BrowseLea({
             </>
           ) : (
             <p>
-              Ha elmentesz pár otthont a szívvel, itt összevetem az árukat, a
-              méretüket és a havi kiadásokat.
+              {tr(
+                "Ha elmentesz pár otthont, itt összevetem az árukat, a méretüket és a havi kiadásokat.",
+                "Save a few homes and I’ll compare their prices, size and monthly costs here."
+              )}
             </p>
           )}
           <button

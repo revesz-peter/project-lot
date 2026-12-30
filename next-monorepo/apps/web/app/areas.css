@@ -938,6 +938,7 @@
     justify-content: center;
   }
   .areas .map-layers .map-metric select {
+    padding: 0;
     opacity: 0;
   }
   .areas .map-layers .map-metric svg:last-child {

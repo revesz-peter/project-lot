@@ -750,7 +750,7 @@ export function AreaExplorer({
             {!multiple && (
               <div aria-live="polite">
                 <small>
-                  {group.length} {tr("megfelelő mintahirdetés")}
+                  {group.length} {tr("megfelelő hirdetés","matching listings")}
                 </small>
                 <h2>{local || tr(title)}</h2>
               </div>

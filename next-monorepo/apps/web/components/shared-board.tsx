@@ -149,7 +149,7 @@ export function SharedBoard({
         ))}
       </div>
       {!ids.length && !rows.length && (
-        <p>Ments el egy ingatlant a szívvel, hogy felvehesd ide.</p>
+        <p>{tr("Először ments el egy otthont a könyvjelzővel.", "Bookmark a home first to add it here.")}</p>
       )}
       {!!rows.length && (
         <>

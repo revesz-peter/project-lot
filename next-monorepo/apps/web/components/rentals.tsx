@@ -1,4 +1,6 @@
 "use client"
+import { refineSearch } from "@/lib/lea-search"
+import { useCatalogue } from "@/lib/public-catalogue"
 import { useCopy } from "./language"
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
@@ -48,7 +50,7 @@ import {
   messageHistory,
   type Conversation,
 } from "./conversation"
-import { LeaInput } from "./lea-input"
+import { LeaInput, SearchStarters } from "./lea-input"
 
 type Watch = { url: string; filters: RentSearch; seen: string[] }
 type Go = (url: string) => void
@@ -208,9 +210,14 @@ export function useRentalCatalog() {
     "seller-v1",
     { ads: [] }
   )
-  const ads = [...workspace.ads.filter(isRental), ...rentalExamples].filter(
-    (a) => !a.paused
+  const live = (useCatalogue()?.listings ?? []).filter(
+    (a): a is typeof a & Rental => isRental(a)
   )
+  const ads = [
+    ...live,
+    ...workspace.ads.filter((a) => a.seed !== undefined).filter(isRental),
+    ...rentalExamples,
+  ].filter((a) => !a.paused)
   const featured = featuredIds(workspace.ads, workspace.office?.plan)
   return ads.map((a) => (featured.has(a.id) ? { ...a, featured: true } : a))
 }
@@ -274,20 +281,20 @@ export function RentalBrowser({
   function send(q: string) {
     ask("")
     const words = normalize(q)
-    const reset = /^(osszes hirdetes|mutass mindent|szurok torlese)$/.test(
-      words
-    )
-    const patch = parseRent(q)
-    const next = reset ? {} : { ...draft, ...patch }
+    const { next, changed, invalid } = refineSearch(q, draft, true)
     const rows = candidates.filter((a) => fitsRental(a, next))
     const cheapest = rows
       .slice()
       .sort((a, b) => costs(a, a.lease).monthly - costs(b, b.lease).monthly)[0]
-    const changed = reset || !!rentLabels(patch)
     let reply =
       rows.length +
       tr(" találat. ", rows.length === 1 ? " match. " : " matches. ")
-    if (!cheapest)
+    if (invalid)
+      reply = tr(
+        "Az alsó határ nagyobb a felsőnél. A szűrőid nem változtak.",
+        "The minimum exceeds the maximum. Your filters are unchanged."
+      )
+    else if (!cheapest)
       reply += tr(
         "Próbálj magasabb keretet vagy kevesebb szűrőt.",
         "Try raising your budget or removing a filter."
@@ -339,7 +346,7 @@ export function RentalBrowser({
       ],
     })
     guide(false)
-    if (changed) go(rentUrl(next, ""))
+    if (changed && !invalid) go(rentUrl(next, ""))
   }
   return (
     <main className="browse-page shell">
@@ -375,27 +382,10 @@ export function RentalBrowser({
                 </button>
               ))}
             </div>
+          ) : session.listings?.length ? (
+            <ConversationLog session={session} full />
           ) : (
-            <ConversationLog
-              session={
-                session.listings?.length
-                  ? session
-                  : {
-                      listings: [
-                        {
-                          after: 0,
-                          homeId: "",
-                          area: "",
-                          reply: tr(
-                            "Segítek albérletet választani. Mennyi fér bele havonta rezsivel együtt?",
-                            "I can help you find a rental. What’s your monthly budget including utilities?"
-                          ),
-                        },
-                      ],
-                    }
-              }
-              full
-            />
+            <SearchStarters rent send={send} />
           )}
           <LeaInput
             history={messageHistory(session)}
@@ -405,7 +395,7 @@ export function RentalBrowser({
             placeholder={tr("Kérdezz vagy pontosíts…")}
           />
           <div className="guide-tools">
-            <span className="sample-note">{tr("Mintaadatok")}</span>
+            <span className="sample-note">{tr("A találatok mintákat is tartalmazhatnak.", "Results may include sample homes.")}</span>
           </div>
         </section>
       </BrowsePanel>
@@ -668,8 +658,8 @@ export function RentalBrowser({
           </button>
           <p className="rent-foot">
             {tr(
-              "Mintahirdetések · A havi becslés a lakbért, a közös költséget és a rezsit tartalmazza.",
-              "Sample listings · Monthly estimates include rent, building charges and utilities."
+              "A havi becslés a lakbért, a közös költséget és a rezsit tartalmazza.",
+              "Monthly estimates include rent, building charges and utilities."
             )}
           </p>
         </section>

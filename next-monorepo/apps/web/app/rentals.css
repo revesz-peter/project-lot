@@ -236,11 +236,11 @@
 }
 
 @media (max-width: 520px) {
-  .rent-results .controls .sort {
+  .inventory:not(.fresh) .controls .sort {
     min-width: 0;
     flex: 1;
   }
-  .rent-results .controls .action {
+  .inventory:not(.fresh) .controls .action {
     padding-inline: 10px;
   }
 }

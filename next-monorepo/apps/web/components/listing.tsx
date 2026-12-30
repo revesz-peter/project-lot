@@ -193,6 +193,11 @@ export function Listing({
           {tr("· minta")}
         </span>
       )}
+      <small className="sample-note">
+        {h.liveVersion
+          ? tr("Nyilvános hirdetés", "Published listing")
+          : tr("Mintahirdetés", "Sample listing")}
+      </small>
       {h.soon && (
         <span className="budget-match">{tr("Hamarosan · előhirdetés")}</span>
       )}

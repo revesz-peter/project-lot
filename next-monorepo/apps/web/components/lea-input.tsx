@@ -39,6 +39,41 @@ export function useMessageRecall(
   return { onKeyDown, reset }
 }
 
+export function SearchStarters({
+  rent = false,
+  send,
+}: {
+  rent?: boolean
+  send: (text: string) => void
+}) {
+  const tr = useCopy()
+  const questions = rent
+    ? [
+        tr("Mennyi az átlagos lakbér?", "What’s the average rent?"),
+        tr("Hol a legkisebb a havi kiadás?", "Which has the lowest monthly cost?"),
+      ]
+    : [
+        tr("Mennyi az átlagár?", "What’s the average price?"),
+        tr("Melyik a legolcsóbb?", "Which is cheapest?"),
+        tr("Melyik a legnagyobb?", "Which is largest?"),
+      ]
+  return (
+    <div className="search-starters">
+      <p>
+        {tr(
+          "Kérdezz a találatokról, vagy írd meg, min változtatnál.",
+          "Ask about these homes or tell me what you’d like to change."
+        )}
+      </p>
+      {questions.map((question) => (
+        <button key={question} type="button" className="chip" onClick={() => send(question)}>
+          {question}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function LeaInput({
   history,
   value,
