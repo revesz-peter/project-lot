@@ -14,6 +14,7 @@ import "./workflow.css"
 import { identity, readAccount } from "@/lib/account-db"
 import { AccountProvider } from "@/lib/account-store"
 import { cookies } from "next/headers"
+import { shared } from "@/lib/share"
 import { LanguageProvider } from "@/components/language"
 
 export async function generateMetadata() {
@@ -23,8 +24,13 @@ export async function generateMetadata() {
       ? "Homes for sale and rent · ingatlan1"
       : "ingatlan1 – Eladó és kiadó otthonok",
     description: en
-      ? "Search for homes for sale and rent in your own words."
-      : "Keress eladó és kiadó lakásokat és házakat a saját szavaiddal.",
+      ? "Homes for sale and rent in Hungary. Search and list your home for free."
+      : "Eladó és kiadó lakások és házak. Keress ingyen, és hirdess díjmentesen.",
+    metadataBase: new URL(
+      process.env.SITE_URL ?? "https://ingatlan1.vercel.app"
+    ),
+    openGraph: shared,
+    twitter: { card: "summary_large_image" },
     robots: { index: false, follow: false },
   }
 }

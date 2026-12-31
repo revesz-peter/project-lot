@@ -99,21 +99,12 @@ export function SearchScan({
   )
 }
 
-export function TileStatus({
-  label,
-  page = false,
-}: {
-  label: string
-  page?: boolean
-}) {
+export function TileStatus({ label }: { label: string }) {
   const tr = useCopy()
   return (
     <div className="tile-status" role="status">
       <TileField />
-      <span>
-        {page && <Orb size={26} loading />}
-        {tr(label)}
-      </span>
+      <span>{tr(label)}</span>
     </div>
   )
 }
@@ -126,7 +117,7 @@ function topic(question: string) {
   if (/lift|erkely|garazs|kert|szoba|galeria/.test(q))
     return "Ingatlan jellemzői"
   if (/kornyek|metro|kozlekedes/.test(q)) return "Környék és közlekedés"
-  if (/kiemel|hirdes/.test(q)) return "Kiemelés a Pro csomagban"
+  if (/kiemel|hirdes/.test(q)) return "Kiemelés"
   if (/vevo|erdeklod|mentes/.test(q)) return "Vevői igények"
   return "Lea átnézi az adatokat…"
 }

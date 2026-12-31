@@ -1,8 +1,10 @@
 "use client"
 import { activity, type RentalWatch } from "@/lib/watch"
 import { listingId, listingUrl } from "@/lib/publication"
+import { pageTitle } from "@/lib/page-title"
 import { useCatalogue } from "@/lib/public-catalogue"
 import { RentalBrowser, useRentalCatalog } from "./rentals"
+import { ShowRest } from "./show-rest"
 import Pricing from "./pricing-1"
 import dynamic from "next/dynamic"
 import { Join, type Preferences } from "./join"
@@ -147,6 +149,15 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const home = renting
     ? rentalHomes?.find((h) => h.id === params.get("listing"))
     : all.find((h) => h.id === params.get("home"))
+  const documentTitle = pageTitle(
+    params,
+    tr("hu", "en") === "en",
+    home,
+    pricing
+  )
+  useEffect(() => {
+    document.title = documentTitle
+  }, [documentTitle])
   const rentalMap = map && params.get("rent") === "1"
   const rentFilters = readRent(params)
   const board = useBoard(params.has("account") ? undefined : home?.id)
@@ -243,6 +254,13 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const [draftPriority, prefer] = useState<Priority>(priorities[0])
   const [selection, select] = useState<[Home, Home]>()
   const [offset, setOffset] = useState(0)
+  // Kept here so returning from a listing restores the same list length.
+  const listParams = new URLSearchParams(params)
+  listParams.delete("home")
+  listParams.delete("listing")
+  const listKey = listParams.toString()
+  const [fullList, setFullList] = useState<string>()
+  const short = fullList !== listKey
   const [draftThread, saveThread] = useState<Thread>()
   const [conversation, restart] = useState(0)
   const [sort, setSort] = useState("suggested")
@@ -769,6 +787,8 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           toggle={toggle}
           session={rentChat}
           updateSession={setRentChat}
+          short={short}
+          showAll={() => setFullList(listKey)}
         />
       ) : map ? (
         <main className="shell map-page">
@@ -1174,7 +1194,12 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                       </>
                     )}
                     {visible.length ? (
-                      <div className="listing-grid">
+                      <div
+                        className={
+                          "listing-grid" +
+                          (results && short ? " short-list" : "")
+                        }
+                      >
                         {visible.map((h) => (
                           <Listing
                             landing={landing}
@@ -1191,6 +1216,12 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                             open={() => open(h)}
                           />
                         ))}
+                        {results && short && visible.length > 12 && (
+                          <ShowRest
+                            total={visible.length}
+                            show={() => setFullList(listKey)}
+                          />
+                        )}
                         {!fresh && <Stats items={matchesNow} open={open} />}
                       </div>
                     ) : !isSaved && !inventory.length ? (
@@ -1404,6 +1435,19 @@ function SearchBox({
           <>
             {motion && <DotEmblem />}
             <h1>{tr("Hol keresel ingatlant?")}</h1>
+            <p className="hero-pitch">
+              {tr(
+                "Keress ingyen, fiók nélkül. Ha eladnál, ",
+                "Search free, no account needed. Selling? "
+              )}
+              <a href="/?view=elado">
+                {tr("hirdess díjmentesen", "List your home for free")}
+              </a>
+              {tr(
+                ", és lásd, hányan keresnek ilyen otthont.",
+                " and see how many people want a home like yours."
+              )}
+            </p>
           </>
         )}
         {!landing && (

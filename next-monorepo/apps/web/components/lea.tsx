@@ -150,12 +150,10 @@ function Reading({
   h,
   filters,
   priority,
-  preview = false,
 }: {
   h: Home
   filters: Filters
   priority: Priority
-  preview?: boolean
 }) {
   const tr = useCopy()
 
@@ -178,7 +176,6 @@ function Reading({
       </span>
     )
   }
-  if (preview) return line(intro, 0)
   return (
     <div className="reading">
       <p>{line(intro, 0)}</p>
@@ -400,12 +397,8 @@ export function Lea({
           ref={toggle}
           onClick={() => mobile(true)}
         >
-          <Orb size={32} />
-          <span>
-            <b>Lea · {h.area}</b>
-            <Reading h={h} filters={filters} priority={priority} preview />
-          </span>
-          <ChevronRight size={18} />
+          <Orb size={30} />
+          {tr("Kérdés Leának", "Ask Lea")}
         </button>
       )}
     </LeaPanel>

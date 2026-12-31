@@ -4,6 +4,7 @@ import { refineSearch } from "@/lib/lea-search"
 import { useCatalogue } from "@/lib/public-catalogue"
 import { useCopy } from "./language"
 import { useState } from "react"
+import { ShowRest } from "./show-rest"
 import { useSearchParams } from "next/navigation"
 import {
   Sparkles,
@@ -228,9 +229,13 @@ export function RentalBrowser({
   updateSession,
   saved,
   toggle,
+  short,
+  showAll,
 }: {
   ads: Rental[]
   go: Go
+  short: boolean
+  showAll: () => void
   session: Conversation
   updateSession: (value: Conversation) => void
   saved: string[]
@@ -642,7 +647,7 @@ export function RentalBrowser({
               })}
             </details>
           )}
-          <div className="listing-grid">
+          <div className={"listing-grid" + (short ? " short-list" : "")}>
             {visible.map((a) => (
               <Listing
                 key={a.id}
@@ -656,6 +661,9 @@ export function RentalBrowser({
                 open={() => go(link + "&listing=" + encodeURIComponent(a.id))}
               />
             ))}
+            {short && visible.length > 12 && (
+              <ShowRest total={visible.length} show={showAll} />
+            )}
           </div>
           {!visible.length && (
             <div className="empty">

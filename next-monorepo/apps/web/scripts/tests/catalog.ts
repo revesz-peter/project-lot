@@ -18,6 +18,7 @@ import { countyForTown, districtNames, parse, matches } from "../../lib/search"
 import { sellerAdvice, sellerAnswer } from "../../lib/seller-answer"
 import { viewSeries, type Report } from "../../lib/reach"
 import { blank } from "../../lib/seller"
+import { homeValue } from "../../lib/home-value"
 import {
   catalogHome,
   rentalExamples,
@@ -26,6 +27,7 @@ import {
   parseRent,
 } from "../../lib/rentals"
 import { monthly } from "../../lib/lea"
+import { homeSummary, pageTitle } from "../../lib/page-title"
 import { english } from "../../lib/english"
 
 const { hungary } = JSON.parse(readFileSync("lib/regions.json", "utf8"))
@@ -57,6 +59,14 @@ assert.equal(
   selection.rentMeter,
   (market[3]!.rentMeter + market[20]!.rentMeter) / 2
 )
+const flat = { ...blank, city: "Budapest", district: "XI.", size: "60" }
+assert.equal(
+  homeValue(flat)!.amount,
+  Math.round((market[10]!.price * 60) / 1000) * 1e6
+)
+assert.equal(homeValue({ ...flat, kind: "Ház" }), undefined)
+assert.equal(homeValue({ ...flat, city: "Szeged" }), undefined)
+assert.equal(homeValue({ ...flat, size: "" }), undefined)
 assert.equal(selection.saleCount, market[3]!.saleCount + market[20]!.saleCount)
 const rentals = rentalExamples.map(catalogHome)
 const all = [...homes, ...rentals]
@@ -394,3 +404,10 @@ assert.match(sellerAnswer("Mennyi lesz az infláció?", ad, figures), /nem tudom
 assert.match(sellerAnswer("Jó az ár?", ad, null), /közzé/)
 assert.equal(sellerAdvice(ad).length, 4)
 console.log("PASS everyday search phrases and seller answers from real counts")
+
+const link = new URLSearchParams("home=lagymanyos")
+assert.match(pageTitle(link, false, homes[0]), /Lágymányos · 104,9 M Ft/)
+assert.match(pageTitle(link, true, homes[0]), /XI district/)
+assert.match(homeSummary(homes[0]!, false), /Mintahirdetés/)
+assert.match(pageTitle(new URLSearchParams("view=elado"), true), /List your/)
+console.log("PASS page titles and link preview text")

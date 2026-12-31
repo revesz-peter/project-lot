@@ -593,10 +593,10 @@
 .plan-options [data-plan="Alap"] {
   background: #f2faf7;
 }
-.plan-options [data-plan="Pro"] {
+.plan-options [data-plan="Vevőradar"] {
   background: #f7f4ff;
 }
-.plan-options [data-plan="Pro"] strong {
+.plan-options [data-plan="Vevőradar"] strong {
   color: var(--lea-ink);
 }
 .sales-packages button:hover {
@@ -749,6 +749,20 @@
 }
 .plan-options {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.radar-home {
+  display: grid;
+  gap: 8px;
+  font-weight: 550;
+}
+.radar-home select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--surface-radius);
+  background: white;
+  font-size: 16px;
 }
 .agency-tools summary {
   font-weight: 550;
@@ -1145,4 +1159,136 @@
   height: 17px;
   margin-right: 8px;
   accent-color: var(--lea-ink);
+}
+
+/* Guest introduction before the seller workspace. */
+.seller-intro {
+  padding-block: clamp(30px, 5vw, 72px) 20px;
+}
+.intro-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.intro-top h1 {
+  font-size: clamp(34px, 4.35vw, 62px);
+  font-weight: 580;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.intro-top header p {
+  margin-top: 18px;
+  max-width: 50ch;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.55;
+  color: #515155;
+  text-wrap: pretty;
+}
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+.intro-actions > * {
+  min-height: 44px;
+}
+.intro-value {
+  min-width: 0;
+  padding: clamp(20px, 2.6vw, 36px);
+  border: 1px solid var(--rule);
+  border-radius: var(--surface-radius);
+  background: #fff;
+}
+.intro-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+.intro-fields label {
+  display: grid;
+  gap: 8px;
+  align-content: end;
+  font-size: 14px;
+  font-weight: 520;
+}
+.intro-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding-inline: 13px;
+  border: 1px solid #d5d4da;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 400;
+}
+.intro-result {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  min-height: 112px;
+  font-size: 14px;
+  color: #515155;
+}
+.intro-result strong {
+  font-size: clamp(34px, 3.8vw, 52px);
+  font-weight: 580;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  color: var(--lea-ink);
+}
+.intro-value > small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-text);
+}
+.intro-features {
+  margin-top: clamp(44px, 6vw, 84px);
+}
+.intro-features > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  color: var(--muted-text);
+}
+.intro-features h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+@media (min-width: 971px) {
+  .intro-features .price-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .intro-features .feature-slide {
+    display: flex;
+  }
+  .intro-features .price-preview h3 {
+    font-size: 25px;
+  }
+}
+@media (max-width: 820px) {
+  .intro-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 379px) {
+  .intro-fields {
+    gap: 10px;
+  }
+  .intro-fields select {
+    padding-inline: 6px 0;
+    font-size: 15px;
+  }
 }

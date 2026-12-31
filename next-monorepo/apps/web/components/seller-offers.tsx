@@ -3,7 +3,7 @@ import { useState } from "react"
 import { BadgeCheck, Check, Plus, Users } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { money } from "@/lib/homes"
-import { plans } from "@/lib/seller"
+import { asking, plans, title, type Ad } from "@/lib/seller"
 
 export type Office = {
   plan: number
@@ -13,15 +13,15 @@ export type Office = {
 }
 export function Plans({
   initialPlan,
-  founder,
   office,
+  ads,
   update,
   importDemo,
   imported,
 }: {
   initialPlan: number
-  founder: boolean
   office: Office
+  ads: Ad[]
   update: (value: Office) => void
   importDemo: () => void
   imported: boolean
@@ -29,12 +29,18 @@ export function Plans({
   const tr = useCopy()
 
   const [chosen, pick] = useState(initialPlan)
+  const [home, select] = useState(
+    (ads.find((a) => a.seed === undefined) ?? ads[0])?.id
+  )
   const plan = plans[chosen]!
-  const active = plans[office.plan]!
+  // Vevőradar cannot be bought yet. Accounts that tried the old Pro demo are on Basic.
+  const current = office.plan === 1 ? 0 : office.plan
+  const active = plans[current]!
+  const upcoming = chosen === 1
   const descriptions = [
     "Free listings, basic statistics and Lea’s suggestions.",
-    "Automatic highlighting, price simulations, demand forecasts and detailed statistics.",
-    "Pro tools, XML sync, shared enquiries and two highlighted listings.",
+    "Higher placement, matching buyers and discreet sale.",
+    "Detailed statistics, XML sync, shared enquiries and two highlighted listings.",
     "Team management, API access and six highlighted listings.",
     "Agency reports and fifteen highlighted listings.",
     "Custom integrations, multiple offices and tailored limits.",
@@ -49,8 +55,8 @@ export function Plans({
       </div>
       <p className="note">
         {tr(
-          "A Pro automatikusan kiemeli az aktív hirdetéseidet. A demóban minden elemzést kipróbálhatsz, a csomagváltás díjmentes.",
-          "Pro automatically highlights your active listings. Try every report and switch plans free of charge in this demo."
+          "Hirdetni és a keresletet megnézni ingyenes. A Vevőradar hamarosan érkezik. Az irodai csomagok kipróbálása díjmentes.",
+          "Listing and checking demand are free. Buyer Radar is coming soon. Trying the agency plans costs nothing."
         )}
       </p>
       <div className="sales-switch plan-switch">
@@ -59,9 +65,7 @@ export function Plans({
             key={name}
             aria-pressed={Boolean(plan.limit) === Boolean(i)}
             onClick={() =>
-              pick(
-                Boolean(active.limit) === Boolean(i) ? office.plan : i ? 2 : 0
-              )
+              pick(Boolean(active.limit) === Boolean(i) ? current : i ? 2 : 0)
             }
           >
             {tr(name)}
@@ -83,12 +87,11 @@ export function Plans({
                   {tr(p.name)}
                   {chosen === i && <Check size={18} />}
                 </span>
-                <strong>
-                  {p.limit < 0
-                    ? tr("Egyedi ár")
-                    : money(founder && i === 1 ? 0 : p.fee)}
-                </strong>
-                {p.fee > 0 && tr(" / hó")}
+                <strong>{p.limit < 0 ? tr("Egyedi ár") : money(p.fee)}</strong>
+                {p.fee > 0 &&
+                  (i === 1
+                    ? tr(" / otthon, 30 nap", " / home, 30 days")
+                    : tr(" / hó"))}
                 <p>
                   {p.limit > 0 ? p.limit + tr(" aktív hirdetés") : " "}
                   {p.limit > 0 && <br />}
@@ -98,17 +101,35 @@ export function Plans({
             )
         )}
       </div>
+      {upcoming && ads.length > 0 && (
+        <label className="radar-home">
+          {tr("Melyik otthonodra kéred?", "Which home is it for?")}
+          <select value={home} onChange={(e) => select(e.target.value)}>
+            {ads.map((a) => (
+              <option key={a.id} value={a.id}>
+                {title(a)} · {tr(asking(a))}
+                {a.seed !== undefined && " · " + tr("Mintahirdetés", "Sample")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="sales-line">
         <p className="note">
           {tr(plan.name)} ·{" "}
           {plan.limit < 0
             ? tr("Egyedi ajánlat")
-            : money(founder && chosen === 1 ? 0 : plan.fee) + tr(" havonta")}
+            : money(plan.fee) +
+              (upcoming
+                ? tr(" egyszer, 30 napra", " once, for 30 days")
+                : tr(" havonta"))}
         </p>
         <Button
           className="action"
           disabled={
-            chosen === office.plan || (plan.limit < 0 && office.requested)
+            upcoming ||
+            chosen === current ||
+            (plan.limit < 0 && office.requested)
           }
           onClick={() =>
             update(
@@ -118,13 +139,15 @@ export function Plans({
             )
           }
         >
-          {plan.limit < 0
-            ? office.requested
-              ? tr("Ajánlatkérés mentve")
-              : tr("Ajánlatkérés a demóban")
-            : chosen === office.plan
-              ? tr("Aktív csomag")
-              : tr("Váltás erre a csomagra")}
+          {upcoming
+            ? tr("Hamarosan")
+            : plan.limit < 0
+              ? office.requested
+                ? tr("Ajánlatkérés mentve")
+                : tr("Ajánlatkérés a demóban")
+              : chosen === current
+                ? tr("Aktív csomag")
+                : tr("Váltás erre a csomagra")}
         </Button>
       </div>
       {!!plan.limit && (

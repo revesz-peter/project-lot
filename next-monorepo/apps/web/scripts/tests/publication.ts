@@ -27,6 +27,7 @@ import {
   enquire,
   inbox,
   prepareListing,
+  preview,
 } from "../../lib/listing-db"
 import { blank } from "../../lib/seller"
 import {
@@ -118,6 +119,11 @@ export async function test(db: PoolClient) {
   const guest = await catalogue(db, null)
   const listing = guest.listings.find((l) => l.id === id)!
   assert.equal(guest.mine.length, 0)
+  // Link previews show the same public fields and only for the exact address.
+  assert.deepEqual((await preview(db, id))?.photos, listing.photos)
+  assert.equal((await preview(db, leased.id!))?.live, true)
+  assert.equal(await preview(db, "rent-" + id), null)
+  assert(!JSON.stringify(await preview(db, id)).includes("privateNote"))
   assert.equal(listing.city, "Budapest")
   assert(!JSON.stringify(listing).includes("privateNote"))
   assert(!JSON.stringify(listing).includes(owner.id))
@@ -303,6 +309,7 @@ export async function test(db: PoolClient) {
   await assert.rejects(send(buyer, "reply", 5), /conflict/)
   assert.equal((await conversations(db, buyer))[0]!.active, false)
   assert(!(await catalogue(db, buyer)).listings.some((l) => l.id === id))
+  assert.equal(await preview(db, id), null)
   assert.equal((await db.query(img, [listingId(id)])).rowCount, 0)
   await assert.rejects(
     enquire(db, buyer, { ...message, version: 3 }),

@@ -133,40 +133,79 @@
   place-items: center;
   isolation: isolate;
 }
-/* Route transitions fill the viewport. Inline status panels keep their own size. */
-.route-scan .tile-status {
+/* Full-page loading: the wordmark over one thin line of light. The short delay
+   keeps fast page changes from flashing. */
+.page-loading,
+.page-missing {
   min-height: 100vh;
   min-height: 100dvh;
-  margin: 0;
-  border-radius: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  background: #fff;
 }
-.route-scan .tile-field {
-  --cycle: 18s;
-  background: white;
+.page-loading > div {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  animation: scan-in 0.5s ease-out 0.18s both;
 }
-.route-scan .tile-stream {
-  opacity: 0.53;
+.page-loading .brand {
+  font-size: 32px;
+  line-height: 1.2;
 }
-.route-scan .tile-field::after {
+.loading-line {
+  position: relative;
+  overflow: hidden;
+  width: 132px;
+  height: 2px;
+  border-radius: 2px;
+  background: #eeedf1;
+}
+.loading-line::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse 32% 26% at center,
-    #ffffffed,
-    transparent
-  );
+  width: 50%;
+  border-radius: inherit;
+  background: var(--prism);
+  animation: line-sweep 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
-.route-scan .tile-status > span {
+@keyframes line-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.page-missing {
+  text-align: center;
+}
+.page-missing h1 {
+  margin-top: 36px;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.page-missing p {
+  margin-top: 12px;
+  max-width: 40ch;
+  line-height: 1.5;
+  color: var(--muted-text);
+}
+.page-missing-action {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 20px;
-  font-size: 15px;
-  color: #34265d;
-  border-radius: var(--surface-radius);
-  background: #fff;
-  box-shadow: 0 0 0 1px var(--lea-border);
+  min-height: 44px;
+  margin-top: 26px;
+  padding-inline: 22px;
+  border-radius: 999px;
+  font-weight: 520;
+  color: #fff;
+  background: #000;
 }
 @keyframes tile-roll {
   to {
@@ -238,8 +277,13 @@
   .tile-stream,
   .tile-marker,
   .tile-marker > span,
-  .tile-status > span {
+  .tile-status > span,
+  .page-loading > div {
     animation: none;
+  }
+  .loading-line::after {
+    animation: none;
+    transform: translateX(50%);
   }
 }
 

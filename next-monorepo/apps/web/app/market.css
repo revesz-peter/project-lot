@@ -1466,45 +1466,26 @@ footer.shell {
   .side .rail .reading-body {
     overflow: visible;
   }
+  /* A small button leaves the listing details readable. */
   .mobile-lea {
     position: fixed;
-    bottom: 15px;
-    left: 5%;
-    right: 5%;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     z-index: 5;
-  }
-  .mobile-lea {
     display: flex;
-    width: 90%;
     align-items: center;
-    gap: 12px;
-    text-align: left;
+    gap: 10px;
+    min-height: 48px;
     border: 1px solid var(--rule);
-    border-radius: 18px;
-    padding: 13px;
+    border-radius: 24px;
+    padding: 7px 18px 7px 9px;
     background: white;
     box-shadow: 0 4px 24px #0002;
-  }
-  .mobile-lea > span {
-    display: grid;
-    gap: 3px;
-    flex: 1;
-  }
-  .mobile-lea b {
     font-weight: 600;
     font-size: 14px;
   }
-  .mobile-lea .typed {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: 13px;
-    line-height: 1.42;
-    color: #515151;
-  }
   .detail ~ footer {
-    padding-bottom: 115px;
+    padding-bottom: 80px;
   }
   .assistant.lea,
   .lea-card {
@@ -2614,4 +2595,29 @@ main h1[tabindex="-1"]:focus {
 .price-columns button:focus-visible {
   outline: 2px solid var(--lea-ink);
   outline-offset: -2px;
+}
+
+/* Text-style controls keep a comfortable click area with a mouse too. */
+button.inline,
+button.textlink,
+button.skip,
+.market-link {
+  min-height: 24px;
+}
+.visit-line input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.show-rest {
+  display: none;
+}
+@media (max-width: 700px) {
+  .short-list > .listing:nth-child(n + 13) {
+    display: none;
+  }
+  .show-rest {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+  }
 }

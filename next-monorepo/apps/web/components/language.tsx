@@ -52,14 +52,6 @@ export function LanguageSwitch() {
     document.cookie =
       "lot-lang=" + next + "; Path=/; Max-Age=31536000; SameSite=Lax"
     document.documentElement.lang = next
-    document.title =
-      (location.pathname === "/pricing"
-        ? next === "en"
-          ? "Pricing"
-          : "Árak"
-        : next === "en"
-          ? "Homes for sale and rent"
-          : "Eladó és kiadó otthonok") + " · ingatlan1"
     void i18n.changeLanguage(next)
   }
   return (

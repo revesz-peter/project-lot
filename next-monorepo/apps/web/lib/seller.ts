@@ -17,17 +17,18 @@ export const plans = [
     limit: 0,
     info: "Ingyenes feladás, alapstatisztikák és Lea javaslatai.",
   },
+  // One-time fee for one home for sale, 30 days, no automatic renewal. Not purchasable until checkout exists.
   {
-    name: "Pro",
-    fee: 9990,
+    name: "Vevőradar",
+    fee: 36900,
     limit: 0,
-    info: "Automatikus kiemelés, árpróba, keresleti előrejelzés és részletes statisztikák.",
+    info: "Előrébb a találatok között, hozzád illő vevők és diszkrét eladás.",
   },
   {
     name: "Starter",
     fee: 14990,
     limit: 15,
-    info: "Pro funkciók, XML-szinkron, közös érdeklődőlista és 2 kiemelés.",
+    info: "Részletes statisztikák, XML-szinkron, közös érdeklődőlista és 2 kiemelés.",
   },
   {
     name: "Professional",
@@ -153,11 +154,11 @@ export function sample(index: number): Ad {
   }
 }
 export const demoAds = [sample(0), sample(1), sample(3), sample(2)]
-// Highlighting is derived from the active plan, never persisted on a listing.
+// Highlighting is derived from the agency plan, never persisted on a listing.
 // Keep agency allowances and honour previously activated demo promotions.
 export function featuredIds(ads: Ad[], plan = 0, now = Date.now()) {
   const active = ads.filter((a) => !a.paused && !a.soon)
-  const limit = [0, Infinity, 2, 6, 15, 0][plan] ?? 0
+  const limit = [0, 0, 2, 6, 15, 0][plan] ?? 0
   return new Set(
     active
       .filter((a, i) => i < limit || (a.campaign?.end ?? 0) > now)

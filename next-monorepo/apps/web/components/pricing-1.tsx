@@ -1,5 +1,5 @@
 "use client"
-import { ArrowRight, ChartNoAxesColumn, KeyRound, Search } from "lucide-react"
+import { ArrowRight, KeyRound, Radar, Search } from "lucide-react"
 import { useCopy } from "./language"
 import { money } from "@/lib/homes"
 import { plans } from "@/lib/seller"
@@ -51,8 +51,8 @@ export default function Pricing() {
             "What can I include for free?"
           ),
           t(
-            "Fotók, alaprajz, üzenetek és időpontok. Azt is látod, hány regisztrált kereső igényeihez illik az otthonod, és el is küldheted nekik.",
-            "Photos, a floor plan, messages and viewings. You also see how many registered searches your home fits and can send it to them."
+            "Fotók, alaprajz, üzenetek és időpontok. Közzététel után azt is látod, hányan keresnek ilyen otthont.",
+            "Photos, a floor plan, messages and viewings. Once published, you also see how many people want a home like yours."
           ),
         ],
         [
@@ -63,46 +63,40 @@ export default function Pricing() {
           ),
         ],
         [
-          t("Kötelező a Pro?", "Do I need Pro?"),
+          t("Mennyit érhet az otthonom?", "What could my home be worth?"),
           t(
-            "Nem. Ingyen is közzéteheted és szerkesztheted a hirdetésedet, a megtekintések számát is láthatod.",
-            "No. Publishing, editing and checking your listing’s view count are all free."
+            "Budapesti lakásokra ingyenes becslést adunk a kerületi irányárakból. Ezt már közzététel előtt is megnézheted.",
+            "Get a free estimate for Budapest flats, based on asking prices in the district. You can check it before publishing."
           ),
         ],
       ],
     },
     {
       plan: "pro",
-      icon: ChartNoAxesColumn,
-      title: t("Pro hirdetőknek", "Pro for advertisers"),
-      action: t("Pro választása", "Choose Pro"),
+      icon: Radar,
+      title: t("Vevőradar", "Buyer Radar"),
+      action: t("Hamarosan · Részletek", "Coming soon · Details"),
       href: "/?view=elado&tab=plans&plan=pro",
       answers: [
         [
+          t("Mit kapok érte?", "What do I get?"),
           t(
-            "Melyik árral érdemes indulnom?",
-            "What price should I start with?"
-          ),
-          t(
-            "Próbálj ki több irányárat. Mindegyiknél megbecsüljük, hány vevő keretébe férne bele az otthonod.",
-            "Try a few asking prices. Get an estimate of how many buyers could afford your home at each price."
+            "Az otthonod előrébb kerül a találatok között. Megmutatjuk azoknak, akiknek az igényeihez és keretéhez illik, és látod, kit érdekel.",
+            "Your home moves up in search results. We show it to people whose needs and budget it fits, and you see who is interested."
           ),
         ],
         [
+          t("Eladhatok diszkréten is?", "Can I sell discreetly?"),
           t(
-            "Külön kell fizetnem a kiemelésért?",
-            "Does highlighting cost extra?"
-          ),
-          t(
-            "Nem. A Pro részeként minden aktív eladó és kiadó hirdetésed automatikusan Kiemelt jelzést kap a találatok között.",
-            "No. Pro automatically marks all your active sale and rental listings as Featured in search results."
+            "Igen. Ilyenkor nem kerül a nyilvános találatok közé, csak azok látják, akik éppen ilyet keresnek.",
+            "Yes. It then stays out of public results, and only people looking for a home like yours see it."
           ),
         ],
         [
-          t("Nőtt az érdeklődés?", "Is interest growing?"),
+          t("Mikor kell fizetnem?", "When do I pay?"),
           t(
-            "Hasonlítsd össze a megtekintések, mentések és megkeresések számát az előző időszak adataival.",
-            "Compare views, saves and enquiries with the previous period."
+            "Kiválasztod a lakást, és induláskor egyszer fizetsz érte. 30 napig szól, nem újul meg magától, és jutalék sincs.",
+            "Choose the home and pay once when you start. It lasts 30 days, never renews automatically and has no commission."
           ),
         ],
       ],
@@ -140,7 +134,7 @@ export default function Pricing() {
                   {plan === "pro" ? (
                     <>
                       {money(plans[1]!.fee)}{" "}
-                      <small>{t("/ hó", "/ month")}</small>
+                      <small>{t("/ otthon, 30 nap", "/ home, 30 days")}</small>
                     </>
                   ) : (
                     t("Ingyenes", "Free")

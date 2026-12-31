@@ -105,8 +105,8 @@ function AccountFeatures({ seller }: { seller: boolean }) {
                 "See how many people want a home like yours."
               )
             : t(
-                "Írd le, mire vágysz. Az otthonok is megtalálnak.",
-                "Say what you want. Homes can find you, too."
+                "A hozzád illő otthonok megtalálnak.",
+                "Let the right homes find you."
               )}
         </h2>
         <p>
@@ -116,8 +116,8 @@ function AccountFeatures({ seller }: { seller: boolean }) {
                 "List for free, then send it in one tap to people whose budget and needs it fits."
               )
             : t(
-                "Lea a saját szavaid alapján keres. Ha kéred, a hirdetők is küldenek hozzád illő otthonokat, de a nevedet nem látják.",
-                "Lea searches in your own words. If you like, advertisers send you matching homes without seeing your name."
+                "Ha kéred, a hirdetők elküldik, ami illik az igényeidhez és a keretedhez. A nevedet nem látják. A kiszemelteket a pároddal együtt értékelheted.",
+                "If you ask, advertisers send homes that fit your needs and budget, without seeing your name. Rate your shortlist together with your partner."
               )}
         </p>
       </div>

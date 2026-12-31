@@ -21,7 +21,7 @@ import {
   ChartNoAxesCombined,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { useStored } from "@/lib/account-store"
+import { useAccount, useStored } from "@/lib/account-store"
 import { amount, price, money } from "@/lib/homes"
 import {
   activity,
@@ -46,6 +46,8 @@ import { Leads, useInquiries } from "./seller-leads"
 import { SellerStats } from "./seller-stats"
 import { SellerEditor, Thumb } from "./seller-editor"
 import { Plans, type Office } from "./seller-offers"
+import { HomeValue } from "./home-value"
+import { SellerIntro } from "./seller-intro"
 
 function Reply({ text }: { text: string }) {
   const [length] = useTyping(text.length, 850)
@@ -169,7 +171,7 @@ function SellerLea({
       : editing
         ? "Válassz világos, fekvő borítóképet. A második lépésben a megadott jellemzőkből leírást is készítek."
         : tab === "plans"
-          ? "A Pro automatikus kiemelést, árpróbát és részletes statisztikákat is tartalmaz."
+          ? "A Vevőradarral egy kiválasztott otthon előrébb kerül a találatok között, és megmutatjuk a hozzá illő keresőknek. Egyszeri díj, 30 napra. Hamarosan érkezik."
           : priceHint
   function send(q: string) {
     const text = q.trim()
@@ -183,8 +185,8 @@ function SellerLea({
         "%."
       : /kiemel|hirdes|reklám|highlight|promot|featured/i.test(text)
         ? tr(
-            "A Pro csomagban minden aktív hirdetésed automatikusan Kiemelt jelzést kap a találatok között. Külön díja nincs.",
-            "Pro automatically adds a Featured badge to each active listing in search results at no extra charge."
+            "A kiemelés a Vevőradar része lesz, amely hamarosan érkezik. A kiválasztott otthon fizetett jelzéssel előrébb kerül a találatok között.",
+            "Highlighting will be part of Buyer Radar, coming soon. The home you choose moves up in search results with a paid label."
           )
         : /érdeklőd|írt|mentés/i.test(text)
           ? leads +
@@ -272,7 +274,7 @@ function SellerLea({
                     : editing
                       ? "Choose a well-lit landscape cover photo."
                       : tab === "plans"
-                        ? "Pro includes automatic highlighting, price simulations and detailed statistics."
+                        ? "Buyer Radar moves one chosen home up in search results and shows it to matching buyers. One payment covers 30 days. Coming soon."
                         : gap > 0
                           ? `At ${price(target)}, you could appear in ${gap} more buyers’ searches.`
                           : "Most matching buyers can afford this asking price."
@@ -365,9 +367,9 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
   const tr = useCopy()
 
   const params = useSearchParams()
+  const { user } = useAccount()
   const storage = "seller-v1"
   const [workspace, store] = useStored<Workspace>(storage, initial)
-  const founder = false
   const { ads, draft, office } = workspace
   const ad = ads.find((a) => a.id === params.get("ad")) ?? ads[0]!
   const [request] = useStored("rent-request:" + ad.id, "")
@@ -406,6 +408,19 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
       value.id
     )
   }
+  // Any other parameter asks for a specific part of the workspace.
+  if (
+    !user &&
+    !draft &&
+    ads.every((a) => a.seed !== undefined) &&
+    [...params.keys()].every((key) => key === "view")
+  )
+    return (
+      <SellerIntro
+        start={(d) => (d ? update({ draft: d }, "", "create") : go("create"))}
+        example={() => go("overview")}
+      />
+    )
   return (
     <main className="shell browse-page seller">
       {ad.seed === undefined && tab !== "create" ? (
@@ -509,6 +524,7 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
           {tab === "overview" && ad.seed === undefined && (
             <SellerReach key={reach.id} ad={ad} reach={reach} />
           )}
+          {tab === "overview" && ad.seed === undefined && <HomeValue ad={ad} />}
           {tab === "overview" && ad.seed === undefined && (
             <section className="sales-panel">
               <PublishControls ad={ad} />
@@ -689,8 +705,8 @@ export function Seller({ navigate }: { navigate: (url: string) => void }) {
               initialPlan={
                 legacyPro || params.get("plan") === "pro" ? 1 : office.plan
               }
-              founder={founder}
               office={office}
+              ads={ads.filter((a) => !a.lease)}
               update={(office) =>
                 update(
                   { office },

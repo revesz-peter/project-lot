@@ -17,6 +17,7 @@ import {
   uuid,
   type Catalogue,
   type Enquiry,
+  type Published,
 } from "./publication"
 
 export { ListingError }
@@ -197,6 +198,32 @@ export async function catalogue(
     data.reports = (await openReports(db)) ?? undefined
   }
   return data
+}
+
+// One published listing for link previews. Details hold public fields only.
+export async function preview(
+  db: PoolClient,
+  key: string
+): Promise<Published | null> {
+  const id = listingId(key)
+  if (!id) return null
+  const { rows } = await db.query(
+    `SELECT version, details FROM public.lot_listings WHERE active AND id=$1`,
+    [id]
+  )
+  const row = rows[0]
+  if (!row || publicId(id, !!row.details.lease) !== key) return null
+  const { photoCount, plan: _plan, ...fields } = row.details
+  return {
+    ...fields,
+    id: key,
+    live: true,
+    version: row.version,
+    photos: Array.from(
+      { length: photoCount },
+      (_, i) => "/api/listings/" + id + "/" + i + "?v=" + row.version
+    ),
+  }
 }
 
 export async function manage(
