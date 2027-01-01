@@ -16,6 +16,7 @@ import {
   moderation,
   report as fileReport,
 } from "../../lib/safety-db"
+import { deleteAccount, exportAccount } from "../../lib/closing-db"
 import { viewSeries } from "../../lib/reach"
 import { conversations, respond } from "../../lib/thread-db"
 import { strict as assert } from "node:assert"
@@ -297,6 +298,7 @@ export async function test(db: PoolClient) {
   )
   await reach(db, as, owner, id, leased.id!)
   await safety(db, as, photo)
+  await closing(db, as, photo)
   await as(owner.id)
   await manage(db, owner, { ...publish, version: 1 })
   await assert.rejects(
@@ -710,5 +712,190 @@ async function safety(
   assert.equal((await catalogue(db, seller)).suspended, undefined)
   console.log(
     "PASS blocking, reports, moderator-only access, removal, suspension and lifting"
+  )
+}
+
+async function closing(
+  db: PoolClient,
+  as: (id: string) => Promise<void>,
+  photo: string
+) {
+  const asOwner = async <T>(run: () => Promise<T>) => {
+    await db.query("RESET ROLE")
+    const result = await run()
+    await db.query("SET LOCAL ROLE lot_account_app")
+    return result
+  }
+  const person = async (name: string) => {
+    const p = {
+      id: crypto.randomUUID(),
+      email: name + "-" + crypto.randomUUID() + "@example.invalid",
+      name: "Closing " + name,
+      verified: true,
+    }
+    await asOwner(async () => {
+      await db.query(
+        `INSERT INTO neon_auth."user"(id,name,email,"emailVerified","updatedAt") VALUES($1,$2,$3,true,now())`,
+        [p.id, p.name, p.email]
+      )
+      await db.query(
+        `INSERT INTO neon_auth.account(id,"accountId","providerId","userId","updatedAt") VALUES(gen_random_uuid(),$1::text,'credential',$1::text::uuid,now())`,
+        [p.id]
+      )
+      await db.query(
+        `INSERT INTO neon_auth.verification(id,identifier,value,"expiresAt") VALUES(gen_random_uuid(),$1,'x',now())`,
+        ["forget-password-otp-" + p.email]
+      )
+    })
+    return p
+  }
+  const seller = await person("seller")
+  const buyer = await person("buyer")
+  const other = await person("other")
+  const base = {
+    ...blank,
+    city: "Pécs",
+    area: "Belváros",
+    cost: "40",
+    size: "50",
+    rooms: "2",
+    description: "Closing fixture",
+    photos: [photo],
+  }
+  const ads = [0, 1].map(() => ({ ...base, id: crypto.randomUUID() }))
+  await as(seller.id)
+  await db.query(
+    "INSERT INTO public.lot_account_state(owner_id,item_key,value) VALUES($1,'seller-v1',$2)",
+    [seller.id, { ads }]
+  )
+  const publish = (draft: string) =>
+    manage(db, seller, { action: "publish", draft, version: 0, revision: 1 })
+  const first = (await publish(ads[0]!.id)).id!
+  const second = (await publish(ads[1]!.id)).id!
+  for (const p of [buyer, other]) {
+    await as(p.id)
+    await enquire(db, p, {
+      id: first,
+      version: 1,
+      message: "From " + p.name,
+      shareEmail: true,
+    })
+  }
+  await as(buyer.id)
+  await db.query(
+    "INSERT INTO public.lot_intents(owner_id,intent,place,kind,timeline,demand_consent) VALUES($1,'buy','Pécs','Lakás','month',true)",
+    [buyer.id]
+  )
+  await db.query(
+    "INSERT INTO public.lot_saved_homes(owner_id,home_id,deal_type) VALUES($1,$2,'sale')",
+    [buyer.id, first]
+  )
+  await fileReport(db, { id: second, reason: "false" })
+  const invite = await editPair(db, buyer, { op: "invite", value: other.email })
+  await as(other.id)
+  await editPair(db, other, { op: "join", value: invite.code })
+
+  // The export has the caller's records and nobody else's address.
+  await as(buyer.id)
+  const copy = await exportAccount(db, buyer)
+  assert.equal(copy.account.email, buyer.email)
+  assert.equal(copy.preferences.place, "Pécs")
+  assert.equal(copy.savedHomes.length, 1)
+  assert.equal(copy.reports.length, 1)
+  assert.equal(copy.conversations.length, 1)
+  for (const p of [seller, other]) {
+    assert(!JSON.stringify(copy).includes(p.email))
+    assert(!JSON.stringify(copy).includes(p.id))
+  }
+
+  const traces = async (p: Person) =>
+    asOwner(async () => {
+      const { rows } = await db.query(
+        `SELECT c.table_schema||'.'||quote_ident(c.table_name) AS name FROM information_schema.tables c
+        WHERE c.table_type='BASE TABLE' AND (c.table_name LIKE 'lot\\_%' OR (c.table_schema='neon_auth' AND c.table_name IN ('user','account','verification')))`
+      )
+      const found: string[] = []
+      for (const { name } of rows) {
+        const hit = await db.query(
+          `SELECT 1 FROM ${name} t WHERE position($1 IN t::text)>0 OR position($2 IN t::text)>0 LIMIT 1`,
+          [p.id, p.email]
+        )
+        if (hit.rows.length) found.push(name)
+      }
+      return found
+    })
+  assert((await traces(buyer)).length > 6)
+
+  // A wrong confirmation changes nothing.
+  await as(buyer.id)
+  await assert.rejects(deleteAccount(db, buyer, other.email), /confirm/)
+  await deleteAccount(db, buyer, " " + buyer.email.toUpperCase())
+  assert.deepEqual(await traces(buyer), ["public.lot_closed_accounts"])
+  await as(other.id)
+  assert.equal((await readPair(db, other)).rows.length, 0)
+
+  // The seller keeps the message without an identity and cannot answer it.
+  await as(seller.id)
+  const threads = await conversations(db, seller)
+  const left = threads.find((t) => t.gone)!
+  assert.equal(threads.length, 2)
+  assert.equal(left.email, null)
+  assert.equal(left.messages[0]!.body, "From " + buyer.name)
+  assert.equal(left.messages.at(-1)!.kind, "close")
+  await assert.rejects(
+    respond(db, seller, {
+      thread: left.id,
+      kind: "reply",
+      version: left.messages.length,
+      body: "Hello?",
+    }),
+    /conflict/
+  )
+
+  // A session that outlived the account cannot write anything.
+  await as(buyer.id)
+  await db.query("SAVEPOINT closed")
+  await assert.rejects(
+    db.query(
+      "INSERT INTO public.lot_account_state(owner_id,item_key,value) VALUES($1,'board','{}')",
+      [buyer.id]
+    ),
+    /account closed/
+  )
+  await db.query("ROLLBACK TO SAVEPOINT closed")
+
+  // A seller's listings, photos and details go. The buyer keeps the thread.
+  await as(seller.id)
+  await deleteAccount(db, seller, seller.email)
+  assert.deepEqual(await traces(seller), ["public.lot_closed_accounts"])
+  await as("")
+  const live = (await catalogue(db, null)).listings.map((l) => l.id)
+  assert(!live.includes(first) && !live.includes(second))
+  const remains = await asOwner(
+    async () =>
+      (
+        await db.query(
+          "SELECT id,details FROM public.lot_listings WHERE id=ANY($1::uuid[])",
+          [[listingId(first), listingId(second)]]
+        )
+      ).rows
+  )
+  assert.deepEqual(remains, [{ id: listingId(first), details: {} }])
+  await as(other.id)
+  const [kept] = await conversations(db, other)
+  assert.equal(kept!.gone, true)
+  assert.equal(kept!.messages[0]!.body, "From " + other.name)
+
+  // The last participant takes the conversation and the empty listing along.
+  await deleteAccount(db, other, other.email)
+  const rest = await asOwner(() =>
+    db.query(
+      "SELECT 1 FROM public.lot_listings WHERE id=$1 UNION ALL SELECT 1 FROM public.lot_enquiries WHERE listing_id=$1",
+      [listingId(first)]
+    )
+  )
+  assert.equal(rest.rows.length, 0)
+  console.log(
+    "PASS account export, deletion without traces, anonymous conversations and refused late writes"
   )
 }

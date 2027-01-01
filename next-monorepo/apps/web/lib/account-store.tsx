@@ -135,6 +135,12 @@ class AccountStore {
       this.channel = undefined
     }
   }
+  // The server already removed the account and its session.
+  closed() {
+    this.pending.clear()
+    this.channel?.postMessage(null)
+    location.replace("/")
+  }
   async logout() {
     if (!(await this.flush())) return
     try {

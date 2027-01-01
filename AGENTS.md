@@ -29,7 +29,7 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 
 | Change | Entry points |
 | --- | --- |
-| Route, navigation, back button, visible inventory | `app/page.tsx`, `components/marketplace.tsx`, `lib/public-catalogue.tsx` |
+| Route, navigation, back button, visible inventory | `app/(site)/page.tsx`, `components/marketplace.tsx`, `lib/public-catalogue.tsx` |
 | Search, Lea and listing answers | `lib/search.ts`, `lib/lea-search.ts`, `lib/lea.ts`, `lib/lea-facts.ts`, `lib/listing-answer.ts`, `components/search-chat.tsx` |
 | Sale and rental homes | `lib/homes.ts`, `lib/rentals.ts`, `components/listing.tsx`, `components/detail.tsx`, `components/monthly-comparison.tsx` |
 | Map, boundaries and statistics | `components/area-explorer.tsx`, `components/district-map.tsx`, `lib/district-market.ts`, `lib/municipalities.ts`, [data notes](next-monorepo/docs/budapest-market.md) |
@@ -39,11 +39,14 @@ Paths below are relative to [apps/web](next-monorepo/apps/web). Shared shadcn pr
 | Private saves and shared boards | `components/board.tsx`, `components/shared-board.tsx`, `lib/board.ts`, `lib/pair-db.ts` |
 | Seller reach, views and offers | `components/reach.tsx`, `lib/reach.ts`, `lib/reach-db.ts`, `lib/offer-mail.ts`, `lib/seller-answer.ts`, `app/api/views/`, `app/api/offers/stop/` |
 | Reporting, blocking, moderation | `components/safety.tsx`, `lib/safety.ts`, `lib/safety-db.ts`, `migrations/009-safety.sql` |
+| Account deletion and data export | `components/account-closing.tsx`, `lib/closing-db.ts`, `app/api/account/`, `migrations/010-account-deletion.sql` |
+| Search engines and area pages | `lib/seo.ts`, `lib/areas.ts`, `components/area-page.tsx`, `app/sitemap.ts`, `app/robots.ts` |
 | In-app alerts | `lib/watch.ts`, `components/watch-updates.tsx`, `components/alerts.tsx`, `components/rentals.tsx` |
 
 ## Preserve these behaviours
 
 - **One marketplace.** Use the home’s `lease` flag and `catalogHome` for rental differences. Reuse listing, detail, comparisons, saves and board components. Use `listingId`, `publicId` and `listingUrl` for live homes. The `view=elado` URL opens the seller workspace. Use `?view=kereses&all=1` for homes for sale.
+- **Search engines.** Use `Go` or a plain link for navigation, never a button. Give a new public view an address in `canonical`. Keep examples and private views out of search results. Indexing stays off without `SITE_INDEXED=1`.
 - **Price units.** The seller enters sales in millions of Ft and rent in whole Ft per month. `Home.price` stores both in millions. Use `homePrice` for labels and `rentAmount` for monthly Ft. Alert snapshots use whole Ft. Test a price drop for each deal type.
 - **Lea.** Search and listing chat use rules and the current catalogue. Share the filters across chat, forms, maps and alerts. Preserve constraints on follow-up, explain missing facts and keep results reproducible without model credits. Only the optional notebook has a separate paid AI action.
 - **Visibility.** Save drafts privately. Publish or update the public snapshot only on verified owner confirmation. Withdrawal removes public photos and access, preserves conversation history and disables new replies. Require explicit permission before sharing a buyer’s email.

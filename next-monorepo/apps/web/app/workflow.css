@@ -333,3 +333,51 @@
   cursor: pointer;
   min-height: 32px;
 }
+
+/* Data download and account deletion. */
+.account-closing {
+  display: grid;
+  gap: 14px;
+  margin-top: 44px;
+  padding-top: 26px;
+  border-top: 1px solid var(--rule);
+}
+.account-closing h2 {
+  font-size: 18px;
+  font-weight: 560;
+}
+.account-closing div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.account-closing form,
+.account-closing label {
+  display: grid;
+  gap: 12px;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.account-closing input {
+  height: 48px;
+  padding-inline: 13px;
+  border: 1px solid #d5d4da;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.account-closing :is(.chip, .danger) {
+  min-height: 44px;
+}
+.account-closing .danger {
+  padding-inline: 20px;
+  border-radius: 24px;
+  background: #a3182b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 540;
+}
+.account-closing .danger:disabled {
+  opacity: 0.45;
+}

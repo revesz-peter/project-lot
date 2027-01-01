@@ -1,7 +1,7 @@
 import { useCopy } from "./language"
 import { TravelFields } from "./travel"
 import { useCatalog } from "@/lib/board"
-import { AreaExplorer } from "./area-explorer"
+import { AreaExplorer } from "./area-explorer-lazy"
 import { Map as MapIcon } from "lucide-react"
 import { useState } from "react"
 import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react"

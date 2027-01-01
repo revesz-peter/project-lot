@@ -42,7 +42,7 @@ import {
 import { DealSwitch } from "./lease"
 import { TravelFields } from "./travel"
 import { DistrictPicker } from "./filters"
-import { AreaExplorer } from "./area-explorer"
+import { AreaExplorer } from "./area-explorer-lazy"
 import { Orb } from "./brand"
 
 import { Listing } from "./listing"
@@ -648,8 +648,9 @@ export function RentalBrowser({
             </details>
           )}
           <div className={"listing-grid" + (short ? " short-list" : "")}>
-            {visible.map((a) => (
+            {visible.map((a, i) => (
               <Listing
+                first={i === 0}
                 key={a.id}
                 landing={false}
                 h={catalogHome(a)}

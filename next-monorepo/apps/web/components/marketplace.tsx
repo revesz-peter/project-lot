@@ -5,6 +5,9 @@ import { pageTitle } from "@/lib/page-title"
 import { useCatalogue } from "@/lib/public-catalogue"
 import { RentalBrowser, useRentalCatalog } from "./rentals"
 import { ShowRest } from "./show-rest"
+import { Go } from "./go"
+import { BetaBadge } from "./beta-badge"
+import { SiteFooter } from "./site-footer"
 import Pricing from "./pricing-1"
 import dynamic from "next/dynamic"
 import { Join, type Preferences } from "./join"
@@ -73,8 +76,7 @@ import { SearchOptions, type Alert, type SearchMode } from "./filters"
 import Stats from "./stats-2"
 import type { BuyerProfile } from "./profile"
 import { Account, type AccountTab } from "./account"
-import { Seller } from "./seller"
-import { AreaExplorer } from "./area-explorer"
+import { AreaExplorer, preloadArea } from "./area-explorer-lazy"
 import { Detail } from "./detail"
 import { useConversation } from "./conversation"
 import { Guide, type Thread } from "./guide"
@@ -90,6 +92,8 @@ import {
 
 type Panel = SearchMode | "compare"
 
+const loadSeller = () => import("./seller").then((m) => m.Seller)
+const Seller = dynamic(loadSeller)
 const ImportSaves = dynamic(() => import("./import-saves"), { ssr: false })
 
 export function Marketplace({ pricing = false }: { pricing?: boolean }) {
@@ -254,6 +258,13 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
   const [draftPriority, prefer] = useState<Priority>(priorities[0])
   const [selection, select] = useState<[Home, Home]>()
   const [offset, setOffset] = useState(0)
+  // Fetch the larger screens once the page is idle, so opening them is instant.
+  useEffect(() => {
+    const load = () =>
+      void Promise.all([loadSeller(), preloadArea()]).catch(() => {})
+    const timer = setTimeout(load, 4000)
+    return () => clearTimeout(timer)
+  }, [])
   // Kept here so returning from a listing restores the same list length.
   const listParams = new URLSearchParams(params)
   listParams.delete("home")
@@ -530,15 +541,19 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
     <MotionConfig reducedMotion="user">
       <header className="top">
         <div className="shell">
-          <button
-            aria-label={tr("ingatlan1 főoldal")}
-            onClick={() => {
-              show(null)
-              navigate("/")
-            }}
-          >
-            <Logo />
-          </button>
+          <div className="brand-row">
+            <Go
+              href="/"
+              aria-label={tr("ingatlan1 főoldal")}
+              go={() => {
+                show(null)
+                navigate("/")
+              }}
+            >
+              <Logo />
+            </Go>
+            <BetaBadge />
+          </div>
           <Navigation
             saved={
               <button
@@ -633,25 +648,27 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
               )
             }
           >
-            <button
+            <Go
+              href="/?view=elado"
               className="navlink seller-link"
               aria-label={tr("Eladóknak")}
               title={tr("Eladói felület")}
               aria-current={selling ? "page" : undefined}
-              onClick={() => {
+              go={() => {
                 show(null)
                 navigate("?view=elado")
               }}
             >
               <HousePlus />
               <span>{tr("Eladóknak")}</span>
-            </button>
-            <button
+            </Go>
+            <Go
+              href="/?view=terkep"
               className="navlink map-link"
               aria-label={tr("Térkép")}
               title={tr("Térkép")}
               aria-current={map ? "page" : undefined}
-              onClick={() => {
+              go={() => {
                 show(null)
                 if (map) window.scrollTo(0, 0)
                 else if (renting) {
@@ -668,9 +685,10 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
             >
               <MapIcon />
               <span>{tr("Térkép")}</span>
-            </button>
+            </Go>
 
-            <button
+            <Go
+              href="/?view=kereses&all=1"
               className="navlink search-nav"
               aria-label={tr("Keresés")}
               title={tr("Keresés")}
@@ -681,7 +699,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                   ? "page"
                   : undefined
               }
-              onClick={() => {
+              go={() => {
                 if (
                   renting &&
                   !params.has("hero") &&
@@ -698,7 +716,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
             >
               <Search />
               <span>{tr("Keresés")}</span>
-            </button>
+            </Go>
             <a
               href="/pricing"
               aria-current={pricing ? "page" : undefined}
@@ -1127,6 +1145,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                       count={latest.length}
                       offset={offset}
                       setOffset={setOffset}
+                      href={freshRent ? "/?view=kiado" : "/?view=kereses&all=1"}
                       all={() => {
                         if (freshRent) return navigate(rentUrl())
                         startScan()
@@ -1200,8 +1219,9 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
                           (results && short ? " short-list" : "")
                         }
                       >
-                        {visible.map((h) => (
+                        {visible.map((h, i) => (
                           <Listing
+                            first={i === 0}
                             landing={landing}
                             trip={filters.trip}
                             quiet={filters.quiet}
@@ -1284,12 +1304,7 @@ export function Marketplace({ pricing = false }: { pricing?: boolean }) {
           </div>
         </main>
       )}
-      <footer className="shell">
-        {tr(
-          "ingatlan1 · A mintahirdetések bemutató célúak.",
-          "ingatlan1 · Sample listings are for demonstration only."
-        )}
-      </footer>
+      <SiteFooter />
       {panel === "compare" && selection && (
         <Comparison
           initial={selection}

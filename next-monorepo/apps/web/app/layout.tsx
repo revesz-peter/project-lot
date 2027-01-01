@@ -11,27 +11,27 @@ import "./rentals.css"
 import "./launch.css"
 import "./access.css"
 import "./workflow.css"
+import "./public-pages.css"
 import { identity, readAccount } from "@/lib/account-db"
 import { AccountProvider } from "@/lib/account-store"
 import { cookies } from "next/headers"
 import { shared } from "@/lib/share"
+import { robots, site } from "@/lib/seo"
 import { LanguageProvider } from "@/components/language"
 
 export async function generateMetadata() {
   const en = (await cookies()).get("lot-lang")?.value === "en"
   return {
     title: en
-      ? "Homes for sale and rent · ingatlan1"
-      : "ingatlan1 – Eladó és kiadó otthonok",
+      ? "Flats and houses for sale and rent · ingatlan1"
+      : "Eladó és kiadó lakások, házak · ingatlan1",
     description: en
-      ? "Homes for sale and rent in Hungary. Search and list your home for free."
-      : "Eladó és kiadó lakások és házak. Keress ingyen, és hirdess díjmentesen.",
-    metadataBase: new URL(
-      process.env.SITE_URL ?? "https://ingatlan1.vercel.app"
-    ),
+      ? "Flats and houses for sale and rent in Hungary, with district prices. Search and list your home for free."
+      : "Eladó és kiadó lakások, házak és albérletek Budapesten és országszerte, kerületi árakkal. Keress ingyen, és hirdess díjmentesen.",
+    metadataBase: new URL(site),
     openGraph: shared,
     twitter: { card: "summary_large_image" },
-    robots: { index: false, follow: false },
+    robots: robots(false),
   }
 }
 export default async function RootLayout({

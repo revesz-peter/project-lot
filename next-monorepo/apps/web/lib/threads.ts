@@ -12,6 +12,8 @@ export type Thread = {
   email: string | null
   active: boolean
   blocked?: "mine" | "theirs"
+  // The other person deleted their account.
+  gone?: boolean
   messages: Reply[]
 }
 export function appointment(messages: Reply[]) {

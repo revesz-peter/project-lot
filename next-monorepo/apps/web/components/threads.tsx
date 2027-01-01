@@ -96,7 +96,9 @@ function Conversation({
   const state = appointment(t.messages)
   const upcoming = state.visit && Date.parse(state.visit) > Date.now()
   const suggest = proposing && !upcoming
-  const other = t.email ?? tr("Hirdető", "Advertiser")
+  const other = t.gone
+    ? tr("Törölt fiók", "Deleted account")
+    : (t.email ?? tr("Hirdető", "Advertiser"))
   const last = t.messages.at(-1)!
   const descriptions = {
     propose: tr("Javasolt bejárás", "Proposed viewing"),
@@ -149,7 +151,14 @@ function Conversation({
           ))}
         </div>
         {state.closed ? (
-          <p>{descriptions.close}</p>
+          <p>
+            {t.gone
+              ? tr(
+                  "Ez a felhasználó törölte a fiókját. A megbeszélt bejárás is elmarad.",
+                  "This person deleted their account. Any planned viewing is off."
+                )
+              : descriptions.close}
+          </p>
         ) : (
           <>
             {upcoming && state.visit && (
@@ -281,56 +290,58 @@ function Conversation({
             )}
           </>
         )}
-        <div className="safety-actions">
-          <ReportButton target={{ thread: t.id }} />
-          {blocking && t.blocked !== "mine" ? (
-            <>
-              <p>
-                {tr(
-                  "Nem írhattok egymásnak, és nem kaptok egymás hirdetéseiről ajánlatot.",
-                  "You won’t be able to message each other or receive each other’s homes."
-                )}
-                {!t.email &&
-                  " " +
-                    tr(
-                      "Az e-mail-címedet, amelyet már megosztottál, továbbra is ismeri.",
-                      "They still have the email address you shared."
-                    )}
-              </p>
+        {!t.gone && (
+          <div className="safety-actions">
+            <ReportButton target={{ thread: t.id }} />
+            {blocking && t.blocked !== "mine" ? (
+              <>
+                <p>
+                  {tr(
+                    "Nem írhattok egymásnak, és nem kaptok egymás hirdetéseiről ajánlatot.",
+                    "You won’t be able to message each other or receive each other’s homes."
+                  )}
+                  {!t.email &&
+                    " " +
+                      tr(
+                        "Az e-mail-címedet, amelyet már megosztottál, továbbra is ismeri.",
+                        "They still have the email address you shared."
+                      )}
+                </p>
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={busy}
+                  onClick={async () => {
+                    await block(true)
+                    confirmBlock(false)
+                  }}
+                >
+                  {tr("Letiltás", "Block")}
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => confirmBlock(false)}
+                >
+                  {tr("Mégse", "Cancel")}
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                className="chip"
+                className="textlink"
                 disabled={busy}
-                onClick={async () => {
-                  await block(true)
-                  confirmBlock(false)
-                }}
+                onClick={() =>
+                  t.blocked === "mine" ? block(false) : confirmBlock(true)
+                }
               >
-                {tr("Letiltás", "Block")}
+                {t.blocked === "mine"
+                  ? tr("Letiltás feloldása", "Unblock")
+                  : tr("Felhasználó letiltása", "Block person")}
               </button>
-              <button
-                type="button"
-                className="chip"
-                onClick={() => confirmBlock(false)}
-              >
-                {tr("Mégse", "Cancel")}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="textlink"
-              disabled={busy}
-              onClick={() =>
-                t.blocked === "mine" ? block(false) : confirmBlock(true)
-              }
-            >
-              {t.blocked === "mine"
-                ? tr("Letiltás feloldása", "Unblock")
-                : tr("Felhasználó letiltása", "Block person")}
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </details>
   )

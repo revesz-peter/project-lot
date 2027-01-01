@@ -164,7 +164,8 @@ export function LeaPause({
 }
 
 export function ListingPhoto(props: ImageProps) {
-  const [ready, setReady] = useState(false)
+  // The first photo appears as soon as it loads, before the page is interactive.
+  const [ready, setReady] = useState(props.loading === "eager")
   return (
     <>
       {!ready && (

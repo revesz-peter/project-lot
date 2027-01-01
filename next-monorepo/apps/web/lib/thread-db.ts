@@ -18,12 +18,13 @@ export async function conversations(
     `
     SELECT e.id, l.id AS home, l.details ? 'lease' AS rental, l.active IS TRUE AS active, ${block} AS blocked,
       concat_ws(' · ',l.details->>'city',nullif(l.details->>'area',''),(l.details->>'size')||' m²') AS title,
-      CASE WHEN e.sender_id<>$1 THEN e.reply_email END AS email,
+      CASE WHEN e.sender_id<>$1 AND e.sender_id NOT LIKE 'deleted-%' THEN e.reply_email END AS email,
+      (e.sender_id LIKE 'deleted-%' OR coalesce(r.gone,false)) AS gone,
       jsonb_build_array(jsonb_build_object('kind','reply','body',e.body,'created',e.created_at,'mine',e.sender_id=$1))
       || coalesce(r.events,'[]'::jsonb) AS messages
     FROM public.lot_enquiries e LEFT JOIN public.lot_listings l ON l.id=e.listing_id
     LEFT JOIN LATERAL (
-      SELECT max(created_at) AS recent, jsonb_agg(jsonb_build_object('kind',kind,'body',body,'visit',visit,
+      SELECT max(created_at) AS recent, bool_or(author LIKE 'deleted-%') AS gone, jsonb_agg(jsonb_build_object('kind',kind,'body',body,'visit',visit,
         'created',created_at,'mine',author=$1) ORDER BY seq) AS events
       FROM public.lot_replies WHERE enquiry_id=e.id
     ) r ON true
@@ -31,8 +32,9 @@ export async function conversations(
     ORDER BY coalesce(r.recent,e.created_at) DESC`,
     [user.id, id ?? null]
   )
-  return rows.map(({ home, rental, blocked, ...t }) => ({
+  return rows.map(({ home, rental, blocked, gone, ...t }) => ({
     ...t,
+    gone: gone || undefined,
     blocked: blocked ?? undefined,
     listing: home ? publicId(home, rental) : null,
   }))

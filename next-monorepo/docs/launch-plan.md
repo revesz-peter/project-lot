@@ -19,14 +19,19 @@ Keep public browsing free in Hungarian and English. Show sample homes alongside 
 The baseline publishing and search changes were pushed in 78af73a. Production Neon has migrations through 007. The subsequent local build adds in-app conversations and viewing coordination, two-account shared boards and in-app sale and rental alerts. All 30 sale and 27 rental examples remain available.
 
 - On a disposable Neon branch, anonymous visitors could browse a test sale and rental with photos alongside the examples. An unverified account could save drafts and saw the verification prompt. Publishing without verification was blocked.
-- On an isolated Neon branch, synthetic accounts signed in with password authentication after their fixture records were marked verified. Desktop and mobile tests covered enquiries, replies, viewing proposals, confirmation and cancellation, and third-account isolation. Real verification email delivery and Google sign-in still need a hosted smoke test.
+- On an isolated Neon branch, synthetic accounts signed in with password authentication after their fixture records were marked verified. Desktop and mobile tests covered enquiries, replies, viewing proposals, confirmation and cancellation, and third-account isolation. Google sign-up has since worked on the live site. Real verification email delivery still needs a hosted smoke test.
 - Two browser sessions joined a board, rated homes independently, found a mutual favourite, updated a rental stage and disconnected. Alerts detected new sale and rental matches and price drops and remembered acknowledgement after reload. The alert feed compares snapshots and does not send email.
 - Seller reach is deployed and migration 008 is applied to production. Owners of a published listing see matching buyers, unique daily visitors, saves, enquiries and confirmed viewings, and can send the listing to matching buyers who opted in. Buyers receive these under Alerts. Neon Auth codes use the shared Neon sender. Offer emails are switched off. `RESEND_API_KEY` and `OFFER_EMAIL_FROM` are saved in Vercel, but nothing is sent until `OFFER_EMAIL_ENABLED=1` is added.
-- Password reset, reporting, blocking and moderation are deployed, and migration 009 is applied to production. Migrations 008 and 009 both passed on a disposable Neon branch. Browser tests there used real Neon Auth accounts for sign-up, reset, reports, blocks, removal and lifting. No moderator is appointed yet. The owner must first register on the live site.
+- Password reset, reporting, blocking and moderation are deployed, and migration 009 is applied to production. Migrations 008 and 009 both passed on a disposable Neon branch. Browser tests there used real Neon Auth accounts for sign-up, reset, reports, blocks, removal and lifting. The owner is the moderator, appointed in production on 1 January 2027.
 - Vevőradar replaces the monthly Pro plan on the pricing page and in the seller workspace. It is labelled as coming soon and cannot be bought. Sellers of Budapest flats see a free value estimate from district asking prices.
-- Guests who open Eladóknak see a value estimate and one listing action before the sample workspace. Listing links have their own title, description and photo when shared. The full-page loading screen and 404 page are redesigned. The site still sends `noindex`. Remove it in `app/layout.tsx` at launch.
-- Next, add account deletion and an appeal route for moderation decisions. Plan a durable queue before relying on email delivery. An email that fails now is retried only when the seller sends again.
+- Guests who open Eladóknak see a value estimate and one listing action before the sample workspace. Listing links have their own title, description and photo when shared. The full-page loading screen and 404 page are redesigned. The site sends `noindex` until `SITE_INDEXED=1` is set.
+- Account deletion and data download passed on a disposable Neon branch with real Neon Auth accounts. Migration 010 was applied to production on 1 January 2027. District and county pages, a sitemap and the beta label are also in place. `SITE_INDEXED` stays 0 until the site has its own domain and real listings.
+- Next, add an appeal route for moderation decisions. Plan a durable queue before relying on email delivery. An email that fails now is retried only when the seller sends again.
 - The beta stores photos in Postgres and caps active listings at 10 per owner and 200 overall. Replace this with object storage and paginated search before opening up to more sellers. Payments remain last.
+
+## Order for the open beta
+
+Follow the [open beta plan](beta-plan.md) for the build order, completion checks, beta label and owner decisions.
 
 ## How Lea works today
 

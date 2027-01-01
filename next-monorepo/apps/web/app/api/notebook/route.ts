@@ -1,11 +1,8 @@
 import { auth } from "@/lib/auth"
 import { Pool } from "pg"
 import { createRealtime, rawSql } from "@neon/realtime/server"
-import {
-  S3Client,
-  GetObjectCommand,
-  PutObjectCommand,
-} from "@aws-sdk/client-s3"
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3"
+import { noteFolder, storage } from "@/lib/note-storage"
 
 const env = process.env
 const connection = new URL(env.DATABASE_URL!)
@@ -14,16 +11,6 @@ const db = new Pool({ connectionString: connection.href, max: 5 })
 const live = createRealtime({
   secret: env.NEON_REALTIME_SECRET!,
   db: connection.pathname.slice(1),
-})
-// Vercel has its own AWS runtime variables. Keep Neon's storage credentials separate.
-const storage = new S3Client({
-  forcePathStyle: true,
-  region: env.LOT_AWS_REGION ?? env.AWS_REGION,
-  endpoint: env.LOT_AWS_ENDPOINT_URL_S3 ?? env.AWS_ENDPOINT_URL_S3,
-  credentials: {
-    accessKeyId: env.LOT_AWS_ACCESS_KEY_ID ?? env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: env.LOT_AWS_SECRET_ACCESS_KEY ?? env.AWS_SECRET_ACCESS_KEY!,
-  },
 })
 const select =
   "SELECT owner_id, home_id, body FROM public.lot_visit_notes WHERE owner_id=$1 AND home_id=$2"
@@ -83,7 +70,7 @@ export async function POST(request: Request) {
   const params = [owner, home]
   const object = {
     Bucket: "uploads",
-    Key: "visits/" + owner + "/" + home + ".txt",
+    Key: noteFolder(owner) + home + ".txt",
   }
   switch (action) {
     case "live": {

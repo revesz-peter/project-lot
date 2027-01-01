@@ -17,6 +17,7 @@ import { Board } from "./board"
 import { Onboarding, Watchlist } from "./alerts"
 import { summary, type Alert } from "./filters"
 import { BrowseLea } from "./lea"
+import { AccountClosing } from "./account-closing"
 import { DealSwitch } from "./lease"
 import { type Home } from "@/lib/homes"
 import { matches, type Filters } from "@/lib/search"
@@ -250,15 +251,18 @@ export function Account({
         ) : messaging ? (
           <Threads />
         ) : profiling ? (
-          <Profile
-            profile={profile}
-            initial={filters}
-            initialPriority={priority}
-            email={email}
-            save={saveProfile}
-            search={search}
-            configure={configure}
-          />
+          <>
+            <Profile
+              profile={profile}
+              initial={filters}
+              initialPriority={priority}
+              email={email}
+              save={saveProfile}
+              search={search}
+              configure={configure}
+            />
+            <AccountClosing />
+          </>
         ) : watching ? (
           <>
             <Offers />

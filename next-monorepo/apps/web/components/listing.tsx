@@ -1,3 +1,5 @@
+import { Go } from "./go"
+import { listingUrl } from "@/lib/publication"
 import { useCopy } from "./language"
 import { useState } from "react"
 import { motion } from "motion/react"
@@ -30,7 +32,9 @@ export function FreshControls({
   offset,
   setOffset,
   all,
+  href,
 }: {
+  href: string
   count: number
   offset: number
   setOffset: (n: number) => void
@@ -40,11 +44,11 @@ export function FreshControls({
 
   return (
     <div className="controls">
-      <button className="all inline" onClick={all}>
+      <Go className="all inline" href={href} go={all}>
         {tr("Összes")}
         <span> {tr("megtekintése")}</span>
         <ArrowRight />
-      </button>
+      </Go>
       <button
         className="circle prev"
         disabled={count <= 4}
@@ -69,6 +73,7 @@ export function FreshControls({
   )
 }
 export function Listing({
+  first = false,
   trip,
   quiet,
   landing,
@@ -79,6 +84,8 @@ export function Listing({
   open,
   toggle,
 }: {
+  // The largest image on arrival. Load it before the rest.
+  first?: boolean
   landing: boolean
   trip?: string
   quiet?: boolean
@@ -114,7 +121,8 @@ export function Listing({
           alt={h.area + " – " + h.kind}
           fill
           sizes="(max-width:620px) 90vw,(max-width:1000px) 46vw, 25vw"
-          unoptimized
+          loading={first && !index ? "eager" : "lazy"}
+          fetchPriority={first && !index ? "high" : "auto"}
         />
         {!rental && priceDrop(h) > 0 && (
           <span
@@ -174,9 +182,13 @@ export function Listing({
       </div>
       <div className="price-line">
         <Heading>
-          <button onClick={open} aria-label={(h.area || h.city) + ", " + label}>
+          <Go
+            href={listingUrl(h.id)}
+            go={open}
+            aria-label={(h.area || h.city) + ", " + label}
+          >
             {label}
-          </button>
+          </Go>
         </Heading>
         {!rental && <span>{money(perMeter(h))}/m²</span>}
       </div>

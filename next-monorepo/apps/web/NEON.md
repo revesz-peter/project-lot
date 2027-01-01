@@ -57,6 +57,12 @@ Delete the row to revoke access. The queue is under the account's Moderation tab
 
 Password reset uses an emailed code from Neon Auth and never reveals whether an account exists.
 
+## Account deletion
+
+[010](migrations/010-account-deletion.sql) adds the data export and account deletion. It was applied to production on 1 January 2027. On a branch without it, both return an error and nothing else changes. Deletion runs in one transaction through `lot_delete_account()` and includes the Neon Auth user, so it must stay owned by the project role. Exported viewing notes are removed from object storage first. Conversations stay for the other person under a random `deleted-` ID. The closed account ID is kept for 30 days so a cached session cannot write.
+
+When a migration adds a table with personal data, extend `lot_delete_account()` and `lot_export_account()`. The test searches every `lot_` table for traces.
+
 ## Checks
 
 Run `npm run test:db` and `npm run test:catalog` locally. Both use disposable test data. After 004, confirm the direct connection target before running `node --env-file=.env.local scripts/listing-migration.mjs apply` for missing migrations 005–009. Production already has 005–009. For an isolated Neon branch set TEST_BRANCH_HOST to its direct hostname and run the same command with `branch` instead of `apply` to roll the tests back.

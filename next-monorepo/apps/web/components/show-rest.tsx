@@ -12,9 +12,7 @@ export function ShowRest({ total, show }: { total: number; show: () => void }) {
         const grid = e.currentTarget.parentElement
         flushSync(show)
         grid
-          ?.querySelector<HTMLElement>(
-            ".listing:nth-child(13) .price-line button"
-          )
+          ?.querySelector<HTMLElement>(".listing:nth-child(13) .price-line a")
           ?.focus({ preventScroll: true })
       }}
     >

@@ -15,6 +15,7 @@ const migrations = [
   ["lot_pairs", "007-sharing"],
   ["lot_offers", "008-seller-reach"],
   ["lot_sanctions", "009-safety"],
+  ["lot_closed_accounts", "010-account-deletion"],
 ]
 const mode = process.argv[2] ?? "local"
 if (!["local", "branch", "apply"].includes(mode)) throw Error("Unknown target")
@@ -23,7 +24,13 @@ const apply = mode === "apply"
 async function connect() {
   if (local) {
     const db = new PGlite()
+    // The parts of Neon Auth that account deletion touches.
+    await db.exec(`CREATE SCHEMA neon_auth;
+      CREATE TABLE neon_auth."user"(id uuid PRIMARY KEY,name text,email text,"emailVerified" boolean,"createdAt" timestamptz DEFAULT now(),"updatedAt" timestamptz DEFAULT now());
+      CREATE TABLE neon_auth.account(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),"accountId" text,"providerId" text,"userId" uuid REFERENCES neon_auth."user" ON DELETE CASCADE,"updatedAt" timestamptz);
+      CREATE TABLE neon_auth.verification(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),identifier text,value text,"expiresAt" timestamptz);`)
     for (const name of [
+      "001-notebook",
       "002-saved-homes",
       "003-onboarding",
       "004-account-state",

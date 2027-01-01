@@ -338,3 +338,17 @@ export async function inbox(db: PoolClient, user: Identity, key: string) {
     )
   ).rows
 }
+
+export async function publishedKeys(db: PoolClient) {
+  const { rows } = await db.query<{
+    id: string
+    rental: boolean
+    updated: Date
+  }>(
+    "SELECT id,details ? 'lease' AS rental,updated_at AS updated FROM public.lot_listings WHERE active ORDER BY published_at DESC"
+  )
+  return rows.map((r) => ({
+    key: publicId(r.id, r.rental),
+    updated: r.updated,
+  }))
+}

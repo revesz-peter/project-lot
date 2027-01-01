@@ -17,6 +17,7 @@ summary,
 select {
   cursor: pointer;
 }
+a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
 select:focus-visible,
@@ -427,15 +428,12 @@ h3 {
   letter-spacing: -0.035em;
   line-height: 1.35;
 }
-.listing .price-line button:after {
+.listing .price-line a:after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: var(--surface-radius);
   z-index: 1;
-}
-.listing .price-line button:active {
-  transform: none;
 }
 .price-line span,
 .facts,
@@ -2599,6 +2597,7 @@ main h1[tabindex="-1"]:focus {
 
 /* Text-style controls keep a comfortable click area with a mouse too. */
 button.inline,
+a.inline,
 button.textlink,
 button.skip,
 .market-link {

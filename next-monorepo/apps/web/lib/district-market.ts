@@ -433,10 +433,10 @@ const observations = snapshots.map(
 )
 export const budapest = observations[0]!
 export const market = observations.filter((row) => row.district)
-const countyMarket = observations.filter((row) => !row.district)
+export const counties = observations.filter((row) => !row.district)
 export function marketSummary(names: string[], city = true) {
   if (city && !names.length) return budapest
-  const selected = (city ? market : countyMarket).filter(
+  const selected = (city ? market : counties).filter(
     (row) => !names.length || names.includes(row.name)
   )
   if (!selected.length) return budapest
@@ -545,7 +545,7 @@ export const nationalLayers: Layer[] = [
   "count",
 ]
 export function countyValue(name: string, key: Layer) {
-  const row = countyMarket.find((row) => row.name === name)
+  const row = counties.find((row) => row.name === name)
   if (
     !row ||
     key === "sold" ||

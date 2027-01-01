@@ -6,6 +6,7 @@ import {
   rentAmount,
   depositAmount,
   priceDrop,
+  type Home,
 } from "../../lib/homes"
 import {
   market,
@@ -29,6 +30,8 @@ import {
 import { monthly } from "../../lib/lea"
 import { homeSummary, pageTitle } from "../../lib/page-title"
 import { english } from "../../lib/english"
+import { areas, areaSearch } from "../../lib/areas"
+import { canonical, jsonLd, listingData } from "../../lib/seo"
 
 const { hungary } = JSON.parse(readFileSync("lib/regions.json", "utf8"))
 const photos = JSON.parse(readFileSync("lib/photo-index.json", "utf8"))
@@ -410,4 +413,36 @@ assert.match(pageTitle(link, false, homes[0]), /Lágymányos · 104,9 M Ft/)
 assert.match(pageTitle(link, true, homes[0]), /XI district/)
 assert.match(homeSummary(homes[0]!, false), /Mintahirdetés/)
 assert.match(pageTitle(new URLSearchParams("view=elado"), true), /List your/)
+assert.match(pageTitle(link, false, homes[0]), /^Eladó lakás, Budapest/)
 console.log("PASS page titles and link preview text")
+
+const real = { ...homes[0]!, id: "live-" + crypto.randomUUID(), liveVersion: 1 }
+const at = (query: string, home?: Home) =>
+  canonical(new URLSearchParams(query), home)
+assert.equal(at(""), "/")
+assert.equal(at("utm_source=x&fbclid=1"), "/")
+assert.equal(at("view=kereses"), "/?view=kereses&all=1")
+assert.equal(at("view=kiado"), "/?view=kiado")
+assert.equal(at("home=" + real.id, real), "/?home=" + real.id)
+for (const query of [
+  "account=1",
+  "view=kedvencek",
+  "view=kereses&max=50",
+  "view=elado&tab=leads",
+  "home=missing",
+])
+  assert.equal(at(query), undefined, query)
+assert.equal(at("home=lagymanyos", homes[0]), undefined)
+assert(!jsonLd({ name: "</script>" }).__html.includes("<"))
+assert.equal(listingData(real, "a", "b").offers.price, 104900000)
+assert.equal(areas.length, 43)
+assert.equal(new Set(areas.map((a) => a.slug)).size, 43)
+assert(areas.every((a) => /^[a-z]+(-[a-z]+)*$/.test(a.slug)))
+assert.equal(
+  areaSearch(
+    "sale",
+    areas.find((a) => a.slug === "budapest-xi-kerulet")!
+  ),
+  "/?view=kereses&place=XI.+ker%C3%BClet"
+)
+console.log("PASS public addresses, private views, listing data and area pages")

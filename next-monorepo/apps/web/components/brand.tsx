@@ -1,3 +1,5 @@
+"use client"
+
 import { useCopy } from "./language"
 import { useEffect, useId, useRef } from "react"
 import { useMotionPreference } from "./use-motion-preference"

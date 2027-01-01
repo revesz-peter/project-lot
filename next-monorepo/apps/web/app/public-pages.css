@@ -1,0 +1,281 @@
+/* Beta label beside the wordmark. */
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.beta {
+  position: relative;
+}
+.beta summary {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: 12px;
+  background: var(--lea-wash);
+  color: var(--lea-ink);
+  font-size: 12px;
+  font-weight: 560;
+  list-style: none;
+}
+.beta summary::-webkit-details-marker {
+  display: none;
+}
+.beta summary::after {
+  content: "";
+  position: absolute;
+  inset: -10px -4px;
+}
+.beta > div {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  z-index: 30;
+  width: min(300px, 78vw);
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 36px #0002;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.beta strong {
+  font-weight: 600;
+}
+.beta p {
+  margin-top: 4px;
+  color: #515155;
+}
+
+.area-links {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.area-links div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+}
+.area-links strong {
+  color: var(--ink);
+  font-weight: 560;
+}
+.area-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+.area-links a:hover {
+  text-decoration: underline;
+}
+
+/* Public price and listing pages for each district and county. */
+.area-top nav {
+  display: flex;
+  gap: 20px;
+}
+.area-top .navlink {
+  height: 44px;
+}
+.area-page {
+  padding-block: clamp(26px, 4vw, 60px) 10px;
+}
+.area-page h1 {
+  font-size: clamp(32px, 4.35vw, 58px);
+  font-weight: 580;
+  letter-spacing: -0.05em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.area-page h2 {
+  margin-bottom: 16px;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+.area-page > section {
+  margin-top: clamp(40px, 5vw, 68px);
+}
+.area-lead {
+  max-width: 62ch;
+  margin-top: 18px;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.55;
+  color: #515155;
+}
+.area-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 24px;
+  font-size: 15px;
+  font-weight: 520;
+}
+.area-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.area-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 24px;
+  background: #000;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 520;
+}
+.area-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 20px 28px;
+  margin-top: 36px;
+  padding-block: 24px;
+  border-block: 1px solid var(--rule);
+}
+.area-facts dt {
+  font-size: 13px;
+  color: var(--muted-text);
+}
+.area-facts dd {
+  margin-top: 5px;
+  font-size: 21px;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
+.area-page table {
+  width: 100%;
+  max-width: 560px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.area-page :is(th, td) {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+.area-page :is(th, td):last-child {
+  text-align: right;
+}
+.area-page th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-text);
+}
+.area-page .note {
+  max-width: 70ch;
+  margin-top: 14px;
+}
+.area-page .note a {
+  text-decoration: underline;
+}
+.area-homes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+.area-homes a {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+.area-homes img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--surface-radius);
+  margin-bottom: 9px;
+}
+.area-homes strong {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.area-homes small {
+  font-size: 13px;
+  color: var(--muted-text);
+}
+.area-sell {
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: var(--surface-radius);
+  background: var(--lea-wash);
+}
+.area-sell h2 {
+  margin-bottom: 6px;
+}
+.area-sell p {
+  margin-bottom: 18px;
+  color: #515155;
+}
+.area-index ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 20px;
+  margin-bottom: 34px;
+}
+.area-index a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 15px;
+}
+.area-index a[aria-current] {
+  color: var(--lea-ink);
+  font-weight: 560;
+}
+.area-index small {
+  color: var(--muted-text);
+}
+@media (max-width: 700px) {
+  .area-homes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .area-facts dd {
+    font-size: 18px;
+  }
+  .area-links a {
+    min-height: 40px;
+  }
+}
+@media (max-width: 700px) {
+  .brand-row {
+    position: relative;
+  }
+  .beta {
+    position: static;
+  }
+  .beta summary {
+    position: relative;
+  }
+  .beta > div {
+    width: min(300px, 88vw);
+  }
+}
+.top.area-top .shell {
+  width: min(90%, 1320px);
+  padding-inline: 0;
+}
+/* The Hungarian header leaves no room beside the wordmark here. */
+@media (max-width: 389px) {
+  .beta summary {
+    position: absolute;
+    top: calc(50% + 9px);
+    left: 0;
+    height: 16px;
+    padding: 0;
+    background: none;
+  }
+}
